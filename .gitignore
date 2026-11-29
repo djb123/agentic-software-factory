@@ -1,0 +1,34 @@
+# Dependencies, compiled output and reports
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment variables and credentials (including nested files)
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+.secrets/
+
+# Local caches, execution artifacts and worktrees
+.cache/
+.local/
+.factory/
+.worktrees/
+artifacts/
+logs/
+*.log
+*.trace
+*.jsonl
+
+# Local editor and OS files
+.idea/
+.vscode/
+.DS_Store

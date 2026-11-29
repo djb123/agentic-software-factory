@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.cache/
+.local/
+.factory/
+.worktrees/
+artifacts/
+logs/
+package-lock.json

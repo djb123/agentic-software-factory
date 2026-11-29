@@ -1,0 +1,52 @@
+# Architecture decision records
+
+Use an ADR for a significant architectural decision: a new dependency or service
+boundary, an execution/security model, or a technology selected after evaluation.
+Routine implementation details do not require an ADR. The initial technology
+selections come from [Issue #1](https://github.com/djb123/agentic-software-factory/issues/1)
+and are recorded in the [living architecture](../architecture.md).
+
+## Conventions
+
+- Name records `NNNN-short-kebab-case-title.md`, starting with `0001`.
+- Use sequential numbers and link the approving issue and implementation PR.
+- Status is `Proposed`, `Accepted`, `Rejected` or `Superseded`.
+- A proposal is not authorization to install or implement a candidate technology.
+  Mark a record accepted only after the required human decision is recorded.
+- Explain context, considered options, rationale, consequences and validation.
+- Preserve accepted history. Supersede it with a new linked ADR when a later
+  decision changes direction; do not silently rewrite the original rationale.
+- Keep the living architecture consistent with accepted decisions. Do not put
+  credentials, private prompts or execution traces in records.
+
+## Template
+
+```markdown
+# NNNN — Decision title
+
+- Date: YYYY-MM-DD
+- Status: Proposed
+- Issue: link to the approved specification or evaluation
+- PR: link when available
+- Supersedes / superseded by: record link, if applicable
+
+## Context
+
+What concrete problem or constraint requires a decision?
+
+## Options considered
+
+What viable options were evaluated, with what evidence and tradeoffs?
+
+## Decision and rationale
+
+What was selected, why, and where was approval recorded?
+
+## Consequences
+
+What benefits, costs, security implications and limitations follow?
+
+## Validation and follow-up
+
+What actual results support this decision, and what remains to verify?
+```
