@@ -8,7 +8,8 @@
   report conflicts or blockers rather than bypassing requirements.
 - Restrict filesystem exploration and modifications to this repository. Do not
   search parent or home directories for instructions or credentials. Report any
-  required access beyond the authorized boundary.
+  required access beyond the authorized boundary. Use least-privilege filesystem,
+  network and service permissions.
 - Work on a dedicated issue branch; never commit directly to `main` or merge a PR.
   Independent review and human approval are required before merging.
 - Do not change globally installed tooling without approval. Never commit secrets
@@ -24,10 +25,9 @@
   [architecture](docs/architecture.md) and [journal](docs/engineering-journal.md)
   accurate. Use [ADR conventions](docs/adr/README.md) for significant decisions.
 - Treat pending technology candidates as undecided. Do not introduce future
-  technologies without a separately approved issue.
-- This bootstrap does not authorize Effect evaluation/installation, programmatic
-  Codex execution, issue ingestion, agent orchestration, worktree automation,
-  databases, deployment, Obsidian integration, dashboards or product development.
+  technologies or capabilities unless explicitly authorized by the assigned,
+  approved GitHub Issue. Roadmap entries do not authorize implementation; preserve
+  the issue's exclusions and avoid unrelated scope expansion.
 - UI and UX review remain separate disciplines.
 
 ## Quality and delivery
@@ -47,5 +47,7 @@ rationale, acceptance-criterion status, actual validation results, outstanding
 concerns and an issue closing reference. The builder's self-review does not replace
 independent review. Report blockers with actionable details.
 
-Git worktrees provide code isolation, not security sandboxing. Future agent
-execution must enforce and test filesystem boundaries and least-privilege access.
+Repository instructions guide behavior; they do not enforce security boundaries.
+Git worktrees provide code isolation, not security sandboxing. Agent execution
+must enforce and test filesystem boundaries and least-privilege access before
+autonomous operation.

@@ -16,6 +16,9 @@ Issue [#1](https://github.com/djb123/agentic-software-factory/issues/1) establis
 documentation, a strict TypeScript development environment and automated quality
 gates. The source module and smoke test validate the toolchain. There is no issue
 ingestion, programmatic Codex execution, orchestration or deployment yet.
+Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) hardens the
+engineering guidance and CI Action references, enforces supported runtime versions
+during installation and documents repository governance limitations.
 
 ## Getting started
 
@@ -29,6 +32,9 @@ npm run check
 
 `npm ci` installs the versions recorded in [package-lock.json](package-lock.json).
 The package is private and has no runtime dependencies.
+Installation rejects unsupported Node.js or npm versions through strict engines;
+see [runtime guidance](docs/engineering-standards.md#development-and-dependencies)
+for recovery instructions and limitations.
 
 | Command                | Purpose                                       |
 | ---------------------- | --------------------------------------------- |
@@ -43,6 +49,8 @@ The package is private and has no runtime dependencies.
 GitHub Actions runs the same checks after `npm ci` for pull requests and pushes
 to `main`. CI configuration does not itself enforce branch protection; repository
 administrators must require passing checks and independent review before merge.
+The current private-repository plan does not expose branch protection or rulesets;
+see the [availability evidence and interim process](docs/engineering-standards.md#branch-controls-and-single-maintainer-governance).
 
 ## Architecture principles
 

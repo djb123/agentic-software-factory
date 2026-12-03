@@ -25,6 +25,22 @@ for reproducible installation. Explain every dependency and use supported,
 compatible versions. Keep the package private. Do not change globally installed
 tooling without approval.
 
+The committed root `.npmrc` sets `engine-strict=true`, making npm installation
+reject versions outside the Node.js `>=24 <25` and npm `>=11 <12` ranges in
+`package.json`. npm reports `EBADENGINE` with required and actual versions. If it
+fails, select Node.js 24 with npm 11 (for example, `nvm use` if already installed),
+verify `node --version` and `npm --version`, then rerun `npm ci`. A repository-local
+runtime is also acceptable; do not change global tooling without approval.
+
+Issue #3 evaluated relying on `.nvmrc` and advisory `engines` alone, npm's built-in
+strict engine check, and a custom version-check script. Strict engines reuse the
+existing version ranges, need no dependency or script, and fail during installation
+before quality gates. `.nvmrc` still selects Node.js in CI. This is installation
+validation, not a security boundary: npm flags can override it, and standalone
+`npm run` commands do not revalidate engines. Always install with `npm ci` before
+validation. Keep the committed `.npmrc` limited to non-secret project settings;
+nested `.npmrc` files remain ignored and credentials must never be committed.
+
 ESLint checks JavaScript configuration and TypeScript source/tests. Prettier owns
 formatting. The base TypeScript configuration checks source and tests, while
 the build configuration emits source only. Treat compiler errors, lint warnings,
@@ -56,6 +72,24 @@ Report actual commands and outcomes in PRs. A local pass is not evidence that a
 hosted workflow has passed. Do not disable checks or weaken strictness to conceal
 failures.
 
+## GitHub Actions maintenance
+
+Pin every `uses` reference, including GitHub-maintained Actions, to a full
+40-character commit SHA with an adjacent exact release-version comment. For
+Issue #3, the upstream GitHub API confirmed that `actions/checkout` tag `v6.1.0`
+resolves to `d23441a48e516b6c34aea4fa41551a30e30af803`, and `actions/setup-node`
+tag `v6.5.0` resolves to `249970729cb0ef3589644e2896645e5dc5ba9c38`. Both objects
+are commits with verified GitHub signatures, checked on December 3, 2026.
+
+Review pins during dependency maintenance and promptly after relevant security
+advisories. Read upstream release notes, verify the exact release tag and commit
+in the official repository using `gh api repos/OWNER/REPO/git/ref/tags/VERSION`,
+and dereference annotated tags if necessary. Check the commit's provenance using
+`gh api repos/OWNER/REPO/commits/SHA`. Update the SHA and version comment together
+in a dedicated PR and verify hosted CI before human merge approval. Do not replace
+pins with mutable tags. Preserve `contents: read`, the ten-minute job timeout and
+all existing installation, type-check, lint, format, test and build steps.
+
 ## Security and execution
 
 - Restrict exploration and changes to the assigned repository; report required
@@ -83,6 +117,46 @@ acceptance-criterion status, actual check results, limitations and an issue link
 with a closing reference when appropriate. Humans approve merging. Repository
 administrators must configure branch rules to enforce passing checks and reviews;
 adding a workflow alone does not establish those rules.
+
+### Branch controls and single-maintainer governance
+
+Read-only evaluation on December 3, 2026 confirmed that this is a private,
+personal-account repository. Both
+`GET /repos/djb123/agentic-software-factory/branches/main/protection` and
+`GET /repos/djb123/agentic-software-factory/rulesets` returned HTTP 403 with
+"Upgrade to GitHub Pro or make this repository public to enable this feature."
+The authenticated user endpoint did not expose a plan name, so the subscription
+name is unverified; the feature-specific responses establish that neither control
+is currently available for this private repository under its present plan.
+GitHub documents private-repository availability for
+[protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+and [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+No settings or subscription changes were made or are authorized by Issue #3.
+
+If these controls become available, propose a rule targeting `main` that:
+
+- Requires a pull request and the successful GitHub Actions `quality` status
+  check from the `Quality checks` workflow, with the branch up to date before merge.
+- Blocks force pushes and branch deletion, including routine administrator bypass.
+- Sets required approving reviews to **zero** for the single-human-maintainer
+  workflow: authors cannot approve their own PRs. Independent review evidence
+  remains a documented merge prerequisite rather than an impossible owner approval.
+- Limits any bypass or direct-update exceptions to the human owner for emergency
+  recovery; agents and automation must not receive bypass authority. Where actor
+  restrictions are supported, reserve merge/update authority for the human owner.
+
+Require separate, explicit human approval of the concrete settings before applying
+them. PR and status-check rules alone do not distinguish a human from an agent
+using the same credentials. Human merge authority also requires agents to avoid
+merge operations and use least-privilege credentials where available.
+
+Until enforcement is available, use issue branches and PRs for every change;
+never push directly to `main`, force-push it or delete it. The human owner verifies
+the complete diff, independent review evidence and passing hosted `quality` check
+for the current PR head before merging. Record review findings and their resolution
+in the PR. Builder self-review is insufficient. This manual process cannot
+technically prevent a credential holder from bypassing it; report that limitation
+and keep merge authority with the human owner.
 
 Record meaningful milestones and lessons in the engineering journal. Preserve
 durable architectural decisions as ADRs without storing sensitive execution data.

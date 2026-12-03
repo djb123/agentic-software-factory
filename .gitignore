@@ -9,6 +9,7 @@ coverage/
 .env.*
 !.env.example
 .npmrc
+!/.npmrc
 *.pem
 *.key
 *.p12
