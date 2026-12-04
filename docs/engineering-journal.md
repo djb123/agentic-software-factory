@@ -271,6 +271,13 @@ matching root SPDX metadata, `private: true`, an unchanged dependency graph,
 exactly the two authorized workflow edits and 61 valid relative documentation
 links. Source and tests were unchanged; no extra model call was needed.
 
+Delivery: [draft implementation PR #8](https://github.com/djb123/agentic-software-factory/pull/8)
+targets `main` from the dedicated issue branch and includes the acceptance checklist,
+sanitized audit, licensing findings, decisions and validation evidence.
+Hosted `quality` passed for implementation commit `366bb5c` in
+[run 47247423539](https://github.com/djb123/agentic-software-factory/actions/runs/47247423539).
+That run precedes the documentation-only delivery links and this evidence entry;
+it is not a substitute for checking the final PR head.
 The implementation PR records hosted CI for the exact final PR commit separately;
 a local pass or the README's default-branch badge is not hosted validation of this
 branch. Manual dispatch remains untested until the default-branch prerequisite is

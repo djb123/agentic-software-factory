@@ -3,7 +3,7 @@
 - Date: 2026-12-03
 - Status: Accepted
 - Issue: [#7](https://github.com/djb123/agentic-software-factory/issues/7)
-- PR: to be linked on delivery
+- PR: [#8](https://github.com/djb123/agentic-software-factory/pull/8)
 
 ## Context
 
