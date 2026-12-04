@@ -284,3 +284,107 @@ branch. Manual dispatch remains untested until the default-branch prerequisite i
 satisfied. No historical CI record was edited to update an earlier pending status.
 Independent review, explicit human merge approval and separate publication approval
 remain outstanding. The known execution-containment limitations remain in force.
+
+## 2026-12-04 — Post-launch documentation and roadmap retrospective (Issue #9)
+
+Source: [human-approved Issue #9](https://github.com/djb123/agentic-software-factory/issues/9).
+Current evidence: [post-launch verification](post-launch-verification.md).
+
+### Launch and governance
+
+The repository has successfully launched as public source. The checkout began
+clean; fetched `main` and `origin/main` matched
+`fe140100a6788597913045a1c8a1ddec307f2ca6`. Created the dedicated
+`docs/9-post-launch-roadmap-alignment` branch. The npm package remains unpublished
+with `private: true`; public GitHub visibility does not authorize npm distribution.
+
+Read-only APIs confirmed the active default-branch **Protect main** ruleset,
+required PRs, zero required approving reviews, resolved review threads, up-to-date
+branches and the required GitHub Actions `quality` check (App ID `15368`), blocked
+force pushes/deletion and no bypass actors. Confirmed dependency graph, Dependabot
+alerts and security updates, secret scanning, push protection, private reporting
+and configured CodeQL. Grouped security updates remain maintainer-reported: the
+available responses expose no grouping field and the security-configuration API
+returned 404. This is an evidence limitation, not proof of a misconfiguration.
+No settings were changed or sensitive findings fetched.
+
+The manually dispatched [Quality run 47276043251](https://github.com/djb123/agentic-software-factory/actions/runs/47276043251)
+succeeded on the main SHA above, with check identity `quality` matching the
+ruleset. Separately, [CodeQL run 47275658555](https://github.com/djb123/agentic-software-factory/actions/runs/47275658555)
+succeeded for JavaScript/TypeScript and Actions; its configuration-adjustment job
+was skipped. These are verified launch results, not CI evidence for this issue's
+final PR head. No new manual dispatch or live Codex execution was needed.
+
+### Architecture and skills
+
+[ADR 0003](adr/0003-phase-1-local-ui-and-shared-core.md) extends the preserved
+ADR 0002: functional CLI first, minimal local SvelteKit / Svelte 5 UI later in
+Phase 1, with full CLI usability retained. Shared TypeScript policy, configuration,
+validation and orchestration plus typed execution events must be designed during
+core development. This avoids postponing interface boundaries until a UI requires
+an orchestration rewrite. Local server lifecycle, authorization, sensitive data
+and duplicate execution remain explicit future specification requirements.
+
+Phase 2 introduces interactive skill workspaces for specification and human
+decisions; Phase 3 adds knowledge, advanced visualization, metrics, token/cost
+analytics and multi-project monitoring; Phase 4 adds reusable product templates,
+configurable standards, approved deployments and packaging evaluation. The README
+and architecture use the same four phases. These are approved directions, not
+implemented capabilities or permission to begin runtime work.
+
+Agents own responsibilities, skills supply methods, orchestration controls policy
+and state, and tools provide authorized capabilities. The Phase 1 skill evaluation
+milestone will compare relevant candidates against a baseline using acceptance
+results, independent findings, revisions, interventions, token usage, duration and
+unexpected behavior. Licensing, provenance, instructions, scripts, permissions,
+compatibility, maintenance and security must precede adoption. A small curated
+collection needs evidence; broad installation does not establish usefulness.
+No external skill was installed or evaluated here.
+
+### Lessons and unresolved decisions
+
+The human-directed release process separated a concrete privacy finding from the
+decision to accept its narrowly defined disclosure. Preserve the December 3 audit
+and historical identity acceptance unchanged rather than reinterpreting them as
+anonymity, a general security waiver or proof of every launch control. The new
+dated verification makes changed circumstances clear while retaining earlier
+private-plan failures, review findings and execution experiments as history.
+
+Passing CI and enabled repository protections improve delivery governance but
+cannot distinguish humans and agents sharing credentials or contain agent
+execution. Independent review by ChatGPT and explicit human merge approval remain
+mandatory. Worktrees and instructions do not enforce filesystem containment;
+the sibling-read observation, escaped-process, credential, network and resource
+limitations remain. Enforceable execution boundaries must precede autonomy.
+
+Effect remains undecided pending a separately approved comparison with conventional
+TypeScript. CLI/SDK, CLI framework, production execution architecture, event
+transport and persistence also remain open. No runtime, dependency, workflow or
+remote setting changes are authorized by this documentation alignment.
+
+### Validation and delivery preparation
+
+Used repository-local Node.js **24.22.3** and npm **11.19.1**, verified the official
+runtime archive's SHA-256 and left global tooling unchanged. The restricted shell
+could not use its Git shim, read existing GitHub CLI configuration or load macOS
+OpenSSL configuration; approved elevated commands used existing tools/authentication
+and the local runtime without searching for credentials or personal files.
+
+`npm ci --cache .cache/npm` installed 136 packages and audited 137 with zero reported
+vulnerabilities; npm retained the optional `fsevents` install-script policy warning.
+`npm run check` passed type checking, lint with zero warnings, formatting, **60 tests
+across six files** and the TypeScript build. `git diff --check` passed. Relative
+documentation links and heading anchors were checked, including the new ADR and
+verification report. Historical release audit content, earlier ADRs and journal
+entries were preserved; only Markdown files changed. Source, tests, manifests,
+lockfile, dependencies, workflow and other configuration remain unchanged.
+
+The delivery PR evaluates all 16 acceptance criteria individually and records
+hosted checks for the exact final head. Independent review by ChatGPT and explicit
+human merge approval remain outstanding; the builder stops after PR delivery.
+
+Delivery: [draft PR #10](https://github.com/djb123/agentic-software-factory/pull/10)
+targets `main` from `docs/9-post-launch-roadmap-alignment`. It includes the
+individual acceptance checklist, configuration verification and limitations,
+architectural rationale, scope confirmation and final-head hosted check evidence.
+No merge, settings change or further live execution experiment was performed.

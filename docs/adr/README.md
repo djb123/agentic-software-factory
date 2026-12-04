@@ -12,6 +12,9 @@ and are recorded in the [living architecture](../architecture.md).
   records the Issue #4 implementation rationale, not a production integration choice.
 - [0002 — CLI-first, local-first factory direction](0002-cli-first-local-first-direction.md)
   — Accepted under the human-approved Issue #7 principles.
+- [0003 — Phase 1 local UI and shared core](0003-phase-1-local-ui-and-shared-core.md)
+  — Accepted under Issue #9; extends ADR 0002 with interface/event requirements and
+  Phase 1 UI sequencing, preserving the earlier decision.
 
 ## Conventions
 

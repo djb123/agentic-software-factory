@@ -9,8 +9,8 @@ deterministic TypeScript orchestration. Humans retain merge authority.
 
 **Status: experimental foundation.** The complete issue-to-PR workflow and Factory
 CLI are not implemented. Today the repository provides a strict TypeScript
-toolchain and a bounded, read-only Codex execution experiment. Public release is
-subject to a separate maintainer decision; repository visibility remains private.
+toolchain and a bounded, read-only Codex execution experiment. The source repository
+is public; the npm package remains unpublished with `private: true`.
 
 ## Why this project
 
@@ -35,7 +35,8 @@ records experiments, failures, review findings and improvements, while
 
 **Planned:** issue intake, production orchestration, specialized engineering agents,
 enforced execution boundaries, managed worktrees, bounded revisions, cost metrics,
-persistent knowledge and a dashboard. Roadmap entries do not authorize implementation.
+persistent knowledge and a minimal Phase 1 local UI after the functional CLI.
+Roadmap entries do not authorize implementation.
 
 ## Architecture direction
 
@@ -45,7 +46,7 @@ Only the TypeScript foundation, quality gates and experimental CLI adapter exist
 ```mermaid
 flowchart LR
     Developer[Developer] --> CLI[Future Factory CLI]
-    Dashboard[Future dashboard] --> Core[Shared TypeScript core]
+    UI[Future Phase 1 local UI] --> Core[Shared TypeScript core]
     CLI --> Core
     Core --> Policy[Deterministic engineering policy]
     Policy --> GitHub[GitHub Issues and pull requests]
@@ -59,10 +60,23 @@ flowchart LR
 
 The factory will run locally and remain independent of product repositories.
 Developers will bring their own Codex and GitHub authentication. A shared
-TypeScript core will support the CLI first and a future dashboard; it will separate
-engineering policy from interfaces and service adapters. The internal Codex CLI
+TypeScript core will support the CLI first, then a minimal local SvelteKit / Svelte 5
+UI in Phase 1. Engineering policy, configuration, validation and orchestration will
+be shared across both interfaces, with typed execution events defined during core
+development. The factory must remain fully usable without the UI. The internal Codex CLI
 versus SDK choice, CLI framework, Effect evaluation and production execution
-architecture remain open. See the [living architecture](docs/architecture.md).
+architecture remain open. Effect requires a separately approved technical experiment.
+See the [living architecture](docs/architecture.md) and
+[Phase 1 UI decision](docs/adr/0003-phase-1-local-ui-and-shared-core.md).
+
+The proposed `factory ui` command will launch the local UI: application shell and
+navigation, setup wizard, runtime/dependency/authentication readiness, project and
+repository configuration, execution progress and stage status, available input,
+cached input and output token metrics, quality gates, errors, blockers and PR links.
+Server lifecycle, authorization, sensitive data and duplicate-execution prevention
+need explicit future specifications. Phase 2 extends monitoring into interactive
+skill workspaces for specification, clarification, architecture discussions, review
+resolution, human approvals/risk acceptance and controlled blocker resumption.
 
 ## Adoption and getting started
 
@@ -84,8 +98,8 @@ npm ci
 npm run check
 ```
 
-Cloning currently requires repository access while visibility remains private.
-The package retains `private: true`. Installation rejects unsupported runtimes;
+The public source can be cloned without private repository access. There is no
+npm distribution approval; the package retains `private: true`. Installation rejects unsupported runtimes;
 see [runtime recovery guidance](docs/engineering-standards.md#development-and-dependencies).
 Normal quality checks need no Codex installation, authentication or live model calls.
 
@@ -121,6 +135,7 @@ documents the measured run and cleanup limits. No live call is needed to contrib
 
 ```text
 factory run --repo owner/product --issue 123
+factory ui
 ```
 
 This is a proposed interaction only. The executable, flags and workflow are not
@@ -130,8 +145,12 @@ available and are not a finalized CLI contract.
 
 The CI badge reports the default branch. GitHub Actions runs the same quality
 gates on PRs and pushes to `main`; verify the exact PR commit before merging.
-Manual execution becomes available **after the dispatch-enabled workflow exists
-on the default branch**. See [manual CI instructions](docs/engineering-standards.md#manual-quality-runs).
+Manual dispatch is available on the default branch and a successful run has been
+verified. The active `Protect main` ruleset requires an up-to-date PR and the
+GitHub Actions `quality` check; zero platform-required approvals accommodate the
+single maintainer. Independent review and explicit human merge approval remain
+mandatory. See [current governance and CI evidence](docs/post-launch-verification.md)
+and [manual CI instructions](docs/engineering-standards.md#manual-quality-runs).
 
 **Do not use the spike for unattended execution on a host with sensitive data.**
 An experiment allowed a read outside the selected workspace. Worktrees and
@@ -141,19 +160,31 @@ autonomous operation. Windows execution is unsupported by this spike.
 
 Read [SECURITY.md](SECURITY.md) for reporting guidance and limitations, and the
 [release review and launch checklist](docs/public-release-readiness.md) for audit
-coverage, accepted risk and proposed governance. Independent review remains
+coverage and accepted risk. Branch protection cannot distinguish agents and humans
+sharing credentials and does not establish execution containment. Independent review remains
 mandatory; the builder's self-review does not replace it.
 
 ## Roadmap
 
-1. **Functional Factory:** enforce execution boundaries, then deliver one approved
-   issue as a tested, independently reviewed PR through a CLI-first workflow.
-2. **Multi-Agent Factory:** specialized agents, managed worktrees, risk-based
-   routing, concurrency and bounded revision loops.
-3. **Intelligent and Observable Factory:** persistent knowledge, engineering and
-   cost metrics, Obsidian integration and a SvelteKit monitoring dashboard.
-4. **Reusable Product Factory:** multiple product repositories, reusable
-   infrastructure, configurable standards and approved deployment workflows.
+1. **Functional Factory:** evaluate conventional TypeScript versus Effect through a
+   separate approved experiment; enforce execution boundaries; build shared core
+   and CLI; evaluate relevant foundational skills; deliver one approved issue as a
+   tested, independently reviewed PR; then deliver the minimal local SvelteKit UI.
+2. **Multi-Agent Factory:** specialized agents and reusable skills, managed
+   worktrees and parallel execution, risk-based routing, bounded revision loops,
+   interactive specification and human decision workspaces.
+3. **Intelligent and Observable Factory:** Obsidian integration and persistent
+   engineering knowledge, advanced orchestration visualization, metrics and
+   retrospectives, token analytics and supported cost tracking, multi-project monitoring.
+4. **Reusable Product Factory:** multi-repository product support, configurable
+   engineering standards, reusable application/infrastructure templates, approved
+   deployment automation and evaluation of distributable CLI packaging.
+
+Skills are reusable methods; agents own engineering responsibilities, orchestration
+controls deterministic policy/state, and tools provide authorized capabilities.
+Adopt a small curated skill collection only after relevant licensing, provenance,
+scripts, permissions, compatibility, maintenance and security review and measurable
+comparison with a baseline. See the [skill evaluation strategy](docs/engineering-standards.md#agent-skill-evaluation).
 
 ## Documentation and contributions
 
@@ -165,6 +196,7 @@ PR. Independent review and human approval are required before merging.
 - [Engineering journal](docs/engineering-journal.md)
 - [ADR conventions and records](docs/adr/README.md)
 - [Public release review](docs/public-release-readiness.md)
+- [Post-launch governance and CI verification](docs/post-launch-verification.md)
 - [Dependency licensing review](docs/dependency-licensing.md)
 
 ## License and inspiration

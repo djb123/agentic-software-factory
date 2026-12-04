@@ -6,8 +6,10 @@ Do not put credentials, personal data, private prompts, raw execution traces or
 exploit details in a public issue, pull request or workflow log.
 
 Use [GitHub private vulnerability reporting](https://github.com/djb123/agentic-software-factory/security/advisories/new)
-if GitHub offers **Report a vulnerability** for this repository. Availability has
-not been established, and this document does not enable it. If that option is
+using **Report a vulnerability**. Read-only verification on December 4, 2026
+confirmed that private reporting is enabled; see the
+[post-launch verification](docs/post-launch-verification.md). No test report was
+submitted. If that option is
 unavailable, open an issue asking the maintainer `@djb123` to arrange a private
 reporting channel, with **no sensitive details**. Wait for that channel before
 sending the report. Do not use historical commit emails as a reporting contact.
@@ -53,6 +55,14 @@ CI uses read-only repository permissions, immutable Action pins, a bounded job
 timeout and checkout without persisted credentials. CI does not invoke Codex or
 require application secrets. Branch controls and independent review still need
 governance outside the workflow. Humans alone authorize merges and publication.
+
+The public repository's active default-branch ruleset and available security
+features are recorded with evidence and limitations in the
+[post-launch verification](docs/post-launch-verification.md). Zero required platform
+approvals do not waive independent review or human merge approval. Branch rules
+cannot distinguish agents from humans sharing credentials and do not contain agent
+execution. Grouped security updates remain maintainer-reported pending independent
+verification; successful CodeQL runs are not a guarantee of vulnerability absence.
 
 The [release review](docs/public-release-readiness.md) documents audited surfaces,
 limitations and the narrow maintainer acceptance of an existing historical commit
