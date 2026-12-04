@@ -382,3 +382,9 @@ lockfile, dependencies, workflow and other configuration remain unchanged.
 The delivery PR evaluates all 16 acceptance criteria individually and records
 hosted checks for the exact final head. Independent review by ChatGPT and explicit
 human merge approval remain outstanding; the builder stops after PR delivery.
+
+Delivery: [draft PR #10](https://github.com/djb123/agentic-software-factory/pull/10)
+targets `main` from `docs/9-post-launch-roadmap-alignment`. It includes the
+individual acceptance checklist, configuration verification and limitations,
+architectural rationale, scope confirmation and final-head hosted check evidence.
+No merge, settings change or further live execution experiment was performed.

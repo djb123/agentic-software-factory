@@ -4,7 +4,7 @@
 - Status: Accepted
 - Issue: [#9](https://github.com/djb123/agentic-software-factory/issues/9), explicitly
   approved by the human maintainer
-- PR: to be linked on delivery
+- PR: [#10](https://github.com/djb123/agentic-software-factory/pull/10)
 - Extends: [0002 — CLI-first, local-first direction](0002-cli-first-local-first-direction.md)
 
 ## Context
