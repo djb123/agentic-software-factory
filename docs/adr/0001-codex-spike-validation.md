@@ -3,7 +3,7 @@
 - Date: 2026-12-03
 - Status: Proposed
 - Issue: [#4](https://github.com/djb123/agentic-software-factory/issues/4)
-- PR: pending
+- PR: [#6](https://github.com/djb123/agentic-software-factory/pull/6)
 
 ## Context
 

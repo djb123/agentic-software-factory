@@ -1,6 +1,7 @@
 # Programmatic Codex execution spike — Issue #4
 
 Specification: [approved Issue #4](https://github.com/djb123/agentic-software-factory/issues/4).
+Implementation: [PR #6](https://github.com/djb123/agentic-software-factory/pull/6).
 This is a conventional TypeScript baseline, not a production orchestration design.
 
 ## Run and inspect

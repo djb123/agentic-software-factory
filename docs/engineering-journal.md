@@ -143,7 +143,8 @@ a prerequisite for unattended execution with sensitive data accessible.
 
 ### Delivery follow-up
 
-Final automated results and hosted CI are recorded in the implementation PR.
+Final automated results and hosted CI are recorded in
+[implementation PR #6](https://github.com/djb123/agentic-software-factory/pull/6).
 The live test verifies this CLI/account combination only; subscription accounting,
 remaining quota and monetary cost were not established. Independent review and
 human merge approval remain required. No production integration decision or
