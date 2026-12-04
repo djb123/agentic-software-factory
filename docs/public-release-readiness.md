@@ -1,5 +1,15 @@
 # Public release review and launch checklist
 
+**Historical audit and proposed checklist — December 3, 2026.** The source repository
+is now public. [December 4 post-launch verification](post-launch-verification.md)
+records current governance, security and workflow evidence. The original audit,
+human risk acceptance and checklist below are preserved as recorded; unchecked
+items describe the original proposal rather than current launch status. Issue #9
+does not repeat or broaden that audit, retroactively certify every checklist item,
+or authorize settings changes or npm publication.
+
+## Original release-readiness record
+
 Specification: [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7).
 Audit date: December 3, 2026. This is release-readiness evidence and a proposed
 checklist, **not approval to publish**. Repository visibility and remote settings

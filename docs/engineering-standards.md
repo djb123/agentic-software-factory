@@ -18,6 +18,52 @@ records evidence and a decision. Do not install future technologies merely becau
 they appear on the roadmap. Update architecture documentation and ADRs when
 approved decisions change.
 
+### Shared core and interfaces
+
+Follow [ADR 0002](adr/0002-cli-first-local-first-direction.md) and its
+[Issue #9 extension](adr/0003-phase-1-local-ui-and-shared-core.md). Deliver the
+functional CLI workflow first, then the minimal local SvelteKit / Svelte 5 UI in
+Phase 1. The factory must remain fully usable without the UI. Keep engineering
+policy, configuration, validation and orchestration in one shared TypeScript core;
+interfaces and service adapters must not duplicate them.
+
+Define typed execution events and interface boundaries during core development,
+including stage progress, available usage, quality results, errors, blockers and
+PR links. Future implementation specifications must address local server lifecycle,
+authorization, sensitive data, event/state delivery and prevention of duplicate
+execution across interfaces. These are future requirements, not existing features.
+
+### Agent skill evaluation
+
+Agents are specialized engineering responsibilities; skills are reusable methods;
+orchestration manages deterministic execution, policy and state; tools provide
+capabilities within authorized boundaries. Instructions and skills do not enforce
+permissions or replace deterministic gates.
+
+Phase 1 has a future foundational skill evaluation milestone. Evaluate external
+skills only for a concrete approved engineering need. Before adoption, review
+licensing and reuse rights, provenance, instruction quality, bundled scripts,
+requested filesystem/network/service permissions, compatibility, maintenance and
+security implications. Never install a broad skill library simply for coverage.
+
+Use an appropriate baseline (the current method without the candidate, or an
+already approved skill), comparable approved tasks, the same acceptance criteria
+and recorded runtime/model/tool conditions. Predefine success thresholds relevant
+to the task and record limitations rather than inferring general superiority from
+one run. Compare:
+
+- Acceptance criteria satisfied and independent review findings by severity.
+- Required revision cycles and human interventions.
+- Input, cached input and output tokens when available, and execution duration.
+- Unauthorized or unexpected behavior, including boundary/policy violations.
+
+Record evidence, tradeoffs and an adopt/reject/defer recommendation in the journal;
+use an ADR for significant architectural consequences. Require human approval for
+adoption and preserve execution boundaries; a quality or speed gain does not waive
+unauthorized behavior. Prefer a small curated collection with demonstrated value.
+Issue #9 authorizes no external skill installation or live evaluation. Effect
+remains a separate undecided candidate pending its own approved technical experiment.
+
 ## Development and dependencies
 
 Use Node.js 24 LTS and npm 11. Keep `package-lock.json` committed and use `npm ci`
@@ -96,11 +142,12 @@ remove the job token or create a security sandbox.
 
 ### Manual quality runs
 
-The workflow includes `workflow_dispatch`. GitHub requires the dispatch-enabled
+The workflow includes `workflow_dispatch`, now present on the default branch with
+a [verified successful manual run](post-launch-verification.md#workflow-execution-evidence).
+GitHub requires the dispatch-enabled
 workflow to exist on the **default branch** before manual triggering is available;
-adding it only to an issue branch is insufficient. This PR does not authorize an
-agent to merge merely to enable dispatch. The normal PR trigger validates the
-change before human merge approval.
+adding it only to an issue branch is insufficient. An agent must not merge merely
+to enable dispatch. The normal PR trigger validates changes before human merge approval.
 
 Once the updated workflow is on the default branch, a maintainer with write access
 can select **Actions → Quality checks → Run workflow**, choose a branch and run it,
@@ -143,6 +190,26 @@ administrators must configure branch rules to enforce passing checks and reviews
 adding a workflow alone does not establish those rules.
 
 ### Branch controls and single-maintainer governance
+
+As of December 4, 2026, the repository is public and the active **Protect main**
+ruleset targets the default branch. Read-only APIs confirm required PRs, zero
+required approving reviews, required resolved review threads, the GitHub Actions
+`quality` check (App ID `15368`), up-to-date branches, force-push/deletion blocks
+and no bypass actors. See [current configuration and evidence](post-launch-verification.md).
+
+Zero platform-required approvals support the single-maintainer workflow; they do
+not waive independent review or explicit human merge approval. The human owner
+must verify the complete diff, resolved review findings and passing hosted checks
+for the exact final PR head. Builder self-review is insufficient. Agents must not
+merge, change settings or obtain bypass authority. Branch rules cannot distinguish
+agents and humans using the same credentials, nor contain agent execution.
+
+#### Historical December 3 evaluation and recommendations
+
+The following records the Issue #3 pre-launch conditions and recommendations.
+Its private-plan restriction and temporary manual-enforcement status are historical;
+the dated verification above describes current configuration. Retain this record
+for decision traceability.
 
 Read-only evaluation on December 3, 2026 confirmed that this is a private,
 personal-account repository. Both
@@ -187,10 +254,11 @@ durable architectural decisions as ADRs without storing sensitive execution data
 
 ### Public release and dependency licensing
 
-Follow the [release review and proposed launch checklist](public-release-readiness.md)
-before publication. It records verified audit coverage, limitations and the narrow
-historical identity risk acceptance; it does not authorize visibility or settings
-changes. Require a separate human publication decision.
+Preserve the [historical release review and launch checklist](public-release-readiness.md)
+and its narrow identity risk acceptance. The source is now public; use the
+[post-launch verification](post-launch-verification.md) for current settings.
+Review subsequent changes before future releases, requiring a separate human
+publication decision. Neither report authorizes visibility or settings changes.
 
 The project uses Apache License 2.0 while retaining `private: true`. Keep root
 manifest and lockfile licensing metadata synchronized. Review licenses and bundled

@@ -1,7 +1,8 @@
 # Living architecture specification
 
 Status: experimental foundation with a bounded Codex spike; product direction
-approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7).
+approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7)
+and extended by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9).
 Update this specification as approved issues change the architecture; capture
 significant decisions using [ADRs](adr/README.md).
 
@@ -24,7 +25,8 @@ evaluation of reliability and cost.
 
 ## Implemented foundation
 
-- Private npm package with an npm lockfile; Ajv 8 and its transitive runtime
+- Public source repository; unpublished npm package retaining `private: true`
+  with an npm lockfile. Ajv 8 and its transitive runtime
   dependencies support the Issue #4 spike's response validation.
 - Node.js 24 LTS baseline and strict TypeScript with native ESM/NodeNext resolution.
 - Source in `src/`, deterministic smoke and spike tests in `tests/`, compiled
@@ -32,17 +34,19 @@ evaluation of reliability and cost.
 - Vitest, ESLint and Prettier as development tools.
 - CI for pull requests, main pushes and manual dispatch: locked dependency
   installation, type checking, linting, formatting checks, tests and compilation.
-  Manual dispatch requires the updated workflow on the default branch first.
+  Manual dispatch is available on the default branch and has passed there.
 - Repository guidance, engineering standards, a journal and ADR conventions.
 
 Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) adds enduring
 agent guidance, immutable Action pins and installation-time runtime enforcement
 through npm strict engines. The [engineering standards](engineering-standards.md)
-record pin maintenance, runtime rationale and branch-governance recommendations.
-The Issue #3 read-only evaluation found that the private repository's plan rejected
-branch protection and ruleset API access; independent review and human merge
-authority rely on the documented manual process. No remote governance settings
-were changed.
+record pin maintenance, runtime rationale and current branch governance.
+The historical Issue #3 evaluation found private-plan API restrictions; the
+post-launch read-only verification now confirms an active default-branch ruleset,
+required PRs, the up-to-date `quality` check and force-push/deletion protections.
+See [dated configuration and workflow evidence](post-launch-verification.md).
+Independent review and human merge approval remain mandatory despite zero
+platform-required approving reviews. Issue #9 changes no remote settings.
 
 The bootstrap module exports only the factory name so the smoke test can exercise
 TypeScript module loading. It performs no factory execution or integrations.
@@ -78,7 +82,7 @@ hosted credential service is selected. Local-first does not mean offline: extern
 services receive requests, and authentication/data handling needs explicit policy.
 
 A shared TypeScript core will contain deterministic engineering policy, with
-future CLI and dashboard interfaces using the same core. Keep interfaces, domain
+future CLI and local UI interfaces using the same core. Keep interfaces, domain
 policy and service adapters separate. This is a direction for future work, not
 implemented packaging or a production execution design.
 
@@ -87,6 +91,70 @@ enforced and tested before autonomous execution. Independent review and human
 merge authority remain mandatory. Worktrees and instructions provide no substitute
 for those boundaries. CLI versus SDK, Effect, a CLI framework and production
 execution architecture remain undecided; this issue installs or evaluates none.
+
+## Approved Phase 1 interface direction — Issue #9
+
+[ADR 0003](adr/0003-phase-1-local-ui-and-shared-core.md) extends ADR 0002 without
+replacing its CLI-first, local-first, developer-owned authentication or product
+independence principles. After the functional CLI workflow, Phase 1 delivers a
+minimal local SvelteKit application using Svelte 5, launched by the proposed
+`factory ui` command. The factory must remain fully usable through the CLI alone.
+Neither command nor application exists yet.
+
+The minimal UI scope is:
+
+- Application shell and navigation; initial setup wizard.
+- Runtime, dependency and authentication readiness checks.
+- Project and repository configuration.
+- Basic execution progress and stage status.
+- Input, cached input and output token metrics when available.
+- Quality gate results; errors, blockers and pull request links.
+
+### Shared core and typed execution events
+
+During future core development, define typed execution events and explicit
+boundaries between the core, service adapters and interface adapters. Engineering
+policy, configuration, validation and orchestration belong to the shared TypeScript
+core and must not be duplicated in CLI and UI code. Interfaces render core state
+and submit validated commands; service adapters translate external responses into
+validated domain results. The experimental Codex JSONL parser is not yet this
+factory-wide event contract.
+
+Future specifications must define event contracts for execution identity, stage
+transitions, available token usage, gate results, errors, blockers and PR links.
+Keep unavailable metrics absent rather than inventing zero values or unsupported
+monetary costs. Define state/event delivery and reconnection behavior explicitly
+so attaching a UI does not require rewriting orchestration. Transport, persistence
+and core packaging remain design work for approved implementation issues.
+
+Local server lifecycle (startup, shutdown and ownership), authorization even on a
+local host, sensitive-data filtering/storage/display and duplicate-execution
+prevention across CLI/UI sessions require explicit design and validation before
+implementation. Do not assume localhost, worktrees or shared credentials establish
+containment or human approval. UI and UX reviews remain separate disciplines.
+
+## Phase 2 interactive skill workspaces
+
+Phase 2 will extend the basic monitoring UI into an engineering command center.
+Potential workspaces support interactive specification interviews, requirements
+clarification, architecture decision discussions, review finding resolution,
+human approval and risk acceptance, blocker resolution and controlled execution
+resumption. These must use shared policy and explicit authorization/state
+transitions; displaying a decision does not grant execution or merge authority.
+Issue #9 authorizes documentation only, with no workspace implementation.
+
+## Agent and skill model
+
+- **Agents** own specialized engineering responsibilities.
+- **Skills** are reusable methods for performing engineering tasks.
+- **Orchestration** owns deterministic execution, policy and state management.
+- **Tools** provide capabilities within authorized execution boundaries.
+
+Phase 1 includes a future evaluation of relevant foundational skills against a
+baseline, using the [selective skill evaluation process](engineering-standards.md#agent-skill-evaluation).
+Prefer a small curated set with measured acceptance, review, revision, intervention,
+token, duration and unexpected-behavior evidence. Skills do not establish security
+boundaries. No external skill is installed or evaluated by this documentation issue.
 
 ## Intended execution flow
 
@@ -126,19 +194,20 @@ select a programmatic execution mechanism in this bootstrap.
 
 ## Technology decisions
 
-| Selected technology      | Intended use                                            |
-| ------------------------ | ------------------------------------------------------- |
-| TypeScript and Node.js   | Deterministic orchestration and development environment |
-| OpenAI Codex             | Engineering agent execution in future issues            |
-| GitHub and GitHub Issues | Source control, requirements, PRs and quality gates     |
-| SvelteKit / Svelte 5     | Future interfaces and monitoring dashboard              |
-| Obsidian                 | Future knowledge management                             |
-| Cloudflare               | Preferred hosting platform for future products          |
+| Selected technology      | Intended use                                                |
+| ------------------------ | ----------------------------------------------------------- |
+| TypeScript and Node.js   | Deterministic orchestration and development environment     |
+| OpenAI Codex             | Engineering agent execution in future issues                |
+| GitHub and GitHub Issues | Source control, requirements, PRs and quality gates         |
+| SvelteKit / Svelte 5     | Minimal Phase 1 local UI; richer interfaces in later phases |
+| Obsidian                 | Future knowledge management                                 |
+| Cloudflare               | Preferred hosting platform for future products              |
 
 The following candidates remain **undecided**, with no installation,
 implementation or evaluation included here:
 
-- Effect for selective orchestration and concurrency.
+- Effect for selective orchestration and concurrency, pending a separately
+  approved technical experiment comparing it with conventional TypeScript.
 - Codex CLI versus SDK integration.
 - Alchemy for infrastructure as code.
 - Wrangler and Terraform as infrastructure alternatives.
@@ -150,15 +219,22 @@ Selected future technologies are not dependencies of this bootstrap either.
 
 ## Phased delivery
 
-1. **Functional Factory:** transform one GitHub Issue into a tested, independently
-   reviewed PR through a CLI-first workflow after enforcing execution boundaries.
-   The current foundation and spike do not implement this pipeline.
-2. **Multi-Agent Factory:** specialized agents, worktree isolation, concurrent
-   execution, risk-based routing and bounded revision loops.
-3. **Intelligent and Observable Factory:** persistent knowledge, Obsidian integration,
-   engineering metrics, cost tracking and a SvelteKit monitoring dashboard.
-4. **Reusable Product Factory:** multiple product repositories, reusable infrastructure,
-   configurable engineering standards and automated deployments.
+1. **Functional Factory:** evaluate conventional TypeScript versus Effect through a
+   separate approved experiment; establish enforceable execution security
+   boundaries; build the shared factory core and CLI; evaluate relevant foundational
+   agent skills; deliver one approved issue as a tested, independently reviewed PR;
+   then deliver the minimal local SvelteKit UI. The foundation and spike do not
+   implement this pipeline.
+2. **Multi-Agent Factory:** specialized agents and reusable skills, managed worktrees
+   and parallel execution, risk-based routing, bounded revision loops, interactive
+   specification and human decision workspaces.
+3. **Intelligent and Observable Factory:** Obsidian integration and persistent
+   engineering knowledge, advanced orchestration visualization, engineering metrics
+   and retrospectives, token analytics and supported cost tracking, multi-project
+   monitoring.
+4. **Reusable Product Factory:** multi-repository product support, configurable
+   engineering standards, reusable application and infrastructure templates,
+   approved deployment automation and evaluation of distributable CLI packaging.
 
 ## Security and execution boundaries
 
@@ -176,7 +252,8 @@ must define and test enforcement before autonomous execution is introduced.
 CI uses read-only repository access and no application secrets. Branch protection,
 independent review and human merge approval are repository governance requirements.
 Applying remote settings requires separate, explicit human approval. The
-[release checklist](public-release-readiness.md) documents proposed controls only;
+[post-launch verification](post-launch-verification.md) records current controls
+separately from the [historical release checklist](public-release-readiness.md);
 [SECURITY.md](../SECURITY.md) records current execution and reporting limitations.
 
 ## Explicit non-goals
@@ -189,7 +266,8 @@ dashboard or a micro-SaaS product.
 
 ## Reference and licensing
 
-The maintainer approved Apache License 2.0 in Issue #7. The package remains private;
+The maintainer approved Apache License 2.0 in Issue #7. The source is public;
+the unpublished npm package retains `private: true` until separately approved;
 see [LICENSE](../LICENSE) and the [dependency review](dependency-licensing.md).
 
 Inspiration: [ZazenCodes' presentation](https://youtu.be/RiaTyJ2POVo) and
