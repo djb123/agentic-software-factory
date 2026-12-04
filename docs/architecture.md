@@ -31,6 +31,14 @@ evaluation of reliability and cost.
   formatting checks, tests and compilation.
 - Repository guidance, engineering standards, a journal and ADR conventions.
 
+Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) adds enduring
+agent guidance, immutable Action pins and installation-time runtime enforcement
+through npm strict engines. The [engineering standards](engineering-standards.md)
+record pin maintenance, runtime rationale and branch-governance recommendations.
+The private repository's current plan rejects branch protection and ruleset API
+access; independent review and human merge authority currently rely on the
+documented manual process. No remote governance settings were changed.
+
 The bootstrap module exports only the factory name so the smoke test can exercise
 TypeScript module loading. It performs no factory execution or integrations.
 The main TypeScript configuration checks source and tests; the build configuration
@@ -122,8 +130,9 @@ discovering agent instruction files. This observation is recorded in the
 must define and test enforcement before autonomous execution is introduced.
 
 CI uses read-only repository access and no application secrets. Branch protection,
-independent review enforcement and human merge approval are repository governance
-requirements; configuring their enforcement is outside this bootstrap.
+independent review and human merge approval are repository governance requirements.
+Applying remote settings requires separate, explicit human approval; Issue #3
+evaluates availability and documents recommendations only.
 
 ## Explicit non-goals
 
