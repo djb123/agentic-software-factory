@@ -6,6 +6,13 @@ Routine implementation details do not require an ADR. The initial technology
 selections come from [Issue #1](https://github.com/djb123/agentic-software-factory/issues/1)
 and are recorded in the [living architecture](../architecture.md).
 
+## Records
+
+- [0001 — Codex spike response validation](0001-codex-spike-validation.md) — Proposed;
+  records the Issue #4 implementation rationale, not a production integration choice.
+- [0002 — CLI-first, local-first factory direction](0002-cli-first-local-first-direction.md)
+  — Accepted under the human-approved Issue #7 principles.
+
 ## Conventions
 
 - Name records `NNNN-short-kebab-case-title.md`, starting with `0001`.

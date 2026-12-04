@@ -2,6 +2,7 @@
   "name": "agentic-software-factory",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Foundations for a product-independent software factory using OpenAI Codex.",
   "type": "module",
   "engines": {

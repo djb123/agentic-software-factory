@@ -184,3 +184,103 @@ or remote settings changed. No further live Codex call was made: retain the earl
 measured live run as historical evidence, without claiming it tested the new semantic
 comparison. The PR records hosted CI for the revised head. Independent re-review
 and human merge approval remain required; the builder does not merge.
+
+## 2026-12-03 — Public release readiness (Issue #7)
+
+Source: [approved Issue #7](https://github.com/djb123/agentic-software-factory/issues/7)
+and the human maintainer's explicit risk acceptance in the implementation session.
+Detailed evidence: [release review](public-release-readiness.md) and
+[dependency licensing review](dependency-licensing.md).
+
+### Read-only audit and privacy escalation
+
+The checkout began clean; fetched `main` and `origin/main` matched `1324a4a`.
+Created `feat/7-public-release-readiness` before implementation. The restricted
+shell could not run its Git shim or read GitHub CLI configuration; approved
+elevated commands used the existing local tools and authentication without
+searching for credentials or changing globally installed tooling.
+
+The initial identity check flagged non-noreply author/committer email metadata
+and work stopped before documentation edits. A requested sanitized follow-up
+found **one distinct consumer-provider address** in 22 of 26 then-available local
+commits, including reflogs, and no occurrence in 60 committed file blobs or commit
+messages. Available GitHub linkage associated it with the repository owner;
+GitHub commit metadata was unavailable for 17 local/checkpoint commits, limiting
+independent attribution. No address value was printed in the finding or committed.
+
+The human maintainer confirmed that this address is associated with their
+professional identity and **explicitly accepted its public disclosure in existing
+historical commit metadata**. That finding is resolved by narrow human risk
+acceptance, not removal or proof that the data is anonymous. No other privacy or
+security requirement was waived. History, identities and historical CI records
+were preserved; publication still requires separate approval.
+
+The resumed audit covered 33 tracked files, all 28 local commit objects and their
+60 distinct file blobs, local/remote-tracking/checkpoint refs and reflogs. The
+remote listed only `main` and no tags. Paginated APIs covered four issues and
+three PRs; comment, review and inline-comment endpoints returned zero entries.
+All nine historical Actions log archives were downloadable and scanned. Artifact
+inventory returned zero entries. Standard hosted-runner paths explained all CI
+home-directory matches. No additional credential, sensitive execution-data or
+proprietary-code finding was identified in the reviewed surfaces.
+
+Custom credential/private-key/URL patterns, entropy checks for secret assignments,
+identity/path checks and targeted content/provenance review provided bounded
+evidence, not exhaustive secret detection or upstream IP verification. Deleted or
+expired resources, inaccessible refs, external attachments and personal/account
+storage remain unverified. No credential validity test or live Codex call was
+made. The [release report](public-release-readiness.md) records the full limits.
+Local checkpoint counts changed between turns, explaining the expanded commit
+inventory without any new distinct email finding.
+
+### Decisions and implementation
+
+Added the canonical Apache 2.0 license after human approval, synchronized root
+manifest/lockfile metadata and retained `private: true`. All 162 dependency
+entries declare licenses; the runtime closure is MIT/BSD-3-Clause, while tooling
+also includes Apache, ISC, Blue Oak and MPL packages. Documented notices and
+MPL-covered-source obligations for future distributions, including embedded tool
+notices and platform-package verification limits. No dependency or reference
+implementation code/skill was added.
+
+The [accepted ADR](adr/0002-cli-first-local-first-direction.md) records CLI-first,
+local-first, developer-owned authentication, product independence, shared
+TypeScript policy, deterministic orchestration, human merge authority and explicit
+execution boundaries. Effect, CLI/SDK, CLI framework and production execution
+architecture remain open. Updated the README, architecture and engineering
+standards, preserving earlier experimental failures and review history. Added a
+security policy and proposed launch checklist; no remote settings were applied.
+
+CI adds manual dispatch and disables checkout credential persistence while
+retaining Action SHAs, read-only permissions, timeout and every existing gate.
+Manual dispatch cannot be exercised until this workflow is on the default branch;
+the PR event remains the pre-merge validation path. Historical PR #6's pending-CI
+text was preserved despite later successful runs visible during this audit.
+
+### Validation and delivery
+
+Used the existing repository-local Node.js **24.22.3** with npm **11.20.0**.
+`npm ci --cache .cache/npm` installed 136 packages and audited 137, reporting zero
+vulnerabilities and the existing optional `fsevents` install-script policy warning.
+No script policy or global tooling was changed. `npm run check` passed type
+checking, lint with zero warnings, formatting, **60 tests across six files** and
+the TypeScript build. `git diff --check` passed.
+
+Additional checks confirmed byte-for-byte equality with Apache's canonical license,
+matching root SPDX metadata, `private: true`, an unchanged dependency graph,
+exactly the two authorized workflow edits and 61 valid relative documentation
+links. Source and tests were unchanged; no extra model call was needed.
+
+Delivery: [draft implementation PR #8](https://github.com/djb123/agentic-software-factory/pull/8)
+targets `main` from the dedicated issue branch and includes the acceptance checklist,
+sanitized audit, licensing findings, decisions and validation evidence.
+Hosted `quality` passed for implementation commit `366bb5c` in
+[run 47247423539](https://github.com/djb123/agentic-software-factory/actions/runs/47247423539).
+That run precedes the documentation-only delivery links and this evidence entry;
+it is not a substitute for checking the final PR head.
+The implementation PR records hosted CI for the exact final PR commit separately;
+a local pass or the README's default-branch badge is not hosted validation of this
+branch. Manual dispatch remains untested until the default-branch prerequisite is
+satisfied. No historical CI record was edited to update an earlier pending status.
+Independent review, explicit human merge approval and separate publication approval
+remain outstanding. The known execution-containment limitations remain in force.
