@@ -1,6 +1,7 @@
 # Living architecture specification
 
-Status: bootstrap foundation, approved by [Issue #1](https://github.com/djb123/agentic-software-factory/issues/1).
+Status: experimental foundation with a bounded Codex spike; product direction
+approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7).
 Update this specification as approved issues change the architecture; capture
 significant decisions using [ADRs](adr/README.md).
 
@@ -23,21 +24,25 @@ evaluation of reliability and cost.
 
 ## Implemented foundation
 
-- Private npm package with an npm lockfile and no runtime dependencies.
+- Private npm package with an npm lockfile; Ajv 8 and its transitive runtime
+  dependencies support the Issue #4 spike's response validation.
 - Node.js 24 LTS baseline and strict TypeScript with native ESM/NodeNext resolution.
-- Source in `src/`, smoke tests in `tests/`, compiled source in ignored `dist/`.
+- Source in `src/`, deterministic smoke and spike tests in `tests/`, compiled
+  source in ignored `dist/`.
 - Vitest, ESLint and Prettier as development tools.
-- Pull-request CI: locked dependency installation, type checking, linting,
-  formatting checks, tests and compilation.
+- CI for pull requests, main pushes and manual dispatch: locked dependency
+  installation, type checking, linting, formatting checks, tests and compilation.
+  Manual dispatch requires the updated workflow on the default branch first.
 - Repository guidance, engineering standards, a journal and ADR conventions.
 
 Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) adds enduring
 agent guidance, immutable Action pins and installation-time runtime enforcement
 through npm strict engines. The [engineering standards](engineering-standards.md)
 record pin maintenance, runtime rationale and branch-governance recommendations.
-The private repository's current plan rejects branch protection and ruleset API
-access; independent review and human merge authority currently rely on the
-documented manual process. No remote governance settings were changed.
+The Issue #3 read-only evaluation found that the private repository's plan rejected
+branch protection and ruleset API access; independent review and human merge
+authority rely on the documented manual process. No remote governance settings
+were changed.
 
 The bootstrap module exports only the factory name so the smoke test can exercise
 TypeScript module loading. It performs no factory execution or integrations.
@@ -62,6 +67,26 @@ not a production orchestrator or a final CLI/SDK choice. The
 choice. Effect, SDK adoption, retries, issue ingestion and specialized agents remain
 unimplemented. The measured sibling read under the read-only sandbox demonstrates
 why autonomous execution still requires separately approved filesystem containment.
+
+## Approved product direction — Issue #7
+
+The [accepted direction ADR](adr/0002-cli-first-local-first-direction.md) establishes
+a CLI-first developer experience and local-first execution. The factory will live
+independently of product repositories and act only against explicitly authorized
+targets. Developers bring their own Codex and GitHub authentication; no shared
+hosted credential service is selected. Local-first does not mean offline: external
+services receive requests, and authentication/data handling needs explicit policy.
+
+A shared TypeScript core will contain deterministic engineering policy, with
+future CLI and dashboard interfaces using the same core. Keep interfaces, domain
+policy and service adapters separate. This is a direction for future work, not
+implemented packaging or a production execution design.
+
+Explicit filesystem, process, credential and network/service boundaries must be
+enforced and tested before autonomous execution. Independent review and human
+merge authority remain mandatory. Worktrees and instructions provide no substitute
+for those boundaries. CLI versus SDK, Effect, a CLI framework and production
+execution architecture remain undecided; this issue installs or evaluates none.
 
 ## Intended execution flow
 
@@ -126,7 +151,8 @@ Selected future technologies are not dependencies of this bootstrap either.
 ## Phased delivery
 
 1. **Functional Factory:** transform one GitHub Issue into a tested, independently
-   reviewed PR. This issue provides only the repository and quality foundation.
+   reviewed PR through a CLI-first workflow after enforcing execution boundaries.
+   The current foundation and spike do not implement this pipeline.
 2. **Multi-Agent Factory:** specialized agents, worktree isolation, concurrent
    execution, risk-based routing and bounded revision loops.
 3. **Intelligent and Observable Factory:** persistent knowledge, Obsidian integration,
@@ -149,8 +175,9 @@ must define and test enforcement before autonomous execution is introduced.
 
 CI uses read-only repository access and no application secrets. Branch protection,
 independent review and human merge approval are repository governance requirements.
-Applying remote settings requires separate, explicit human approval; Issue #3
-evaluates availability and documents recommendations only.
+Applying remote settings requires separate, explicit human approval. The
+[release checklist](public-release-readiness.md) documents proposed controls only;
+[SECURITY.md](../SECURITY.md) records current execution and reporting limitations.
 
 ## Explicit non-goals
 
@@ -161,6 +188,9 @@ implementation, databases, Cloudflare deployment, Obsidian integration, a
 dashboard or a micro-SaaS product.
 
 ## Reference and licensing
+
+The maintainer approved Apache License 2.0 in Issue #7. The package remains private;
+see [LICENSE](../LICENSE) and the [dependency review](dependency-licensing.md).
 
 Inspiration: [ZazenCodes' presentation](https://youtu.be/RiaTyJ2POVo) and
 [reference implementation](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2).

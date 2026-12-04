@@ -60,7 +60,7 @@ npm run build
 ```
 
 After installation, `npm run check` runs all five quality checks in that order.
-GitHub Actions repeats them for pull requests and pushes to `main`.
+GitHub Actions repeats them for pull requests, pushes to `main` and manual runs.
 
 Keep tests deterministic and focused on observable behavior. Future features
 should cover meaningful success cases, invalid boundary inputs and actionable
@@ -89,6 +89,30 @@ and dereference annotated tags if necessary. Check the commit's provenance using
 in a dedicated PR and verify hosted CI before human merge approval. Do not replace
 pins with mutable tags. Preserve `contents: read`, the ten-minute job timeout and
 all existing installation, type-check, lint, format, test and build steps.
+
+Keep checkout's `persist-credentials: false`: quality checks do not need Git
+credentials after checkout. This reduces credential persistence; it does not
+remove the job token or create a security sandbox.
+
+### Manual quality runs
+
+The workflow includes `workflow_dispatch`. GitHub requires the dispatch-enabled
+workflow to exist on the **default branch** before manual triggering is available;
+adding it only to an issue branch is insufficient. This PR does not authorize an
+agent to merge merely to enable dispatch. The normal PR trigger validates the
+change before human merge approval.
+
+Once the updated workflow is on the default branch, a maintainer with write access
+can select **Actions → Quality checks → Run workflow**, choose a branch and run it,
+or use:
+
+```sh
+gh workflow run ci.yml --repo djb123/agentic-software-factory --ref BRANCH
+```
+
+Replace `BRANCH` with the intended branch, then inspect its actual run and commit
+SHA using `gh run list` and `gh run view`. A dispatch request is not a passing check.
+See [GitHub's manual-run documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 
 ## Security and execution
 
@@ -160,3 +184,17 @@ and keep merge authority with the human owner.
 
 Record meaningful milestones and lessons in the engineering journal. Preserve
 durable architectural decisions as ADRs without storing sensitive execution data.
+
+### Public release and dependency licensing
+
+Follow the [release review and proposed launch checklist](public-release-readiness.md)
+before publication. It records verified audit coverage, limitations and the narrow
+historical identity risk acceptance; it does not authorize visibility or settings
+changes. Require a separate human publication decision.
+
+The project uses Apache License 2.0 while retaining `private: true`. Keep root
+manifest and lockfile licensing metadata synchronized. Review licenses and bundled
+notices whenever dependencies or distribution formats change, following the
+[dependency licensing review](dependency-licensing.md). Inspiration is attribution,
+not permission to copy implementation code or skills. Preserve third-party licenses
+and any required notices when redistributing dependencies.
