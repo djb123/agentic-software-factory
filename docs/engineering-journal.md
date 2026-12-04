@@ -88,3 +88,99 @@ platform capability and single-maintainer constraints before promising automated
 governance. Instructions and worktrees cannot enforce security boundaries;
 autonomous execution needs separately approved enforcement and rejection tests.
 These lessons do not authorize orchestration, programmatic execution or Issue #4.
+
+## 2026-12-03 — Programmatic Codex execution spike (Issue #4)
+
+Source: [approved Issue #4](https://github.com/djb123/agentic-software-factory/issues/4).
+Detailed evidence: [spike report](codex-execution-spike.md).
+
+### Measured results
+
+- Started with a clean working tree; fetched main matched origin at `6654c41`.
+  Used the dedicated `feat/4-codex-execution-spike` branch.
+- Reused repository-local Node.js 24.22.3, npm 11.20.0 and the existing Codex CLI
+  0.172.0. `codex login status` confirmed ChatGPT authentication. No global tooling,
+  remote settings or authentication method was changed.
+- One explicit adapter live run succeeded in **11,058 ms**, exit 0, with independently
+  validated synthetic metadata. Usage: **53,953 input**, **35,584 cached input** and
+  **170 output** tokens. Thread identity was available but is omitted from committed
+  documentation. Temporary artifacts were removed; raw traces were not saved.
+- `npm ci --cache .cache/npm` succeeded; npm reported zero vulnerabilities and the
+  existing optional `fsevents` install-script policy warning. `npm run check`
+  passed type checking, lint, formatting, **45 tests across four files**, and build.
+- A model-free macOS sandbox experiment allowed a synthetic sibling read outside
+  the selected workspace and denied writes both inside and outside it. All fixtures
+  remained inside this repository and were removed. This does not prove restricted
+  reads of personal files, network isolation or Linux sandbox behavior.
+
+### Decisions and lessons
+
+Use conventional async/await and Node.js child processes for this baseline, with
+Ajv 8 for independent draft-07 validation. The
+[proposed ADR](adr/0001-codex-spike-validation.md) documents the dependency rationale
+before installation. CLI/SDK and orchestration selection remain open; Effect and
+the SDK were not installed.
+
+Pipe prompts through stdin; bound JSONL records, total output, response size,
+retained events and execution time. Treat generated text as untrusted even after
+schema validation. Require a completed turn and a separately validated response;
+zero process exit alone is insufficient. Preserve missing usage as missing.
+
+Deterministic processes exposed the distinction between per-record and total
+output limits: the original flood fixture hit the former, so it was corrected to
+emit valid records for the latter. A later lint finding caught an unused initial
+assignment and was corrected. Failing checks were retained and rerun, not bypassed.
+Process tests exercise escalation against SIGTERM-resistant descendants and
+cleanup even after a successful root exit. POSIX groups do not contain processes
+that escape into another session; Windows is explicitly unsupported by this spike.
+
+CLI help matters: this version's sandbox helper required the named `:read-only`
+permission profile, whereas older examples used a platform subcommand. Initial
+helper syntax attempts ran no boundary test; the supported command produced the
+recorded evidence. Read-only mode is insufficient to establish repository read
+containment. Stronger external filesystem, process and resource boundaries remain
+a prerequisite for unattended execution with sensitive data accessible.
+
+### Delivery follow-up
+
+Final automated results and hosted CI are recorded in
+[implementation PR #6](https://github.com/djb123/agentic-software-factory/pull/6).
+The live test verifies this CLI/account combination only; subscription accounting,
+remaining quota and monetary cost were not established. Independent review and
+human merge approval remain required. No production integration decision or
+autonomous factory capability follows from this spike.
+
+## 2026-12-03 — PR #6 independent review revisions (Issue #4)
+
+Source: user-provided independent review of
+[PR #6](https://github.com/djb123/agentic-software-factory/pull/6).
+
+- **Finding A:** recheck cancellation after asynchronous artifact preparation and
+  return from the runner before spawn for an already-aborted signal. Both new
+  deterministic regressions failed against the original implementation, which
+  attempted to spawn. They now assert zero launch calls, cancellation status and
+  artifact/listener cleanup without allowing any executable to launch.
+- **Finding B:** load the expected synthetic fixture independently and compare its
+  exact values after schema validation. A mismatch returns a sanitized
+  `fixture_mismatch` failure and causes a nonzero demo exit. Pure tests cover each
+  incorrect string field, exact matches, property-order independence and preservation
+  of an existing failed execution. Schema validity alone is not task correctness.
+- **Advisory C:** distinguish an accepted termination signal and root stdio closure
+  from independently confirming descendant exit. Existing simulated-process tests
+  separately probe known PIDs. Additional runtime group polling was evaluated but
+  deferred: it would still have zombie, identifier-reuse and escaped-process limits.
+  Keep the bounded signaling mechanism and state its limits explicitly.
+- **Advisory D:** replace replacement-character decoding with Node's fatal streaming
+  UTF-8 decoder. Reject malformed/truncated byte sequences as `invalid_events`;
+  preserve valid multibyte splits, intentionally encoded U+FFFD and previous BOM
+  handling. Focused parser and adapter/cleanup regressions cover the change.
+
+Reused Node.js 24.22.3 and npm 11.20.0. Locked installation succeeded with zero
+reported vulnerabilities and the existing optional `fsevents` script-policy warning.
+All quality gates passed, including **60 tests in six files** and the build. The
+initial new parameterized UTF-8 test had a tuple-typing error; it was corrected
+before the passing full run. No dependencies, global tooling, execution permissions
+or remote settings changed. No further live Codex call was made: retain the earlier
+measured live run as historical evidence, without claiming it tested the new semantic
+comparison. The PR records hosted CI for the revised head. Independent re-review
+and human merge approval remain required; the builder does not merge.
