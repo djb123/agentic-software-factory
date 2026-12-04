@@ -14,11 +14,15 @@ deterministic TypeScript orchestration. Humans approve every merge.
 
 Issue [#1](https://github.com/djb123/agentic-software-factory/issues/1) establishes
 documentation, a strict TypeScript development environment and automated quality
-gates. The source module and smoke test validate the toolchain. There is no issue
-ingestion, programmatic Codex execution, orchestration or deployment yet.
+gates. The source module and smoke test validate the toolchain.
 Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) hardens the
 engineering guidance and CI Action references, enforces supported runtime versions
 during installation and documents repository governance limitations.
+Issue [#4](https://github.com/djb123/agentic-software-factory/issues/4) adds a
+bounded read-only Codex CLI spike with independent response validation, simulated
+process tests and a separately invoked live demonstration. Issue ingestion,
+production orchestration and deployment remain future work. See the
+[measured findings and security limitations](docs/codex-execution-spike.md).
 
 ## Getting started
 
@@ -31,7 +35,8 @@ npm run check
 ```
 
 `npm ci` installs the versions recorded in [package-lock.json](package-lock.json).
-The package is private and has no runtime dependencies.
+The package is private. Ajv validates structured Codex responses; its dependency
+rationale is recorded in the [proposed ADR](docs/adr/0001-codex-spike-validation.md).
 Installation rejects unsupported Node.js or npm versions through strict engines;
 see [runtime guidance](docs/engineering-standards.md#development-and-dependencies)
 for recovery instructions and limitations.
@@ -42,9 +47,10 @@ for recovery instructions and limitations.
 | `npm run lint`         | Run ESLint with zero warnings allowed         |
 | `npm run format:check` | Check formatting with Prettier                |
 | `npm run format`       | Apply formatting                              |
-| `npm test`             | Run the smoke test once                       |
+| `npm test`             | Run deterministic tests without live Codex    |
 | `npm run build`        | Compile source into `dist/`                   |
 | `npm run check`        | Run all quality gates                         |
+| `npm run spike:codex`  | Explicit live ChatGPT-authenticated CLI demo  |
 
 GitHub Actions runs the same checks after `npm ci` for pull requests and pushes
 to `main`. CI configuration does not itself enforce branch protection; repository

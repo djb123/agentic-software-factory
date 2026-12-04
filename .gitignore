@@ -33,3 +33,6 @@ logs/
 .idea/
 .vscode/
 .DS_Store
+
+# Per-execution Codex spike artifacts (removed by the adapter)
+.codex-spike-*/

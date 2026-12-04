@@ -45,6 +45,21 @@ The main TypeScript configuration checks source and tests; the build configurati
 emits only source. Node.js 24 matches the LTS baseline and dependency engines.
 TypeScript is constrained to a release range supported by the lint adapter.
 
+## Issue #4 experimental execution baseline
+
+The [Codex CLI spike](codex-execution-spike.md) implements one explicitly requested,
+read-only task using Node.js child processes. The CLI adapter, incremental JSONL
+parser, independent Ajv response validation and process lifecycle policy are small
+separate modules. Results distinguish success, failure, timeout, cancellation and
+invalid responses. Tests use simulated processes; the live command is separate.
+
+This is the conventional TypeScript baseline for a later approved experiment,
+not a production orchestrator or a final CLI/SDK choice. The
+[proposed validation ADR](adr/0001-codex-spike-validation.md) records the dependency
+choice. Effect, SDK adoption, retries, issue ingestion and specialized agents remain
+unimplemented. The measured sibling read under the read-only sandbox demonstrates
+why autonomous execution still requires separately approved filesystem containment.
+
 ## Intended execution flow
 
 This is a roadmap, not an implemented pipeline:
@@ -136,7 +151,8 @@ evaluates availability and documents recommendations only.
 
 ## Explicit non-goals
 
-This issue does not implement programmatic Codex execution, issue ingestion,
+The bootstrap did not implement programmatic Codex execution. Issue #4 adds only
+the bounded execution spike described above. It does not implement issue ingestion,
 agent orchestration, automated worktree management, Effect evaluation or
 implementation, databases, Cloudflare deployment, Obsidian integration, a
 dashboard or a micro-SaaS product.

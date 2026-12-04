@@ -1,0 +1,5 @@
+{
+  "packageName": "synthetic-codex-spike",
+  "version": "0.0.0",
+  "nodeVersion": ">=24 <25"
+}
