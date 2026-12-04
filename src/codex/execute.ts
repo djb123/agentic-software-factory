@@ -29,7 +29,7 @@ const failures = {
     "Execution was cancelled and process-group termination was requested.",
   output_limit: "Execution exceeded the 1 MiB combined stdout/stderr limit.",
   invalid_events:
-    "Codex emitted malformed JSONL, an invalid recognized event, a record over 64 KiB or more than 2048 events; check CLI event compatibility.",
+    "Codex emitted malformed UTF-8/JSONL, an invalid recognized event, a record over 64 KiB or more than 2048 events; check CLI event compatibility.",
   agent_failed:
     "Codex reported an execution failure. Inspect the account and task locally without sharing raw traces.",
   incomplete_turn:
@@ -108,6 +108,8 @@ export async function executeCodex(
     ]) {
       if (process.env[key] !== undefined) env[key] = process.env[key];
     }
+    // Artifact preparation awaited filesystem work; cancellation may have arrived.
+    if (options.signal?.aborted) return fail("cancelled", "cancelled");
     const result = await runProcess({
       executable: options.executable ?? "codex",
       args: [

@@ -52,6 +52,9 @@ read-only task using Node.js child processes. The CLI adapter, incremental JSONL
 parser, independent Ajv response validation and process lifecycle policy are small
 separate modules. Results distinguish success, failure, timeout, cancellation and
 invalid responses. Tests use simulated processes; the live command is separate.
+Pre-launch cancellation guards prevent spawning after preparation is cancelled;
+the JSONL parser rejects malformed UTF-8. The demonstration separately compares
+schema-valid response values with its known fixture before reporting success.
 
 This is the conventional TypeScript baseline for a later approved experiment,
 not a production orchestrator or a final CLI/SDK choice. The

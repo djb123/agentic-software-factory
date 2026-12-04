@@ -19,7 +19,8 @@ npm run spike:codex
 ```
 
 The command reads the [synthetic fixture](../tests/fixtures/codex-metadata.json),
-prints only a validated response and whitelisted execution metrics, and sets a
+independently compares the schema-valid response with the fixture's exact values,
+prints only a matching response and whitelisted execution metrics, and sets a
 nonzero exit status on failure. It makes a live model call, subject to account
 availability and usage limits. No API key is needed. Do not run it on an untrusted
 checkout or treat this experiment as authorization for autonomous operation.
@@ -38,8 +39,8 @@ Node 24 without changing global tooling. This cache path is host-specific.
   prompt on stdin, drain stderr separately, enforce stream/time limits, cancel and
   terminate POSIX process groups. No retry policy is implemented.
 - [Event parser](../src/codex/events.ts): incremental UTF-8 decoding and JSONL
-  framing, runtime validation of recognized event fields, and tolerant handling of
-  unknown event/item variants. Unknown payloads are discarded.
+  framing with fatal UTF-8 decoding, runtime validation of recognized event fields,
+  and tolerant handling of unknown event/item variants. Unknown payloads are discarded.
 - [Result contract](../src/codex/types.ts): discriminated success, failure, timeout,
   cancellation and invalid-response outcomes, duration, exit code/signal, optional
   thread/usage, bounded in-memory events and sanitized actionable failures.
@@ -87,9 +88,12 @@ Each execution gets a mode-0700 directory under the authorized cwd, with a
 mode-0600 schema. Artifacts are ignored and removed on normal success, validation
 failure, spawn failure, timeout and cancellation. Response reads are bounded and
 reject symlinks and nonregular files; FIFO opens are nonblocking. The runner also
-terminates descendants after a normal root exit. Timers and abort listeners are
-removed; the first observed timeout/cancellation/protocol failure wins, unless
+requests process-group termination after a normal root exit. Timers and abort
+listeners are removed; the first observed timeout/cancellation/protocol failure wins, unless
 cleanup fails. Cleanup failure is explicit rather than reporting false success.
+Cancellation is checked again after asynchronous artifact preparation immediately
+before calling the runner. The runner also returns cancellation before spawning
+when its signal is already aborted; no timers or process listeners are installed.
 
 The deadline covers the spawned child, not trusted schema compilation or arbitrary
 OS filesystem stalls. Duration includes setup, child execution and cleanup. These
@@ -166,6 +170,47 @@ spike. Live timeout/cancellation were not run against Codex; simulated tests cov
 them without extra model calls. Linux behavior is additionally checked by hosted
 CI when the PR runs; no cross-platform isolation claim is made.
 
+Successful `process.kill` calls confirm only that the OS accepted a signal request.
+The root's `close` event observes root exit and closure of its stdio; it does not
+prove that every descendant exited. Runtime `cleanup_failed` detects signaling
+errors or a missed root/stdio cleanup deadline, not all surviving descendants.
+The deterministic tests separately probe their known root/descendant PIDs after
+return. That independent test confirmation is stronger than runtime signal
+acknowledgement, but remains limited to those simulated processes.
+
+Advisory C considered adding bounded process-group existence polling. It would
+still be a point-in-time observation subject to zombies, group/identifier reuse
+and processes escaping into new sessions. This revision retains the simple
+signaling mechanism and existing independent test probes, explicitly documenting
+the distinction rather than claiming universal termination confirmation. Stronger
+containment and production verification policy remain outside this spike.
+
+## Independent review revisions
+
+- **A — Pre-launch cancellation:** recheck after preparation and guard the runner
+  before spawn. Deterministic regressions abort at schema-write completion, assert
+  zero runner/spawn calls and verify artifact/listener cleanup. Both regressions
+  failed against the original implementation before the fix.
+- **B — Demo correctness:** a pure [fixture comparison](../src/codex/demo-result.ts)
+  independently checks all fixture values after schema validation. A mismatch
+  produces `invalid_response` / `fixture_mismatch`, omits the response from the
+  failure summary and makes the demo exit nonzero. Tests cover wrong values for
+  each field, property-order independence, exact matches and existing failures.
+- **C — Cleanup confirmation:** documented above; no complex containment system or
+  extra runtime confirmation claim was introduced.
+- **D — Malformed UTF-8:** replace substituting `StringDecoder` with Node's built-in
+  fatal streaming `TextDecoder`. Corrupt or truncated sequences fail as
+  `invalid_events` instead of silently changing event content. Preserve BOM bytes
+  as before, so a BOM remains invalid JSONL. Tests cover malformed sequences at
+  every byte split, incomplete final sequences, legitimate encoded U+FFFD, and
+  adapter failure/cleanup. Existing valid multibyte split tests remain unchanged.
+
+No dependency was added and no additional live Codex invocation was needed. The
+measured live run above predates this revision: the returned values matched the
+fixture, but the original demo did not automate that semantic comparison. Current
+demo correctness is established by deterministic regression tests; this revision
+does not relabel the earlier run as a fresh end-to-end live validation.
+
 ## CLI versus official TypeScript SDK
 
 Official OpenAI documentation consulted December 3, 2026:
@@ -195,14 +240,15 @@ Ajv 8 is a direct dependency; Effect is absent.
 `npm ci --cache .cache/npm` succeeded with Node.js 24.22.3 and npm 11.20.0; npm
 reported zero vulnerabilities and the existing optional `fsevents` install-script
 policy warning. No script approval or policy change was needed. `npm run check`
-passed type checking, lint with zero warnings, formatting, **45 tests across four
+passed type checking, lint with zero warnings, formatting, **60 tests across six
 files**, and the TypeScript build. The PR records hosted validation separately.
 Tests cover successful execution, every byte split of combined UTF-8 JSONL records, final records without
 newlines, unknown variants, malformed records/recognized fields, missing usage,
 invalid/missing/oversized/symlink response artifacts, spawn failure, nonzero exit,
 reported agent failures, missing completion, output/event limits, timeouts,
 cancellation, overlapping stop reasons, listener removal, unique directories and
-process/artifact cleanup. Initial test/lint/format failures were corrected and the
+process/artifact cleanup, plus pre-launch cancellation, exact demo fixture values
+and strict UTF-8 rejection. Initial test/lint/format failures were corrected and the
 complete gates rerun; they were not bypassed.
 
 | Acceptance criterion                    | Evidence/status                                                      |

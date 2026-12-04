@@ -77,6 +77,14 @@ if (mode === "timeout" || mode === "tree" || mode === "parent-exits") {
   process.stderr.write("x".repeat(1_100_000));
 } else if (mode === "malformed") {
   process.stdout.write('{"type":\n');
+} else if (mode === "invalid-utf8") {
+  process.stdout.write(
+    Buffer.concat([
+      Buffer.from('{"type":"thread.started","thread_id":"'),
+      Buffer.from([0x80]),
+      Buffer.from('"}\n'),
+    ]),
+  );
 } else if (mode === "bad-event") {
   emit({ type: "thread.started", thread_id: 42 });
 } else if (mode === "too-many-events") {

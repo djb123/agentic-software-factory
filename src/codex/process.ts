@@ -7,6 +7,7 @@ export type StopReason =
   | "invalid_events"
   | "process_error"
   | "cleanup_failed";
+/** Root exit/close and signal requests do not independently confirm descendant exit. */
 export interface ProcessResult {
   exitCode: number | null;
   terminationSignal: NodeJS.Signals | null;
@@ -28,6 +29,9 @@ interface ProcessOptions {
 export async function runProcess(
   options: ProcessOptions,
 ): Promise<ProcessResult> {
+  if (options.signal?.aborted) {
+    return { exitCode: null, terminationSignal: null, stopReason: "cancelled" };
+  }
   return new Promise((resolve) => {
     const child = spawn(options.executable, options.args, {
       cwd: options.cwd,

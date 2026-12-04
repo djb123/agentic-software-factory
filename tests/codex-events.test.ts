@@ -84,3 +84,38 @@ test("rejects malformed JSON and oversized records with or without newline", () 
     expect(() => new EventStream(() => {}).push(Buffer.from(value))).toThrow();
   }
 });
+
+test.each([
+  { invalid: [0x80] }, // Lone continuation byte.
+  { invalid: [0xc0, 0xaf] }, // Overlong sequence.
+  { invalid: [0xed, 0xa0, 0x80] }, // UTF-8 encoding of a surrogate.
+  { invalid: [0xe2, 0x28, 0xa1] }, // Invalid continuation byte.
+])("rejects malformed UTF-8 at every stream split: %j", ({ invalid }) => {
+  const bytes = Buffer.concat([
+    Buffer.from('{"type":"thread.started","thread_id":"'),
+    Buffer.from(invalid),
+    Buffer.from('"}\n'),
+  ]);
+  for (let split = 0; split <= bytes.length; split++) {
+    const stream = new EventStream(() => {});
+    expect(() => {
+      stream.push(bytes.subarray(0, split));
+      stream.push(bytes.subarray(split));
+      stream.finish();
+    }).toThrow(TypeError);
+  }
+});
+
+test("rejects an incomplete UTF-8 sequence when the stream ends", () => {
+  const stream = new EventStream(() => {});
+  stream.push(Buffer.from([0xe2, 0x82]));
+  expect(() => stream.finish()).toThrow(TypeError);
+});
+
+test("accepts a deliberately encoded Unicode replacement character", () => {
+  const events: ExecutionEvent[] = [];
+  const stream = new EventStream((event) => events.push(event));
+  stream.push(Buffer.from('{"type":"thread.started","thread_id":"\uFFFD"}\n'));
+  stream.finish();
+  expect(events).toEqual([{ type: "thread.started", threadId: "\uFFFD" }]);
+});

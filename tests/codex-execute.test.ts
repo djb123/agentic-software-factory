@@ -109,6 +109,7 @@ test.each([
 
 test.each([
   ["malformed", "invalid_events"],
+  ["invalid-utf8", "invalid_events"],
   ["bad-event", "invalid_events"],
   ["truncated-event", "invalid_events"],
   ["too-many-events", "invalid_events"],

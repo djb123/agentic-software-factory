@@ -149,3 +149,38 @@ The live test verifies this CLI/account combination only; subscription accountin
 remaining quota and monetary cost were not established. Independent review and
 human merge approval remain required. No production integration decision or
 autonomous factory capability follows from this spike.
+
+## 2026-12-03 — PR #6 independent review revisions (Issue #4)
+
+Source: user-provided independent review of
+[PR #6](https://github.com/djb123/agentic-software-factory/pull/6).
+
+- **Finding A:** recheck cancellation after asynchronous artifact preparation and
+  return from the runner before spawn for an already-aborted signal. Both new
+  deterministic regressions failed against the original implementation, which
+  attempted to spawn. They now assert zero launch calls, cancellation status and
+  artifact/listener cleanup without allowing any executable to launch.
+- **Finding B:** load the expected synthetic fixture independently and compare its
+  exact values after schema validation. A mismatch returns a sanitized
+  `fixture_mismatch` failure and causes a nonzero demo exit. Pure tests cover each
+  incorrect string field, exact matches, property-order independence and preservation
+  of an existing failed execution. Schema validity alone is not task correctness.
+- **Advisory C:** distinguish an accepted termination signal and root stdio closure
+  from independently confirming descendant exit. Existing simulated-process tests
+  separately probe known PIDs. Additional runtime group polling was evaluated but
+  deferred: it would still have zombie, identifier-reuse and escaped-process limits.
+  Keep the bounded signaling mechanism and state its limits explicitly.
+- **Advisory D:** replace replacement-character decoding with Node's fatal streaming
+  UTF-8 decoder. Reject malformed/truncated byte sequences as `invalid_events`;
+  preserve valid multibyte splits, intentionally encoded U+FFFD and previous BOM
+  handling. Focused parser and adapter/cleanup regressions cover the change.
+
+Reused Node.js 24.22.3 and npm 11.20.0. Locked installation succeeded with zero
+reported vulnerabilities and the existing optional `fsevents` script-policy warning.
+All quality gates passed, including **60 tests in six files** and the build. The
+initial new parameterized UTF-8 test had a tuple-typing error; it was corrected
+before the passing full run. No dependencies, global tooling, execution permissions
+or remote settings changed. No further live Codex call was made: retain the earlier
+measured live run as historical evidence, without claiming it tested the new semantic
+comparison. The PR records hosted CI for the revised head. Independent re-review
+and human merge approval remain required; the builder does not merge.

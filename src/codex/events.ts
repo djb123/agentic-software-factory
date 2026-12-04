@@ -1,4 +1,4 @@
-import { StringDecoder } from "node:string_decoder";
+import { TextDecoder } from "node:util";
 import type { ExecutionEvent, TokenUsage } from "./types.js";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -102,7 +102,10 @@ export function parseEvent(value: unknown): ExecutionEvent {
 
 /** UTF-8 decoding and JSON record boundaries are independent of pipe chunks. */
 export class EventStream {
-  private readonly decoder = new StringDecoder("utf8");
+  private readonly decoder = new TextDecoder("utf-8", {
+    fatal: true,
+    ignoreBOM: true,
+  });
   private pending = "";
 
   private readonly consume: (event: ExecutionEvent) => void;
@@ -112,11 +115,11 @@ export class EventStream {
   }
 
   push(chunk: Buffer): void {
-    this.accept(this.decoder.write(chunk));
+    this.accept(this.decoder.decode(chunk, { stream: true }));
   }
 
   finish(): void {
-    this.accept(this.decoder.end());
+    this.accept(this.decoder.decode());
     if (this.pending.trim()) this.emit(this.pending);
     this.pending = "";
   }
