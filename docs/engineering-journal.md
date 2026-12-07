@@ -388,3 +388,111 @@ targets `main` from `docs/9-post-launch-roadmap-alignment`. It includes the
 individual acceptance checklist, configuration verification and limitations,
 architectural rationale, scope confirmation and final-head hosted check evidence.
 No merge, settings change or further live execution experiment was performed.
+
+## 2026-12-06 — Effect bake-off common foundation (Issue #11, Assignment 1)
+
+Source: [approved Issue #11](https://github.com/djb123/agentic-software-factory/issues/11)
+and the human-approved separate foundation/candidate/comparison assignment sequence.
+Detailed specification and reproduction:
+[experimental foundation](../experiments/effect-bakeoff/README.md).
+
+### Preparation and verified dependency
+
+The checkout began clean on `main`; fetched local/remote main matched
+`5d227bb969af72deb5a19202cfbd5315c4ef2d5a`.
+Created `spike/11-effect-bakeoff-foundation` before changes. Read the full approved
+issue, repository standards, Codex adapter/tests, living architecture, existing
+journal and ADRs. Restricted commands could not use the Git shim, read existing
+GitHub CLI configuration or launch npm's subprocesses; approved elevated commands
+used existing tools/authentication without credential searches or tooling changes.
+The existing repository-local Node **24.22.3** and npm **11.19.1** replaced the
+default Node 26 for validation. Command-local `OPENSSL_CONF=/dev/null` avoided the
+restricted shell's macOS configuration read; no global configuration changed.
+
+Verified exact **Effect 4.2.1** against npm metadata, the non-prerelease official
+release, explicit v4 documentation and pinned upstream source. The release tag
+and verified SLSA provenance agree on commit
+`97bb35b0d030a3423dd7ddb3517adfe7a1e4592b`; independently checked tarball SHA-512.
+V4 docs require TypeScript >=5.9 and Node >=18; native ESM/NodeNext probes passed
+under strict TypeScript **6.0.3** and Node 24 before installation. The initial
+probe incorrectly used the obsolete `ServiceMap` name; inspecting pinned v4 source
+and correcting it to stable `Context.Service` resolved the probe without changing
+toolchain or dependency version. The installed dependency smoke test preserves
+the correct stable API checks. Unversioned docs identify themselves as v3.
+
+Installed exact `effect@4.2.1` as an experimental development dependency only.
+It has no runtime/peer/optional dependencies; the lockfile adds exactly one package
+to the existing 162-entry dependency graph. MIT and distributed third-party
+notices were inspected and documented. Registry metadata reports 79,001,483
+unpacked bytes; no-transitive-dependencies is not a claim of low total overhead.
+Registry auditing verified **137 signatures and 51 attestations**.
+
+### Common design and scope
+
+Defined framework-independent synthetic issue, role-specific response, service,
+validation, event, usage, failure, resource, revision/escalation and terminal
+contracts. Shared code contains constants, fixed boundary validators, reporting,
+scripted fixtures and test utilities, with no workflow orchestration. Experimental
+files receive type/lint/format/test checks outside production-oriented build input.
+
+Froze experimental defaults: two concurrent reviewers, three attempts including
+initial, two revisions after initial, 100 ms agent attempts, 50 ms acquisition/gate
+attempts, 1,000 ms overall deadline, independent 50 ms cleanup grace and 10/20 ms
+retry delays. Documented monotonic measurement, boundary/race precedence, task-level
+review failure and sibling cancellation, nonretryable cancellation, exactly-once
+release attempts, cleanup failure preserving primary outcome and no delivery
+after terminal failure. These are synthetic defaults, not production policy.
+
+Fixtures expose controlled values/failures/invalid output/throws, delays, explicit
+barriers, cancellation, gate findings, resource failures and known/unavailable
+usage. Instrumentation records invocation/settlement, concurrency, ownership,
+cancellation, gate results and event identity. The reusable suite defines all 16
+mandatory scenario IDs with additional boundary variants. Independent component
+and oracle tests reject missing execution evidence and escaped exceptions.
+**Neither candidate exists and no candidate behavioral scenario is counted as
+passed.** Candidate directories contain only pending-assignment documentation.
+
+Excluded a new synthetic subprocess from the common workload to keep orchestration
+separate from a second process adapter and avoid platform timing noise. Existing
+Codex process tests remain the separate baseline; documented observable termination
+requirements for any later approved integration. AbortSignal/fiber interruption
+does not independently terminate an OS process. Existing escaped-process,
+filesystem, credential, network, quota and platform limitations remain unchanged.
+
+Defined 1–5 anchors for every approved weighted category, independent mandatory
+gates, consistent source/test/dependency accounting, 10 warm-ups then 100 samples
+across five runtime blocks and separate fresh-process import/RSS measurements.
+Missing measurements remain unavailable; actual implementation-agent metrics are
+separate from synthetic workflow usage. No scores, fabricated benchmark data,
+comparative recommendation or technology-adoption ADR were created.
+
+The handoff requires fresh separate candidate sessions from the exact same
+independently reviewed foundation SHA, equivalent instructions/settings where
+available, no sibling inspection and frozen shared requirements. Worktrees provide
+code isolation only. Later corrections require explicit review, consistent
+application to both and recorded fairness impact. Comparative integration and a
+proposed ADR belong to the later review assignment.
+
+### Validation and remaining work
+
+`npm ci --cache .cache/npm` installed 137 packages and audited 138. It retained
+the existing optional `fsevents` script-policy warning. npm audit reports one low
+severity finding in pre-existing tooling `minimatch@11.0.9`
+([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)); no unrelated
+dependency fix, script approval or policy weakening was applied. Audit is not
+clean; this limitation requires separate dependency maintenance.
+
+`npm run check` passed strict typechecking, zero-warning lint, formatting,
+**82 tests across eight files** (60 existing plus 22 foundation/dependency tests)
+and the TypeScript build. The build project file list excludes experiments and
+Effect. Existing Codex adapter source and tests remain byte-for-byte unchanged;
+candidate implementations are absent. Documentation links and `git diff --check`
+were also validated. The delivery PR records hosted CI for its exact final head;
+local validation is not substituted for hosted evidence.
+
+Independent foundation review and explicit human approval remain required before
+either candidate begins. All candidate workflow acceptance, comparative metrics,
+weighted scoring, comparative report, proposed ADR and final architecture decision
+remain pending. No live experimental model call, external repository modification,
+settings change, production Effect adoption, merge or candidate implementation was
+performed. Issue #11 remains open; this delivery uses `Part of #11`.

@@ -1,5 +1,17 @@
 # Dependency licensing review
 
+## December 6, 2026 experimental addition
+
+Issue #11's common foundation adds exact `effect@4.2.1` as a development dependency
+only. Its MIT license, distributed third-party notices, official-source provenance,
+zero transitive consumer dependency closure and toolchain probes are recorded in
+the [experimental dependency verification](../experiments/effect-bakeoff/dependency-verification.md).
+This does not adopt Effect for production or change project licensing. The
+December 3 inventory below is preserved as historical evidence rather than
+rewritten to imply it included this later addition.
+
+## December 3, 2026 release review
+
 Reviewed for [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7)
 on December 3, 2026. The human maintainer selected **Apache License 2.0** for this
 project. [LICENSE](../LICENSE) contains the unmodified

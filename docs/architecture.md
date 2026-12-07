@@ -69,8 +69,28 @@ This is the conventional TypeScript baseline for a later approved experiment,
 not a production orchestrator or a final CLI/SDK choice. The
 [proposed validation ADR](adr/0001-codex-spike-validation.md) records the dependency
 choice. Effect, SDK adoption, retries, issue ingestion and specialized agents remain
-unimplemented. The measured sibling read under the read-only sandbox demonstrates
+unimplemented in the adapter. The measured sibling read under the read-only sandbox demonstrates
 why autonomous execution still requires separately approved filesystem containment.
+
+## Issue #11 common experimental foundation
+
+The isolated [Effect bake-off foundation](../experiments/effect-bakeoff/README.md)
+defines neutral contracts, deterministic synthetic services, explicit experimental
+policy, reusable behavioral assertions, evaluation anchors and separate candidate
+handoffs. Exact Effect 4.2.1 is a verified experimental development dependency;
+its compatibility, provenance, licensing and dependency evidence are recorded
+[with the experiment](../experiments/effect-bakeoff/dependency-verification.md).
+It is not imported into existing runtime code. The base typecheck includes
+experiments, while the production-oriented build continues to emit only `src`.
+
+Neither orchestration candidate exists. Foundation fixture/oracle tests do not
+establish candidate behavioral acceptance. Independent foundation review and
+explicit human approval are required before separate candidate sessions begin
+from the same frozen commit. Comparison, a proposed ADR and the human architecture
+decision remain later assignments; Effect production adoption remains undecided.
+Existing adapter implementation, tests and execution-containment limitations
+remain unchanged. No live experimental execution or new security permission is
+part of this foundation.
 
 ## Approved product direction — Issue #7
 
