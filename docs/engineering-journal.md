@@ -496,3 +496,95 @@ weighted scoring, comparative report, proposed ADR and final architecture decisi
 remain pending. No live experimental model call, external repository modification,
 settings change, production Effect adoption, merge or candidate implementation was
 performed. Issue #11 remains open; this delivery uses `Part of #11`.
+
+## 2026-12-06 — Independent foundation review corrections (PR #12)
+
+Source: the human-provided independent review of
+[foundation PR #12](https://github.com/djb123/agentic-software-factory/pull/12),
+covering Findings A–C. The existing branch started clean and synchronized with its
+remote at `1aebefe07cffeb294f7210de36fc74f9a9be1d55`; no incoming commits or user
+changes needed reconciliation. These corrections do not approve or freeze the
+foundation. Independent re-review and explicit human approval remain outstanding.
+
+### Finding A — Concurrency in every revision
+
+Replaced the harness's single review barrier with revision-keyed barriers. Every
+cycle must independently admit both reviewers before its barrier opens; retries
+within that cycle reuse the opened barrier. The oracle now checks actual service
+interval overlap for each revision, using causal ordinals so sequential calls at
+the same virtual timestamp cannot masquerade as concurrency. It preserves either
+reviewer's legitimate arrival/completion order and task-level transient retries.
+
+The focused regression demonstrates the original gap: revision 0 really overlaps,
+the global peak remains two, but revision 1's sequential reviews are rejected.
+Other probes verify separately controlled barriers across revisions 0–2 and a
+reviewer's retry while its sibling remains active. No workflow runner is used.
+
+### Finding B — Independent behavioral evidence
+
+Added a framework-neutral fixture trace wrapping the injected services and
+validators. It records real invocation/settlement, stage/revision/attempt,
+request identity, abort delivery, results/usage and actual emission time/order.
+The oracle correlates candidate events to these records instead of accepting
+event-only claims about validation, gates, operation completion or timing.
+
+Assertions now enforce per-operation effective deadlines, exact uninterrupted
+10/20 ms retry gaps, acquisition/gate retry budgets and actual per-revision gate
+counts. Actual validations/results must precede consumers; inputs and revision
+feedback must match validated findings/check failures. Terminal failure witnesses
+and stopping emissions prohibit new services except owned cleanup. Cleanup is
+bounded from primary stop and waits for all started services. A terminal review
+task failure must cancel its active sibling at the same virtual time.
+
+Expanded common scenarios cover acquisition/gate retry recovery and exhaustion,
+execution/backoff cancellation, 49/50/51 ms boundaries, gate exceptions and retry
+counters across revisions, all agent-role deadlines and review exhaustion. At an
+exact acquisition deadline tie, progress is always prohibited; independent actual
+ownership determines whether cleanup is required. An already-started acquisition
+may report a late ownership transfer after stopping, requiring release; this does
+not authorize a new acquisition. Both behaviors follow the existing ownership
+and deadline policy rather than selecting a new policy.
+
+Focused oracle probes reject late or early timeout evidence, delayed cleanup,
+incorrect retries/fourth attempts, fake validation, missing/extra/misidentified
+gate calls, out-of-order gate execution, delayed sibling cancellation, mismatched
+event identity/status/time/settlement and post-stop service invocation. The
+[testing guide](../experiments/effect-bakeoff/testing.md) maps every frozen policy
+invariant to its evidence/assertions and explains remaining candidate integration
+limits. These probes exercise fragments and fixtures, not a fake passing candidate.
+
+### Finding C — Strict structured validation
+
+Require finding severity to be a primitive string in the permitted set. Require
+an own element at every index of issue/specification criteria and reviewer
+findings arrays before element validation. Regressions cover boxed/coercing values,
+non-string severities, sparse arrays and inherited-index holes, while retaining
+all valid fixtures and dense empty reviewer findings. Sparse negative fixtures
+are constructed without sparse literals so the existing lint rule stays enabled.
+
+### Validation, scope and remaining limits
+
+Used the existing repository-local Node **24.22.3**, npm **11.19.1** and strict
+TypeScript **6.0.3**. `npm ci --cache .cache/npm` passed, installing 137 packages
+and auditing 138. The pre-existing low-severity `minimatch@11.0.9` advisory and
+optional `fsevents` script-policy warning remain documented; no dependency upgrade,
+override or script approval was applied. Initial local validation caught an
+erasable-syntax parameter property and sparse regression literals; both were
+corrected without changing compiler/lint policy.
+
+`npm run check` passed strict typechecking, zero-warning lint, formatting,
+**130 tests across ten files** (60 existing plus 70 foundation/dependency tests)
+and the source-only build. The production build file list excludes experiments
+and Effect. Whitespace, relative documentation links and the reviewed diff were
+checked. The PR records hosted Quality and CodeQL evidence for the exact revised
+head; earlier-head hosted results are historical, not evidence for these changes.
+
+Public workflow contracts, execution policy/values, scoring anchors, dependency
+manifests/lockfile, production source, existing tests and quality/security gates
+remain unchanged. Both candidate directories still contain documentation only;
+all **61 common case definitions covering 16 mandatory scenario IDs** remain
+pending integration against each real candidate. Fragment-level oracle tests do
+not prove full-workflow correctness or external containment. The accepted
+subprocess exclusion and existing security limitations remain in force. No merge,
+issue closure, foundation freeze, candidate implementation or production adoption
+occurred. Stop for independent re-review and explicit human approval.

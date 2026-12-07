@@ -15,6 +15,7 @@ import type {
   TokenUsage,
 } from "./contracts.js";
 import { validation } from "./validation.js";
+import { FixtureTrace } from "./trace.js";
 
 export const syntheticIssue: ApprovedIssue = {
   kind: "approved-synthetic-issue",
@@ -138,6 +139,29 @@ export class Barrier {
     });
   }
 }
+
+/** Independent arrival synchronization for each revision; retries reuse its opened barrier. */
+export class ReviewBarriers {
+  private revisions = new Map<number, Barrier>();
+  forRevision(revision: number): Barrier {
+    let barrier = this.revisions.get(revision);
+    if (!barrier) {
+      barrier = new Barrier();
+      this.revisions.set(revision, barrier);
+    }
+    return barrier;
+  }
+  openReady(): void {
+    for (const barrier of this.revisions.values())
+      if (barrier.pending === 2) barrier.open();
+  }
+  openAll(): void {
+    for (const barrier of this.revisions.values()) barrier.open();
+  }
+  get pending(): number {
+    return [...this.revisions.values()].reduce((sum, b) => sum + b.pending, 0);
+  }
+}
 export type Step<T> = (
   | { kind: "value"; value: T }
   | { kind: "failure"; failure: Failure }
@@ -151,6 +175,7 @@ export interface FixturePlan {
   gates?: readonly Step<QualityGateResult>[];
   /** Hold review calls until the test driver explicitly opens the barrier. */
   reviewBarrier?: Barrier;
+  reviewBarriers?: ReviewBarriers;
 }
 export interface Observation {
   index: number;
@@ -173,6 +198,7 @@ export interface Observation {
   gateResult?: Result<QualityGateResult>;
 }
 export interface FixtureRig {
+  trace: FixtureTrace;
   dependencies: Dependencies;
   clock: ManualClock;
   events: ExecutionEvent[];
@@ -206,6 +232,7 @@ async function executeStep<T>(
 /** Scripts supply outcomes only: no retry, timeout, revision, cancellation or release policy. */
 export function createFixtureRig(plan: FixturePlan = {}): FixtureRig {
   const clock = new ManualClock();
+  const trace = new FixtureTrace(clock);
   const observations: Observation[] = [];
   const events: ExecutionEvent[] = [];
   const cursors: Record<AgentRole, number> = {
@@ -225,6 +252,7 @@ export function createFixtureRig(plan: FixturePlan = {}): FixtureRig {
     });
   };
   const rig: FixtureRig = {
+    trace,
     clock,
     observations,
     events,
@@ -236,97 +264,132 @@ export function createFixtureRig(plan: FixturePlan = {}): FixtureRig {
     count: (role) => cursors[role],
     dependencies: {
       clock,
-      validation,
+      validation: trace.validation(validation),
       emit: (event) => {
+        trace.emit(event);
         events.push(structuredClone(event));
       },
       agents: {
-        async execute(request, signal): Promise<AgentExecution> {
-          const index = cursors[request.role]++;
-          const step: AgentStep = plan.agents?.[request.role]?.[index] ?? {
-            kind: "value",
-            value: syntheticResponse(request.role),
-          };
-          const review =
-            request.role === "code-review" || request.role === "qa";
-          observe({ kind: "invoked", request: structuredClone(request) });
-          rig.active++;
-          if (review) rig.activeReviews++;
-          rig.maxActive = Math.max(rig.maxActive, rig.active);
-          rig.maxReviews = Math.max(rig.maxReviews, rig.activeReviews);
-          let execution: AgentExecution | undefined;
-          try {
-            if (review && plan.reviewBarrier)
-              await plan.reviewBarrier.wait(signal);
-            const result = await executeStep(step, clock, signal);
-            const usage = step.usage ?? knownUsage;
-            execution = result.ok
-              ? { status: "response", response: result.value, usage }
-              : { status: "failed", failure: result.failure, usage };
-            return execution;
-          } catch (error) {
-            if (signal.aborted) {
-              observe({ kind: "cancelled", request });
-              execution = { status: "cancelled", usage: unavailableUsage };
-              return execution;
-            }
-            throw error;
-          } finally {
-            rig.active--;
-            if (review) rig.activeReviews--;
-            observe({
-              kind: "settled",
-              request,
-              usage: execution?.usage ?? unavailableUsage,
-              executionStatus: execution?.status ?? "threw",
-              ...(execution ? { execution: structuredClone(execution) } : {}),
-            });
-          }
+        execute(request, signal): Promise<AgentExecution> {
+          return trace.service(
+            request.role,
+            request.revision,
+            request.attempt,
+            signal,
+            async () => {
+              const index = cursors[request.role]++;
+              const step: AgentStep = plan.agents?.[request.role]?.[index] ?? {
+                kind: "value",
+                value: syntheticResponse(request.role),
+              };
+              const review =
+                request.role === "code-review" || request.role === "qa";
+              observe({ kind: "invoked", request: structuredClone(request) });
+              rig.active++;
+              if (review) rig.activeReviews++;
+              rig.maxActive = Math.max(rig.maxActive, rig.active);
+              rig.maxReviews = Math.max(rig.maxReviews, rig.activeReviews);
+              let execution: AgentExecution | undefined;
+              try {
+                if (review && plan.reviewBarrier)
+                  await plan.reviewBarrier.wait(signal);
+                if (review && plan.reviewBarriers)
+                  await plan.reviewBarriers
+                    .forRevision(request.revision)
+                    .wait(signal);
+                const result = await executeStep(step, clock, signal);
+                const usage = step.usage ?? knownUsage;
+                execution = result.ok
+                  ? { status: "response", response: result.value, usage }
+                  : { status: "failed", failure: result.failure, usage };
+                return execution;
+              } catch (error) {
+                if (signal.aborted) {
+                  observe({ kind: "cancelled", request });
+                  execution = { status: "cancelled", usage: unavailableUsage };
+                  return execution;
+                }
+                throw error;
+              } finally {
+                rig.active--;
+                if (review) rig.activeReviews--;
+                observe({
+                  kind: "settled",
+                  request,
+                  usage: execution?.usage ?? unavailableUsage,
+                  executionStatus: execution?.status ?? "threw",
+                  ...(execution
+                    ? { execution: structuredClone(execution) }
+                    : {}),
+                });
+              }
+            },
+            request,
+          );
         },
       },
       resources: {
-        async acquire(signal) {
-          observe({ kind: "acquire" });
-          const step = plan.acquire?.[acquisitions++] ?? {
-            kind: "value",
-            value: { id: "synthetic-lease" },
-          };
-          const result = await executeStep(step, clock, signal);
-          if (result.ok) {
-            rig.owned.add(result.value.id);
-            observe({ kind: "acquired", leaseId: result.value.id });
-          }
-          return result;
+        acquire(signal) {
+          const attempt = ++acquisitions;
+          return trace.service("acquire", 0, attempt, signal, async () => {
+            observe({ kind: "acquire" });
+            const step = plan.acquire?.[attempt - 1] ?? {
+              kind: "value",
+              value: { id: "synthetic-lease" },
+            };
+            const result = await executeStep(step, clock, signal);
+            if (result.ok) {
+              rig.owned.add(result.value.id);
+              observe({ kind: "acquired", leaseId: result.value.id });
+            }
+            return result;
+          });
         },
-        async release(lease, signal) {
-          observe({ kind: "release", leaseId: lease.id });
-          if (!rig.owned.has(lease.id))
-            throw new Error("Release without ownership or duplicate release");
-          const step = plan.release?.[releases++] ?? {
-            kind: "value",
-            value: undefined,
-          };
-          const result = await executeStep(step, clock, signal);
-          if (result.ok) {
-            rig.owned.delete(lease.id);
-            observe({ kind: "released", leaseId: lease.id });
-          }
-          return result;
+        release(lease, signal) {
+          const attempt = ++releases;
+          return trace.service("cleanup", 0, attempt, signal, async () => {
+            observe({ kind: "release", leaseId: lease.id });
+            if (!rig.owned.has(lease.id))
+              throw new Error("Release without ownership or duplicate release");
+            const step = plan.release?.[attempt - 1] ?? {
+              kind: "value",
+              value: undefined,
+            };
+            const result = await executeStep(step, clock, signal);
+            if (result.ok) {
+              rig.owned.delete(lease.id);
+              observe({ kind: "released", leaseId: lease.id });
+            }
+            return result;
+          });
         },
       },
       gates: {
-        async evaluate(_revision, signal) {
-          observe({ kind: "gate" });
-          const step = plan.gates?.[gates++] ?? {
-            kind: "value",
-            value: { checks: [{ name: "synthetic-check", passed: true }] },
-          };
-          const result = await executeStep(step, clock, signal);
-          observe({
-            kind: "gate.settled",
-            gateResult: structuredClone(result),
-          });
-          return result;
+        evaluate(revision, signal) {
+          const attempt =
+            trace.calls.filter(
+              (c) => c.stage === "quality-gate" && c.revision === revision,
+            ).length + 1;
+          return trace.service(
+            "quality-gate",
+            revision,
+            attempt,
+            signal,
+            async () => {
+              observe({ kind: "gate" });
+              const index = gates++;
+              const step = plan.gates?.[index] ?? {
+                kind: "value",
+                value: { checks: [{ name: "synthetic-check", passed: true }] },
+              };
+              const result = await executeStep(step, clock, signal);
+              observe({
+                kind: "gate.settled",
+                gateResult: structuredClone(result),
+              });
+              return result;
+            },
+          );
         },
       },
     },

@@ -13,9 +13,13 @@ technology recommendation exists.**
 | [shared/policy.ts](shared/policy.ts)                                 | Exact frozen experimental limits                               |
 | [shared/validation.ts](shared/validation.ts)                         | Independent bounded input/response validation                  |
 | [shared/fixtures.ts](shared/fixtures.ts)                             | Scripted outcomes, virtual clock, barriers and instrumentation |
+| [shared/trace.ts](shared/trace.ts)                                   | Independent service, signal, validation and emission records   |
 | [shared/metrics.ts](shared/metrics.ts)                               | Reporting-only aggregation of synthetic usage                  |
 | [tests/scenarios.ts](tests/scenarios.ts)                             | Mandatory scenarios and boundary variants                      |
 | [tests/harness.ts](tests/harness.ts)                                 | Reusable behavioral oracle and deterministic driver            |
+| [tests/evidence.ts](tests/evidence.ts)                               | Independent timing, overlap, operation and causal assertions   |
+| [tests/oracle.test.ts](tests/oracle.test.ts)                         | Isolated negative behavioral-evidence regressions              |
+| [tests/validation.test.ts](tests/validation.test.ts)                 | Strict severity and dense-array regressions                    |
 | [tests/foundation.test.ts](tests/foundation.test.ts)                 | Independently executed fixture and oracle tests                |
 | [tests/dependency.test.ts](tests/dependency.test.ts)                 | Stable Effect API/toolchain smoke probe                        |
 | [conventional/](conventional/README.md), [effect/](effect/README.md) | Reserved candidate directories; documentation only             |
@@ -40,6 +44,8 @@ remain constant across retries and differ across roles and revisions.
 Responses are role-discriminated: specification criteria, a synthetic builder
 artifact, or review findings. Validators reject missing/extra properties, wrong
 roles, empty/oversized text, excessive arrays and unrecognized finding severities.
+Arrays must be dense with an own element at every index, and finding severity
+must be a permitted primitive string; coercion is not validation.
 Candidate code must validate every response before consuming it. Validation is a
 small fixed schema, not a configurable schema engine or a security sandbox.
 Injected services are trusted fixtures; their implementation may deliberately

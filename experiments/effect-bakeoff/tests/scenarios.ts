@@ -1,4 +1,4 @@
-import type { AgentRole, TerminalOutcome } from "../shared/contracts.js";
+import type { AgentRole, Stage, TerminalOutcome } from "../shared/contracts.js";
 import {
   syntheticFailure,
   syntheticResponse,
@@ -18,7 +18,7 @@ export interface Scenario {
   timeoutStage?: string;
   preCancelled?: boolean;
   cancelAt?: AgentRole;
-  acquired?: boolean;
+  acquired?: boolean | "if_transferred";
   releaseSucceeded?: boolean;
   siblingCancelled?: boolean;
   primaryStatus?: string;
@@ -28,6 +28,10 @@ export interface Scenario {
   cancelAfterStop?: boolean;
   input?: unknown;
   cancellationExpected?: boolean;
+  acquisitionAttempts?: number;
+  gateAttempts?: readonly number[];
+  cancelService?: Stage;
+  cancelRetryStage?: Stage;
 }
 const fail = (role: AgentRole, transient = false): AgentStep => ({
   kind: "failure",
@@ -348,6 +352,7 @@ export const scenarios: readonly Scenario[] = [
   {
     id: 6,
     name: "overall deadline bounds revision work",
+    gateAttempts: [1, 1],
     plan: {
       agents: {
         specification: [
@@ -506,11 +511,359 @@ export const scenarios: readonly Scenario[] = [
   {
     id: 4,
     name: "quality gate execution failure is terminal",
+    gateAttempts: [1],
     plan: {
       gates: [{ kind: "failure", failure: syntheticFailure("quality-gate") }],
     },
     status: "failed",
     failureCode: "permanent",
+    ...normal,
+  },
+  {
+    id: 2,
+    name: "acquisition transient failure then exact retry",
+    plan: {
+      acquire: [
+        { kind: "failure", failure: syntheticFailure("acquire", "transient") },
+      ],
+    },
+    status: "ready",
+    acquisitionAttempts: 2,
+    minimumDuration: 10,
+    ...normal,
+  },
+  {
+    id: 3,
+    name: "acquisition retry exhaustion",
+    plan: {
+      acquire: Array.from({ length: 3 }, () => ({
+        kind: "failure" as const,
+        failure: syntheticFailure("acquire", "transient"),
+      })),
+    },
+    status: "failed",
+    failureCode: "transient",
+    acquisitionAttempts: 3,
+    acquired: false,
+    counts: [0, 0, 0, 0],
+    revisions: 0,
+    minimumDuration: 30,
+  },
+  {
+    id: 6,
+    name: "acquisition timeout at fifty milliseconds",
+    plan: {
+      acquire: [
+        { kind: "value", value: { id: "synthetic-lease" }, delayMs: 51 },
+      ],
+    },
+    status: "timeout",
+    timeoutStage: "acquire",
+    cancellationExpected: false,
+    acquired: false,
+    counts: [0, 0, 0, 0],
+    revisions: 0,
+    minimumDuration: 50,
+  },
+  {
+    id: 6,
+    name: "acquisition at exact deadline cannot progress and cleans any transferred ownership",
+    plan: {
+      acquire: [
+        { kind: "value", value: { id: "synthetic-lease" }, delayMs: 50 },
+      ],
+    },
+    status: "timeout",
+    timeoutStage: "acquire",
+    cancellationExpected: false,
+    acquired: "if_transferred",
+    counts: [0, 0, 0, 0],
+    revisions: 0,
+    minimumDuration: 50,
+  },
+  {
+    id: 1,
+    name: "acquisition one millisecond before deadline succeeds",
+    plan: {
+      acquire: [
+        { kind: "value", value: { id: "synthetic-lease" }, delayMs: 49 },
+      ],
+    },
+    status: "ready",
+    minimumDuration: 49,
+    ...normal,
+  },
+  {
+    id: 8,
+    name: "cancellation during acquisition transfers no ownership",
+    plan: {
+      acquire: [
+        { kind: "value", value: { id: "synthetic-lease" }, delayMs: 49 },
+      ],
+    },
+    status: "cancelled",
+    cancelService: "acquire",
+    acquired: false,
+    counts: [0, 0, 0, 0],
+    revisions: 0,
+  },
+  {
+    id: 8,
+    name: "cancellation during acquisition backoff prevents retry",
+    plan: {
+      acquire: [
+        { kind: "failure", failure: syntheticFailure("acquire", "transient") },
+      ],
+    },
+    status: "cancelled",
+    cancelOnRetry: true,
+    cancelRetryStage: "acquire",
+    acquired: false,
+    counts: [0, 0, 0, 0],
+    revisions: 0,
+  },
+  {
+    id: 2,
+    name: "gate transient failure then exact retry",
+    plan: {
+      gates: [
+        {
+          kind: "failure",
+          failure: syntheticFailure("quality-gate", "transient"),
+        },
+      ],
+    },
+    status: "ready",
+    gateAttempts: [2],
+    minimumDuration: 10,
+    ...normal,
+  },
+  {
+    id: 3,
+    name: "gate retry exhaustion",
+    plan: {
+      gates: Array.from({ length: 3 }, () => ({
+        kind: "failure" as const,
+        failure: syntheticFailure("quality-gate", "transient"),
+      })),
+    },
+    status: "failed",
+    failureCode: "transient",
+    gateAttempts: [3],
+    minimumDuration: 30,
+    ...normal,
+  },
+  {
+    id: 6,
+    name: "gate timeout at fifty milliseconds",
+    plan: { gates: [{ ...gate(true), delayMs: 51 }] },
+    status: "timeout",
+    timeoutStage: "quality-gate",
+    cancellationExpected: false,
+    gateAttempts: [1],
+    minimumDuration: 50,
+    ...normal,
+  },
+  {
+    id: 6,
+    name: "gate response at exact deadline times out",
+    plan: { gates: [{ ...gate(true), delayMs: 50 }] },
+    status: "timeout",
+    timeoutStage: "quality-gate",
+    cancellationExpected: false,
+    gateAttempts: [1],
+    minimumDuration: 50,
+    ...normal,
+  },
+  {
+    id: 1,
+    name: "gate one millisecond before deadline succeeds",
+    plan: { gates: [{ ...gate(true), delayMs: 49 }] },
+    status: "ready",
+    minimumDuration: 49,
+    ...normal,
+  },
+  {
+    id: 8,
+    name: "cancellation during gate execution",
+    plan: { gates: [{ ...gate(true), delayMs: 49 }] },
+    status: "cancelled",
+    gateAttempts: [1],
+    cancelService: "quality-gate",
+    ...normal,
+  },
+  {
+    id: 8,
+    name: "cancellation during gate backoff prevents retry",
+    plan: {
+      gates: [
+        {
+          kind: "failure",
+          failure: syntheticFailure("quality-gate", "transient"),
+        },
+      ],
+    },
+    status: "cancelled",
+    gateAttempts: [1],
+    cancelOnRetry: true,
+    cancelRetryStage: "quality-gate",
+    ...normal,
+  },
+  {
+    id: 16,
+    name: "unexpected gate exception is actionable",
+    plan: { gates: [{ kind: "throw" }] },
+    status: "failed",
+    failureCode: "unexpected_exception",
+    gateAttempts: [1],
+    ...normal,
+  },
+  {
+    id: 12,
+    name: "gate retry counters reset independently for each revision",
+    plan: {
+      gates: [
+        {
+          kind: "failure",
+          failure: syntheticFailure("quality-gate", "transient"),
+        },
+        gate(false),
+        {
+          kind: "failure",
+          failure: syntheticFailure("quality-gate", "transient"),
+        },
+        gate(true),
+      ],
+    },
+    status: "ready",
+    gateAttempts: [2, 2],
+    counts: [1, 2, 2, 2],
+    revisions: 1,
+    minimumDuration: 20,
+  },
+  {
+    id: 6,
+    name: "builder operation deadline is enforced",
+    plan: { agents: { builder: [delayed("builder")] } },
+    status: "timeout",
+    timeoutStage: "builder",
+    counts: [1, 1, 0, 0],
+    revisions: 0,
+    minimumDuration: 100,
+  },
+  {
+    id: 6,
+    name: "code review timeout cancels its running sibling",
+    plan: {
+      agents: {
+        "code-review": [delayed("code-review")],
+        qa: [{ ...delayed("qa"), delayMs: 10_000 }],
+      },
+    },
+    status: "timeout",
+    timeoutStage: "code-review",
+    siblingCancelled: true,
+    minimumDuration: 100,
+    ...normal,
+  },
+  {
+    id: 6,
+    name: "QA operation deadline is enforced after its sibling completes",
+    plan: { agents: { qa: [delayed("qa")] } },
+    status: "timeout",
+    timeoutStage: "qa",
+    minimumDuration: 100,
+    ...normal,
+  },
+  {
+    id: 3,
+    name: "review task exhaustion cancels its sibling after exact bounded retries",
+    plan: {
+      agents: {
+        "code-review": Array.from({ length: 3 }, () =>
+          fail("code-review", true),
+        ),
+        qa: [{ ...delayed("qa"), delayMs: 10_000 }],
+      },
+    },
+    status: "failed",
+    failureCode: "transient",
+    siblingCancelled: true,
+    counts: [1, 1, 3, 1],
+    revisions: 0,
+    minimumDuration: 30,
+  },
+  {
+    id: 2,
+    name: "QA task can retry while code review remains useful",
+    plan: {
+      agents: {
+        qa: [fail("qa", true)],
+        "code-review": [{ ...delayed("code-review"), delayMs: 20 }],
+      },
+    },
+    status: "ready",
+    counts: [1, 1, 1, 2],
+    revisions: 0,
+    minimumDuration: 20,
+  },
+  {
+    id: 6,
+    name: "agent timeout uses the retried attempt deadline",
+    plan: {
+      agents: {
+        specification: [
+          { ...fail("specification", true), delayMs: 40 },
+          delayed("specification"),
+        ],
+      },
+    },
+    status: "timeout",
+    timeoutStage: "specification",
+    counts: [2, 0, 0, 0],
+    revisions: 0,
+    minimumDuration: 150,
+  },
+  {
+    id: 6,
+    name: "acquisition timeout uses the retried attempt deadline",
+    plan: {
+      acquire: [
+        {
+          kind: "failure",
+          failure: syntheticFailure("acquire", "transient"),
+          delayMs: 40,
+        },
+        { kind: "value", value: { id: "synthetic-lease" }, delayMs: 51 },
+      ],
+    },
+    status: "timeout",
+    timeoutStage: "acquire",
+    acquisitionAttempts: 2,
+    acquired: false,
+    cancellationExpected: false,
+    counts: [0, 0, 0, 0],
+    revisions: 0,
+    minimumDuration: 100,
+  },
+  {
+    id: 6,
+    name: "gate timeout uses the retried attempt deadline",
+    plan: {
+      gates: [
+        {
+          kind: "failure",
+          failure: syntheticFailure("quality-gate", "transient"),
+          delayMs: 40,
+        },
+        { ...gate(true), delayMs: 51 },
+      ],
+    },
+    status: "timeout",
+    timeoutStage: "quality-gate",
+    gateAttempts: [2],
+    cancellationExpected: false,
+    minimumDuration: 100,
     ...normal,
   },
 ];

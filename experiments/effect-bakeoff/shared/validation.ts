@@ -11,10 +11,16 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 const text = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.length <= 1_024;
+function dense(value: unknown[]): boolean {
+  for (let index = 0; index < value.length; index++)
+    if (!Object.hasOwn(value, index)) return false;
+  return true;
+}
 const texts = (value: unknown): value is string[] =>
   Array.isArray(value) &&
   value.length > 0 &&
   value.length <= 20 &&
+  dense(value) &&
   value.every(text);
 const keys = (value: Record<string, unknown>, expected: string[]): boolean =>
   Object.keys(value).length === expected.length &&
@@ -63,14 +69,14 @@ function response(role: AgentRole, value: unknown): Result<AgentResponse> {
       keys(value, ["role", "summary", "findings"]) &&
       Array.isArray(value.findings) &&
       value.findings.length <= 20 &&
+      dense(value.findings) &&
       value.findings.every(
         (finding: unknown) =>
           object(finding) &&
           keys(finding, ["severity", "message"]) &&
           text(finding.message) &&
-          ["blocker", "major", "minor", "info"].includes(
-            String(finding.severity),
-          ),
+          typeof finding.severity === "string" &&
+          ["blocker", "major", "minor", "info"].includes(finding.severity),
       );
   }
   return valid

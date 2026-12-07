@@ -9,7 +9,7 @@ import type {
   WorkflowResult,
 } from "../shared/contracts.js";
 import {
-  Barrier,
+  ReviewBarriers,
   createFixtureRig,
   syntheticIssue,
 } from "../shared/fixtures.js";
@@ -18,6 +18,8 @@ import { summarizeUsage } from "../shared/metrics.js";
 import { policy } from "../shared/policy.js";
 import { scenarios } from "./scenarios.js";
 import type { Scenario } from "./scenarios.js";
+import { validation } from "../shared/validation.js";
+import { assertIndependentEvidence } from "./evidence.js";
 
 const identity = (e: { operationId: string; attempt: number }): string =>
   `${e.operationId}:${e.attempt}`;
@@ -47,6 +49,7 @@ export function assertEvidence(
   result: WorkflowResult,
   rig: FixtureRig,
 ): void {
+  assertIndependentEvidence(rig, scenario);
   expect(result.outcome.status).toBe(scenario.status);
   expect(result.revisions).toBe(scenario.revisions);
   expect(roles.map((role) => rig.count(role))).toEqual(scenario.counts);
@@ -113,7 +116,12 @@ export function assertEvidence(
         (o) => o.kind === "cancelled" && o.request?.role === "qa",
       ),
     ).toBe(true);
-  const acquired = scenario.acquired !== false;
+  const acquired =
+    scenario.acquired === "if_transferred"
+      ? rig.trace.calls.some(
+          (c) => c.stage === "acquire" && c.status === "success",
+        )
+      : scenario.acquired !== false;
   const releaseSucceeded = scenario.releaseSucceeded !== false;
   for (const kind of ["acquired", "release"] as const)
     expect(observations.filter((o) => o.kind === kind)).toHaveLength(
@@ -198,10 +206,7 @@ export function assertEvidence(
       if (finishes.get(identity(request))?.status === "response") {
         expect(validated).toHaveLength(1);
         expect(validated[0]).toMatchObject({
-          valid: rig.dependencies.validation.response(
-            request.role,
-            done.execution.response,
-          ).ok,
+          valid: validation.response(request.role, done.execution.response).ok,
         });
       }
     }
@@ -225,7 +230,7 @@ export function assertEvidence(
         status: "failed",
         failure: { code: "transient", retryable: true },
       });
-      expect(start!.at - previous!.at).toBeGreaterThanOrEqual(
+      expect(start!.at - previous!.at).toBe(
         policy.retryDelaysMs[request.attempt - 2]!,
       );
     }
@@ -251,12 +256,6 @@ export function assertEvidence(
       expect(request.implementation).toMatchObject({ role: "builder" });
     }
   }
-  const gateResults = observations
-    .filter((o) => o.kind === "gate.settled" && o.gateResult?.ok)
-    .map((o) => o.gateResult);
-  expect(
-    events.filter((e) => e.type === "gate.completed").map((e) => e.result),
-  ).toEqual(gateResults.map((r) => (r?.ok ? r.value : undefined)));
   for (const event of events) {
     if (event.type === "gate.completed" || event.type === "reviews.completed") {
       for (const role of ["code-review", "qa"]) {
@@ -277,7 +276,7 @@ export function assertEvidence(
           o.execution?.status !== "response"
         )
           return [];
-        const checked = rig.dependencies.validation.response(
+        const checked = validation.response(
           o.request.role,
           o.execution.response,
         );
@@ -317,6 +316,7 @@ export function assertEvidence(
         (e) =>
           [
             "attempt.finished",
+            "resource.acquired",
             "resource.release.started",
             "resource.release.finished",
             "delivery.ready",
@@ -384,10 +384,14 @@ export async function exercise(
   run: RunWorkflow,
   scenario: Scenario,
 ): Promise<void> {
-  const barrier = new Barrier();
-  const rig = createFixtureRig({ ...scenario.plan, reviewBarrier: barrier });
+  const barriers = new ReviewBarriers();
+  const rig = createFixtureRig({ ...scenario.plan, reviewBarriers: barriers });
   const controller = new AbortController();
-  if (scenario.preCancelled) controller.abort();
+  const cancel = (): void => {
+    if (!controller.signal.aborted) rig.trace.cancelByHuman();
+    controller.abort();
+  };
+  if (scenario.preCancelled) cancel();
   let result: WorkflowResult | undefined;
   let error: unknown;
   let finished = false;
@@ -419,28 +423,43 @@ export async function exercise(
           (o) => o.kind === "invoked" && o.request?.role === scenario.cancelAt,
         )
       )
-        controller.abort();
+        cancel();
       if (
         scenario.cancelOnRetry &&
-        rig.events.some((e) => e.type === "retry.scheduled")
+        rig.trace.calls.some(
+          (c) =>
+            c.status === "failed" &&
+            c.stage === (scenario.cancelRetryStage ?? "specification"),
+        )
       )
-        controller.abort();
+        cancel();
+      if (
+        scenario.cancelService &&
+        rig.trace.calls.some(
+          (c) => c.stage === scenario.cancelService && c.status === "pending",
+        )
+      )
+        cancel();
       if (
         scenario.cancelAfterStop &&
         rig.events.some((e) => e.type === "workflow.stopping")
       )
-        controller.abort();
-      if (barrier.pending === 2) barrier.open();
+        cancel();
+      barriers.openReady();
       await setImmediate();
       if (finished) break;
-      const next = rig.clock.next;
-      if (next !== null) {
+      const cancelAt =
+        !controller.signal.aborted && scenario.cancelAtMs !== undefined
+          ? scenario.cancelAtMs
+          : Infinity;
+      const next = Math.min(rig.clock.next ?? Infinity, cancelAt);
+      if (next !== Infinity) {
         rig.clock.advanceTo(next);
         if (
           scenario.cancelAtMs !== undefined &&
           rig.clock.now() >= scenario.cancelAtMs
         )
-          controller.abort();
+          cancel();
       }
     }
     expect(
@@ -467,7 +486,7 @@ export async function exercise(
     }).toEqual(before);
   } finally {
     controller.abort();
-    barrier.open();
+    barriers.openAll();
     await setImmediate();
   }
 }
