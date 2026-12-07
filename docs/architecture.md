@@ -83,11 +83,18 @@ its compatibility, provenance, licensing and dependency evidence are recorded
 It is not imported into existing runtime code. The base typecheck includes
 experiments, while the production-oriented build continues to emit only `src`.
 
-Neither orchestration candidate exists. Foundation fixture/oracle tests do not
-establish candidate behavioral acceptance. Independent foundation review and
-explicit human approval are required before separate candidate sessions begin
-from the same frozen commit. Comparison, a proposed ADR and the human architecture
-decision remain later assignments; Effect production adoption remains undecided.
+The original approved foundation is
+`5ac0b5b9d8faa75dd42220e202c882c0d62e831e`. Two incomplete local candidates
+reportedly passed 56/61 first-trial common cases. Assignment 2F independently
+reproduces and corrects a shared test-driver coordination gap using service
+fragments; it does not inspect or rerun either candidate. The
+[correction record](../experiments/effect-bakeoff/foundation-correction.md)
+preserves the history, scope and fairness conditions. The driver now rechecks
+observable coordination progress before virtual-time advancement within a bounded
+checkpoint loop. Fixture/oracle/probe tests do not establish candidate acceptance.
+Independent correction review, human approval and actual candidate reruns remain
+required. Comparison, a proposed ADR and the human architecture decision remain
+later assignments; Effect production adoption remains undecided.
 Existing adapter implementation, tests and execution-containment limitations
 remain unchanged. No live experimental execution or new security permission is
 part of this foundation.

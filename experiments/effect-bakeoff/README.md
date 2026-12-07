@@ -1,9 +1,16 @@
 # Effect bake-off: common experimental foundation
 
 Part of [Issue #11](https://github.com/djb123/agentic-software-factory/issues/11).
-Foundation prepared December 6, 2026. **Pending independent review and explicit
-human approval. Neither candidate is implemented. No comparative score or
-technology recommendation exists.**
+Foundation prepared December 6, 2026. At preparation it was pending independent
+review and explicit human approval, with neither candidate implemented.
+**No comparative score or technology recommendation exists.**
+
+December 7 status: the approved original foundation is
+`5ac0b5b9d8faa75dd42220e202c882c0d62e831e`. Assignment 2F proposes a
+[shared-driver coordination correction](foundation-correction.md). Both incomplete
+local candidates reportedly passed 56/61 first-trial cases; they were not inspected
+or rerun here. Those historical results are preserved. Independent correction
+review, human approval and actual candidate reruns remain pending.
 
 ## Layout and quality checks
 

@@ -588,3 +588,48 @@ not prove full-workflow correctness or external containment. The accepted
 subprocess exclusion and existing security limitations remain in force. No merge,
 issue closure, foundation freeze, candidate implementation or production adoption
 occurred. Stop for independent re-review and explicit human approval.
+
+## 2026-12-07 — Assignment 2F: shared foundation coordination correction
+
+Source: the human-approved correction assignment for
+[Issue #11](https://github.com/djb123/agentic-software-factory/issues/11), under
+the frozen-foundation correction protocol. Verified the original checkout was
+clean on `main`, with local HEAD and remote `main` both at approved foundation
+`5ac0b5b9d8faa75dd42220e202c882c0d62e831e`, then created
+`fix/11-shared-driver-coordination`. Neither sibling worktree, candidate branch,
+implementation nor diagnostic source was inspected. Both incomplete local
+candidates reportedly passed 56/61 first-trial cases with five identical failures;
+preserve those reported results and all candidate-specific defects.
+
+Independently reproduced the shared-driver coordination gap using service
+fragments, not a substitute workflow candidate. Extracting the original loop
+unchanged exposed premature advancement to a 100 ms sentinel before later review
+barriers opened, a missed gate cancellation before its 49 ms response, and a gate
+backoff reaching 10 ms before intended cancellation. Before correction, 8/15
+probes failed: six behavioral coordination probes plus two tighter diagnostic
+and checkpoint-budget assertions. Seven timer/boundary probes already passed.
+
+The corrected driver drains and rechecks until observable fixture state is stable
+before advancing virtual time. All drains and advances share a 200-checkpoint
+budget; stable stalls without a timer or human checkpoint fail explicitly. Timed
+human cancellation still happens synchronously before due Promise continuations.
+No framework-specific hook, elapsed-time delay, policy change or new dependency
+was introduced. The [correction record](../experiments/effect-bakeoff/foundation-correction.md)
+documents root cause, reproduction, changed-file manifest, commit identity handoff,
+fairness and remaining verification limits.
+
+Used repository-local Node 24.22.3/npm 11.19.1. `npm ci --cache .cache/npm` passed
+(137 packages installed, 138 audited), retaining the pre-existing low-severity
+advisory and optional `fsevents` install-script policy warning. `npm run check`
+passed type checking, zero-warning lint, formatting, **148 tests across 11 files**
+(130 existing plus 18 driver regressions) and the source-only build. The delivery
+PR records the exact final correction SHA, whitespace/scope verification and
+hosted Quality/CodeQL results for that head. Local passes are not hosted evidence.
+
+All 61 case definitions/expected outcomes, shared public contracts, existing
+behavioral assertions, retry/revision/deadline policies, scoring, dependency
+versions, production source, existing adapter tests and quality gates are preserved.
+Actual candidate reruns remain pending. Independent review and human approval must
+choose the corrected baseline and equivalent follow-up conditions, including
+whether both builders' diagnostic exposure requires restarting. No merge, issue
+closure, candidate resumption, scoring or technology adoption occurred.
