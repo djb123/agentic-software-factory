@@ -101,3 +101,10 @@ of both suites. Record whether either builder already saw the defect or gained
 implementation knowledge, how context/interventions changed and whether restart
 from the corrected baseline is needed for fairness. Preserve original results;
 do not erase a failed first trial or rescore retrospectively with changed anchors.
+
+Assignment 2F's [coordination correction record](foundation-correction.md) preserves
+the reported 56/61 first trials, independent driver reproduction, changed-file
+manifest and fairness limits. Its delivery PR records the corrected immutable head
+and exact-head hosted validation. The correction remains proposed until independent
+review and explicit human approval. Neither actual candidate was inspected or
+rerun; both must use the same approved correction before comparative evaluation.

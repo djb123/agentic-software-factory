@@ -20,6 +20,7 @@ import { scenarios } from "./scenarios.js";
 import type { Scenario } from "./scenarios.js";
 import { validation } from "../shared/validation.js";
 import { assertIndependentEvidence } from "./evidence.js";
+import { drive } from "./driver.js";
 
 const identity = (e: { operationId: string; attempt: number }): string =>
   `${e.operationId}:${e.attempt}`;
@@ -414,54 +415,14 @@ export async function exercise(
       },
     );
   try {
-    for (let turn = 0; turn < 200 && !finished; turn++) {
-      // A full event-loop turn drains Promise microtasks without advancing virtual time.
-      await setImmediate();
-      if (
-        scenario.cancelAt &&
-        rig.observations.some(
-          (o) => o.kind === "invoked" && o.request?.role === scenario.cancelAt,
-        )
-      )
-        cancel();
-      if (
-        scenario.cancelOnRetry &&
-        rig.trace.calls.some(
-          (c) =>
-            c.status === "failed" &&
-            c.stage === (scenario.cancelRetryStage ?? "specification"),
-        )
-      )
-        cancel();
-      if (
-        scenario.cancelService &&
-        rig.trace.calls.some(
-          (c) => c.stage === scenario.cancelService && c.status === "pending",
-        )
-      )
-        cancel();
-      if (
-        scenario.cancelAfterStop &&
-        rig.events.some((e) => e.type === "workflow.stopping")
-      )
-        cancel();
-      barriers.openReady();
-      await setImmediate();
-      if (finished) break;
-      const cancelAt =
-        !controller.signal.aborted && scenario.cancelAtMs !== undefined
-          ? scenario.cancelAtMs
-          : Infinity;
-      const next = Math.min(rig.clock.next ?? Infinity, cancelAt);
-      if (next !== Infinity) {
-        rig.clock.advanceTo(next);
-        if (
-          scenario.cancelAtMs !== undefined &&
-          rig.clock.now() >= scenario.cancelAtMs
-        )
-          cancel();
-      }
-    }
+    await drive({
+      rig,
+      barriers,
+      scenario,
+      signal: controller.signal,
+      cancel,
+      isFinished: () => finished,
+    });
     expect(
       finished,
       "Candidate did not settle within the bounded deterministic driver",

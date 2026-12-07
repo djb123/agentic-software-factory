@@ -3,8 +3,10 @@
 ## Status
 
 All 16 mandatory scenarios are specified as reusable executable test cases in
-[scenarios.ts](tests/scenarios.ts). **Execution against Candidate A: pending.
-Execution against Candidate B: pending.** Foundation tests independently exercise
+[scenarios.ts](tests/scenarios.ts). **Corrected-harness execution against Candidate
+A: pending. Corrected-harness execution against Candidate B: pending.** The
+[Assignment 2F record](foundation-correction.md) preserves both reported 56/61
+first trials. Foundation tests independently exercise
 fixture/clock/validation/metric behavior and negative harness-oracle cases. They
 do not simulate a passing orchestrator or claim workflow acceptance.
 
@@ -67,15 +69,23 @@ the complete `npm run check`. Preserve exact scenario names in reports. Report
 mandatory IDs separately from additional variants; several cases sharing an ID
 do not count as multiple mandatory requirements passed.
 
-The driver constructs a fresh rig, calls the real candidate, waits full event-loop
-turns to drain Promise microtasks, opens a separate review barrier in **each
-revision** only when both calls have entered, and advances the injected clock to
-its next scheduled wakeup (or the next explicitly scheduled human cancellation).
+The harness constructs a fresh rig and calls the real candidate. The shared
+[driver](tests/driver.ts) drains full event-loop turns and rechecks cancellation
+conditions and eligible review barriers before advancing time. A fixture checkpoint
+tracks observations, events, validation, service settlement/abort, barrier waiters,
+human cancellation and pending timers. Any observable change requires another
+checkpoint at the same time; only a stable checkpoint permits the next virtual
+timer or scheduled human cancellation. Each revision opens its separate review
+barrier only when both calls have entered. The
+[correction record](foundation-correction.md) documents reproduction and fairness.
 Retries within a revision reuse that revision's opened barrier so a transiently
 failed task can recover while its sibling remains useful. Interval ordering must
 prove code-review/QA overlap in every cycle; a global peak of two is insufficient.
-There are no elapsed-time sleeps. A bounded 200-turn driver rejects deadlocks;
-Vitest's own test timeout is a secondary failure bound. The candidate must not
+There are no elapsed-time sleeps. All coordination drains and advances share a
+200-checkpoint budget, including continuous observable progress. Stable unfinished
+work with no timer or scheduled cancellation gets an explicit stall diagnostic;
+blocked work with a legitimate timer can still advance. Vitest's own test timeout
+is a secondary failure bound. The candidate must not
 use untracked native timers for workflow deadlines or rely on fixed Promise
 microtask counts. A runtime scheduler needing an additional explicit drain hook
 would require a reviewed shared change before either candidate is scored.
@@ -140,9 +150,9 @@ Actual candidate execution remains a mandatory separate pass/fail gate.
 
 The first independent review accepted the scope and architecture but identified
 three gaps: a one-shot review barrier, insufficient independent operation evidence,
-and coercive/sparse-array validation. Corrections remain subject to independent
-re-review and explicit human approval; no foundation freeze or candidate work has
-occurred. Public workflow contracts, policy values, scoring anchors, dependency
+and coercive/sparse-array validation. At that review, corrections remained subject
+to independent re-review and human approval, before foundation freeze or candidate
+work. Public workflow contracts, policy values, scoring anchors, dependency
 versions and the accepted subprocess exclusion are unchanged.
 
 `FixtureTrace` wraps injected services and validators. It independently records
