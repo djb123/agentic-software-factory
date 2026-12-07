@@ -75,6 +75,12 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
   let primary: PrimaryOutcome | undefined;
   let cleanupFailure: Failure | undefined;
   let stoppedAt = 0;
+  // Keep expired attempts observable until primary latching, even if their
+  // Promise/fiber finalizers have already run at this checkpoint.
+  const attempts = new Map<
+    string,
+    { stage: Stage; operationId: string; at: number }
+  >();
   const emit = (payload: EventPayload): void =>
     deps.emit({
       ...payload,
@@ -91,11 +97,15 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
     if (human.aborted) return { status: "cancelled", reason: "human" };
     if (deps.clock.now() >= deadline)
       return { status: "timeout", stage: "workflow", operationId: null };
-    if (operation && deps.clock.now() >= operation.at)
+    const expired = [
+      ...attempts.values(),
+      ...(operation ? [operation] : []),
+    ].find((attempt) => deps.clock.now() >= attempt.at);
+    if (expired)
       return {
         status: "timeout",
-        stage: operation.stage,
-        operationId: operation.operationId,
+        stage: expired.stage,
+        operationId: expired.operationId,
       };
     return undefined;
   };
@@ -107,6 +117,36 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
     }
     return primary;
   };
+  const pendingStops: {
+    outcome: PrimaryOutcome;
+    resume: (effect: Effect.Effect<never, PrimaryOutcome>) => void;
+  }[] = [];
+  const failTask = (
+    outcome: PrimaryOutcome,
+  ): Effect.Effect<never, PrimaryOutcome> =>
+    Effect.callback((resume) => {
+      pendingStops.push({ outcome, resume });
+      if (pendingStops.length !== 1) return;
+      // One arbitration checkpoint lets already-settled Promise continuations
+      // report competing failures. It never advances time or waits for a sibling.
+      queueMicrotask(() => {
+        const waiting = pendingStops.splice(0);
+        const stages: readonly Stage[] = [
+          "specification",
+          "builder",
+          "code-review",
+          "qa",
+          "acquire",
+          "quality-gate",
+        ];
+        const priority = (value: PrimaryOutcome) =>
+          value.status === "failed" ? stages.indexOf(value.failure.stage) : -1;
+        waiting.sort((a, b) => priority(a.outcome) - priority(b.outcome));
+        const retained = stop(waiting[0]!.outcome);
+        for (const contender of waiting)
+          contender.resume(Effect.fail(retained));
+      });
+    });
   const ensureLive = Effect.suspend(() => {
     const stopped = checkpoint();
     return stopped ? Effect.fail(stop(stopped)) : Effect.void;
@@ -129,13 +169,21 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
         deps.clock.now() + timeout,
         cleanup ? stoppedAt + policy.cleanupTimeoutMs : deadline,
       );
+      const key = `${identity.operationId}/${identity.attempt}`;
+      if (!cleanup) attempts.set(key, { ...identity, at });
       let returned: T | undefined;
       let thrown = false;
       let didReturn = false;
+      const controller = new AbortController();
       emit({ type: "attempt.started", ...identity });
       const service = Effect.callback<T, PrimaryOutcome>((resume, signal) => {
-        const pending = Promise.resolve()
-          .then(() => invoke(signal))
+        // Human abort is synchronous; fiber interruption may resume after a
+        // service Promise continuation. Both must reach the same fresh signal.
+        const abort = () => controller.abort();
+        signal.addEventListener("abort", abort, { once: true });
+        if (!cleanup) human.addEventListener("abort", abort, { once: true });
+        if (signal.aborted || (!cleanup && human.aborted)) abort();
+        const pending = (async () => invoke(controller.signal))()
           .then(
             (value) => {
               returned = value;
@@ -152,7 +200,11 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
                 }),
               );
             },
-          );
+          )
+          .finally(() => {
+            signal.removeEventListener("abort", abort);
+            if (!cleanup) human.removeEventListener("abort", abort);
+          });
         return Effect.promise(() => pending);
       });
       const bounded = Effect.timeoutOrElse(service, {
@@ -179,10 +231,14 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
             const status =
               deps.clock.now() >= at
                 ? "timeout"
-                : !cleanup && (primary || human.aborted)
-                  ? "cancelled"
-                  : (result?.status ?? (thrown ? "failed" : "cancelled"));
+                : (result?.status ??
+                  (controller.signal.aborted
+                    ? "cancelled"
+                    : thrown
+                      ? "failed"
+                      : "cancelled"));
             emit({ type: "attempt.finished", ...identity, status, usage });
+            if (!cleanup && deps.clock.now() < at) attempts.delete(key);
           }),
         ),
         Effect.flatMap((value) => {
@@ -244,7 +300,7 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
           outcome.failure.retryable &&
           !checkpoint(),
       }),
-      Effect.catch((outcome) => Effect.fail(stop(outcome))),
+      Effect.catch(failTask),
     );
   }
   const fromResult = <T>(
