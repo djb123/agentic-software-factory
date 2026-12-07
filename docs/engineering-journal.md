@@ -388,3 +388,203 @@ targets `main` from `docs/9-post-launch-roadmap-alignment`. It includes the
 individual acceptance checklist, configuration verification and limitations,
 architectural rationale, scope confirmation and final-head hosted check evidence.
 No merge, settings change or further live execution experiment was performed.
+
+## 2026-12-06 — Effect bake-off common foundation (Issue #11, Assignment 1)
+
+Source: [approved Issue #11](https://github.com/djb123/agentic-software-factory/issues/11)
+and the human-approved separate foundation/candidate/comparison assignment sequence.
+Detailed specification and reproduction:
+[experimental foundation](../experiments/effect-bakeoff/README.md).
+
+### Preparation and verified dependency
+
+The checkout began clean on `main`; fetched local/remote main matched
+`5d227bb969af72deb5a19202cfbd5315c4ef2d5a`.
+Created `spike/11-effect-bakeoff-foundation` before changes. Read the full approved
+issue, repository standards, Codex adapter/tests, living architecture, existing
+journal and ADRs. Restricted commands could not use the Git shim, read existing
+GitHub CLI configuration or launch npm's subprocesses; approved elevated commands
+used existing tools/authentication without credential searches or tooling changes.
+The existing repository-local Node **24.22.3** and npm **11.19.1** replaced the
+default Node 26 for validation. Command-local `OPENSSL_CONF=/dev/null` avoided the
+restricted shell's macOS configuration read; no global configuration changed.
+
+Verified exact **Effect 4.2.1** against npm metadata, the non-prerelease official
+release, explicit v4 documentation and pinned upstream source. The release tag
+and verified SLSA provenance agree on commit
+`97bb35b0d030a3423dd7ddb3517adfe7a1e4592b`; independently checked tarball SHA-512.
+V4 docs require TypeScript >=5.9 and Node >=18; native ESM/NodeNext probes passed
+under strict TypeScript **6.0.3** and Node 24 before installation. The initial
+probe incorrectly used the obsolete `ServiceMap` name; inspecting pinned v4 source
+and correcting it to stable `Context.Service` resolved the probe without changing
+toolchain or dependency version. The installed dependency smoke test preserves
+the correct stable API checks. Unversioned docs identify themselves as v3.
+
+Installed exact `effect@4.2.1` as an experimental development dependency only.
+It has no runtime/peer/optional dependencies; the lockfile adds exactly one package
+to the existing 162-entry dependency graph. MIT and distributed third-party
+notices were inspected and documented. Registry metadata reports 79,001,483
+unpacked bytes; no-transitive-dependencies is not a claim of low total overhead.
+Registry auditing verified **137 signatures and 51 attestations**.
+
+### Common design and scope
+
+Defined framework-independent synthetic issue, role-specific response, service,
+validation, event, usage, failure, resource, revision/escalation and terminal
+contracts. Shared code contains constants, fixed boundary validators, reporting,
+scripted fixtures and test utilities, with no workflow orchestration. Experimental
+files receive type/lint/format/test checks outside production-oriented build input.
+
+Froze experimental defaults: two concurrent reviewers, three attempts including
+initial, two revisions after initial, 100 ms agent attempts, 50 ms acquisition/gate
+attempts, 1,000 ms overall deadline, independent 50 ms cleanup grace and 10/20 ms
+retry delays. Documented monotonic measurement, boundary/race precedence, task-level
+review failure and sibling cancellation, nonretryable cancellation, exactly-once
+release attempts, cleanup failure preserving primary outcome and no delivery
+after terminal failure. These are synthetic defaults, not production policy.
+
+Fixtures expose controlled values/failures/invalid output/throws, delays, explicit
+barriers, cancellation, gate findings, resource failures and known/unavailable
+usage. Instrumentation records invocation/settlement, concurrency, ownership,
+cancellation, gate results and event identity. The reusable suite defines all 16
+mandatory scenario IDs with additional boundary variants. Independent component
+and oracle tests reject missing execution evidence and escaped exceptions.
+**Neither candidate exists and no candidate behavioral scenario is counted as
+passed.** Candidate directories contain only pending-assignment documentation.
+
+Excluded a new synthetic subprocess from the common workload to keep orchestration
+separate from a second process adapter and avoid platform timing noise. Existing
+Codex process tests remain the separate baseline; documented observable termination
+requirements for any later approved integration. AbortSignal/fiber interruption
+does not independently terminate an OS process. Existing escaped-process,
+filesystem, credential, network, quota and platform limitations remain unchanged.
+
+Defined 1–5 anchors for every approved weighted category, independent mandatory
+gates, consistent source/test/dependency accounting, 10 warm-ups then 100 samples
+across five runtime blocks and separate fresh-process import/RSS measurements.
+Missing measurements remain unavailable; actual implementation-agent metrics are
+separate from synthetic workflow usage. No scores, fabricated benchmark data,
+comparative recommendation or technology-adoption ADR were created.
+
+The handoff requires fresh separate candidate sessions from the exact same
+independently reviewed foundation SHA, equivalent instructions/settings where
+available, no sibling inspection and frozen shared requirements. Worktrees provide
+code isolation only. Later corrections require explicit review, consistent
+application to both and recorded fairness impact. Comparative integration and a
+proposed ADR belong to the later review assignment.
+
+### Validation and remaining work
+
+`npm ci --cache .cache/npm` installed 137 packages and audited 138. It retained
+the existing optional `fsevents` script-policy warning. npm audit reports one low
+severity finding in pre-existing tooling `minimatch@11.0.9`
+([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)); no unrelated
+dependency fix, script approval or policy weakening was applied. Audit is not
+clean; this limitation requires separate dependency maintenance.
+
+`npm run check` passed strict typechecking, zero-warning lint, formatting,
+**82 tests across eight files** (60 existing plus 22 foundation/dependency tests)
+and the TypeScript build. The build project file list excludes experiments and
+Effect. Existing Codex adapter source and tests remain byte-for-byte unchanged;
+candidate implementations are absent. Documentation links and `git diff --check`
+were also validated. The delivery PR records hosted CI for its exact final head;
+local validation is not substituted for hosted evidence.
+
+Independent foundation review and explicit human approval remain required before
+either candidate begins. All candidate workflow acceptance, comparative metrics,
+weighted scoring, comparative report, proposed ADR and final architecture decision
+remain pending. No live experimental model call, external repository modification,
+settings change, production Effect adoption, merge or candidate implementation was
+performed. Issue #11 remains open; this delivery uses `Part of #11`.
+
+## 2026-12-06 — Independent foundation review corrections (PR #12)
+
+Source: the human-provided independent review of
+[foundation PR #12](https://github.com/djb123/agentic-software-factory/pull/12),
+covering Findings A–C. The existing branch started clean and synchronized with its
+remote at `1aebefe07cffeb294f7210de36fc74f9a9be1d55`; no incoming commits or user
+changes needed reconciliation. These corrections do not approve or freeze the
+foundation. Independent re-review and explicit human approval remain outstanding.
+
+### Finding A — Concurrency in every revision
+
+Replaced the harness's single review barrier with revision-keyed barriers. Every
+cycle must independently admit both reviewers before its barrier opens; retries
+within that cycle reuse the opened barrier. The oracle now checks actual service
+interval overlap for each revision, using causal ordinals so sequential calls at
+the same virtual timestamp cannot masquerade as concurrency. It preserves either
+reviewer's legitimate arrival/completion order and task-level transient retries.
+
+The focused regression demonstrates the original gap: revision 0 really overlaps,
+the global peak remains two, but revision 1's sequential reviews are rejected.
+Other probes verify separately controlled barriers across revisions 0–2 and a
+reviewer's retry while its sibling remains active. No workflow runner is used.
+
+### Finding B — Independent behavioral evidence
+
+Added a framework-neutral fixture trace wrapping the injected services and
+validators. It records real invocation/settlement, stage/revision/attempt,
+request identity, abort delivery, results/usage and actual emission time/order.
+The oracle correlates candidate events to these records instead of accepting
+event-only claims about validation, gates, operation completion or timing.
+
+Assertions now enforce per-operation effective deadlines, exact uninterrupted
+10/20 ms retry gaps, acquisition/gate retry budgets and actual per-revision gate
+counts. Actual validations/results must precede consumers; inputs and revision
+feedback must match validated findings/check failures. Terminal failure witnesses
+and stopping emissions prohibit new services except owned cleanup. Cleanup is
+bounded from primary stop and waits for all started services. A terminal review
+task failure must cancel its active sibling at the same virtual time.
+
+Expanded common scenarios cover acquisition/gate retry recovery and exhaustion,
+execution/backoff cancellation, 49/50/51 ms boundaries, gate exceptions and retry
+counters across revisions, all agent-role deadlines and review exhaustion. At an
+exact acquisition deadline tie, progress is always prohibited; independent actual
+ownership determines whether cleanup is required. An already-started acquisition
+may report a late ownership transfer after stopping, requiring release; this does
+not authorize a new acquisition. Both behaviors follow the existing ownership
+and deadline policy rather than selecting a new policy.
+
+Focused oracle probes reject late or early timeout evidence, delayed cleanup,
+incorrect retries/fourth attempts, fake validation, missing/extra/misidentified
+gate calls, out-of-order gate execution, delayed sibling cancellation, mismatched
+event identity/status/time/settlement and post-stop service invocation. The
+[testing guide](../experiments/effect-bakeoff/testing.md) maps every frozen policy
+invariant to its evidence/assertions and explains remaining candidate integration
+limits. These probes exercise fragments and fixtures, not a fake passing candidate.
+
+### Finding C — Strict structured validation
+
+Require finding severity to be a primitive string in the permitted set. Require
+an own element at every index of issue/specification criteria and reviewer
+findings arrays before element validation. Regressions cover boxed/coercing values,
+non-string severities, sparse arrays and inherited-index holes, while retaining
+all valid fixtures and dense empty reviewer findings. Sparse negative fixtures
+are constructed without sparse literals so the existing lint rule stays enabled.
+
+### Validation, scope and remaining limits
+
+Used the existing repository-local Node **24.22.3**, npm **11.19.1** and strict
+TypeScript **6.0.3**. `npm ci --cache .cache/npm` passed, installing 137 packages
+and auditing 138. The pre-existing low-severity `minimatch@11.0.9` advisory and
+optional `fsevents` script-policy warning remain documented; no dependency upgrade,
+override or script approval was applied. Initial local validation caught an
+erasable-syntax parameter property and sparse regression literals; both were
+corrected without changing compiler/lint policy.
+
+`npm run check` passed strict typechecking, zero-warning lint, formatting,
+**130 tests across ten files** (60 existing plus 70 foundation/dependency tests)
+and the source-only build. The production build file list excludes experiments
+and Effect. Whitespace, relative documentation links and the reviewed diff were
+checked. The PR records hosted Quality and CodeQL evidence for the exact revised
+head; earlier-head hosted results are historical, not evidence for these changes.
+
+Public workflow contracts, execution policy/values, scoring anchors, dependency
+manifests/lockfile, production source, existing tests and quality/security gates
+remain unchanged. Both candidate directories still contain documentation only;
+all **61 common case definitions covering 16 mandatory scenario IDs** remain
+pending integration against each real candidate. Fragment-level oracle tests do
+not prove full-workflow correctness or external containment. The accepted
+subprocess exclusion and existing security limitations remain in force. No merge,
+issue closure, foundation freeze, candidate implementation or production adoption
+occurred. Stop for independent re-review and explicit human approval.
