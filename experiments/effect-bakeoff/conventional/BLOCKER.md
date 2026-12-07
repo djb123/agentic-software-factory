@@ -1,4 +1,8 @@
-# Candidate A stopped: common deterministic driver gap
+# Historical Candidate A blocker: common deterministic driver gap
+
+This report describes the initial checkpoint `experiment-11-candidate-a-initial`.
+The approved correction and authorized resumption supersede its stopped status;
+see [EVIDENCE.md](EVIDENCE.md). Original results remain preserved below and in Git.
 
 Part of #11, Assignment 2A. Observed December 6, 2026 (America/New_York).
 Implementation is incomplete and uncommitted. This is a defect report for independent
