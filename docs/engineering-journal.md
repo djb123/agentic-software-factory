@@ -799,3 +799,33 @@ in PR #20. Stop for independent final review and human merge approval.
 Local R1 checks passed: four focused regressions, 370 full-suite tests with the
 two existing performance tests skipped, type checking, lint, formatting, build
 and diff checks. Locked dependency installation passed without dependency changes.
+
+## 2026-12-08 — Issue #22 isolation feasibility research
+
+Read the full approved issue, repository guidance, accepted ADRs, architecture
+synthesis and historical native findings. The
+[research report](isolated-execution-feasibility.md) compares Docker on Linux,
+Colima and Docker Desktop on Intel Mac, dedicated Lima VMs, Linux primitives and
+Podman as a secondary alternative, using dated primary documentation.
+
+Recommend one dedicated Colima x86_64 VM with a hardened disposable Docker worker
+as the first synthetic candidate; use a plain Lima VM fallback if nesting needs
+unsafe container privileges. These are proposals, not adoption. Bounded explicit
+path discovery found no evaluated runtime; Node 24.22.3, npm 11.20.0, Git 2.56.0
+and Codex 0.172.0 were observed. Codex exec-server help is explicitly experimental;
+its presence does not establish complete remote tool routing or credential safety.
+The report records the Colima/Lima Intel VZ documentation discrepancy.
+
+Authentication and provider/tool credential separation remain blockers. Retain
+the failed detached-process finding and its historical source limitations. Define
+external lifecycle ownership, resource limits, immutable governance, validated
+file transfer and separate provider/tool/integration authority before live work.
+The proposed bounded experiment uses synthetic fixtures only and requires a new
+approved issue for installation, images, runtime startup and scoped tests; actual
+authentication/provider execution needs later separate authorization.
+
+Documentation only: no code, dependency changes, accepted ADR, runtime startup,
+image download, containment experiment, credential inspection or model call.
+Local checks and exact-final-head hosted Quality/CodeQL evidence are recorded in
+the delivery draft PR. Stop for independent review and human approval; no merge
+or live autonomous execution is authorized. The #21 design backlog is unchanged.
