@@ -61,8 +61,9 @@ Record evidence, tradeoffs and an adopt/reject/defer recommendation in the journ
 use an ADR for significant architectural consequences. Require human approval for
 adoption and preserve execution boundaries; a quality or speed gain does not waive
 unauthorized behavior. Prefer a small curated collection with demonstrated value.
-Issue #9 authorizes no external skill installation or live evaluation. Effect
-remains a separate undecided candidate pending its own approved technical experiment.
+Issue #9 authorizes no external skill installation or live evaluation. Issue #11 subsequently evaluated Effect; [ADR 0004](adr/0004-conventional-typescript-orchestration.md)
+accepts conventional TypeScript for the initial orchestration engine. Effect remains
+an experimental dependency only.
 
 ## Development and dependencies
 
