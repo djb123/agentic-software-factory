@@ -100,10 +100,16 @@ Assignment 3 collected both frozen candidates from the approved corrected
 foundation `a02166352da036d1b0c9bf0f2d60e917b84d2dc0`. The combined 311-test
 baseline passed. Independent supplementary verification found an unsolicited
 service cancellation incorrectly attributed to a human in Candidate B and stopped
-for review. The [comparative checkpoint](../experiments/effect-bakeoff/reviewer/REPORT.md)
-records evidence and approved performance-measurement deferral. Selective adoption
-remains conditional; no adoption ADR or production authorization results from this
-checkpoint.
+for review at preserved commit `b40956dadea57e9eaf10c403308d7497bddbfa74`.
+Independent review confirmed R1; the human authorized a narrow B correction on the
+comparison branch only. The unchanged supplementary suite now passes 20/20 and
+the full check passes 331 tests, with two performance tests intentionally skipped.
+The [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md) retains
+both histories and the approved measurement deferral.
+[ADR 0004](adr/0004-selective-effect-orchestration.md) proposes selective internal
+Effect with conventional public/external boundaries. It remains Proposed;
+independent review and explicit human architecture approval are required before
+production adoption. The original candidate branches remain unchanged.
 
 Existing adapter implementation, tests and execution-containment limitations
 remain unchanged. No live experimental execution or new security permission is

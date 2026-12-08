@@ -351,10 +351,15 @@ export const runWorkflow: RunWorkflow = async (input, context) => {
             failure: result.failure,
           });
         if (result.status === "cancelled")
-          return yield* Effect.fail<PrimaryOutcome>({
-            status: "cancelled",
-            reason: "human",
-          });
+          return yield* Effect.fail<PrimaryOutcome>(
+            checkpoint() ?? {
+              status: "failed",
+              failure: {
+                ...unexpected(role),
+                message: `Unexpected ${role} cancellation without a parent stop; inspect the injected agent service.`,
+              },
+            },
+          );
         const validated = yield* Effect.try({
           try: () => services.validation.response(role, result.response),
           catch: () => ({

@@ -1,11 +1,14 @@
-# Assignment 3: comparative verification checkpoint
+# Assignment 3: comparative evaluation and R1 correction
 
 December 7, 2026. Part of [Issue #11](https://github.com/djb123/agentic-software-factory/issues/11).
-**Stopped for independent review: one major correctness finding in Candidate B.**
-This is an evidence checkpoint, not a completed architecture selection. Neither
-implementation has been corrected. The preferred selective adoption direction is
-conditional; the failed supplementary gate prevents recommending adoption now.
-No proposed adoption ADR is issued at this checkpoint.
+**Recommendation: Option C, selective Effect adoption, proposed for human approval.**
+Independent review confirmed R1 at the preserved failed comparison commit
+`b40956dadea57e9eaf10c403308d7497bddbfa74`. The maintainer then authorized one
+narrow correction to B on the comparison branch only. Both candidates now pass
+all common and supplementary cases. This supports considering selective use for
+architectural fit; it does not establish superior reliability or performance.
+The [proposed ADR](../../../docs/adr/0004-selective-effect-orchestration.md) requires
+independent review and explicit human approval before production adoption.
 
 ## Frozen collection and attribution
 
@@ -15,8 +18,11 @@ all `a02166352da036d1b0c9bf0f2d60e917b84d2dc0`. Created
 Collected only each candidate directory using `git restore --source=SHA`, then
 staged the collection. `git diff --cached --exit-code SHA -- DIRECTORY` confirmed
 each complete collected tree matches its submission exactly, including docs and
-test tools. No candidate branch was modified or PR merged. The comparison commit
-and hosted checks are identified in its draft PR, avoiding self-referential SHAs.
+test tools. That exact collection remains available at `b40956d`; the current
+comparison contains only the authorized R1 implementation delta in B. No candidate
+submission branch was modified or PR merged. The corrected comparison commit
+and hosted checks are identified in [draft PR #16](https://github.com/djb123/agentic-software-factory/pull/16),
+avoiding self-referential SHAs.
 
 | Identity                                      | Candidate A                                                      | Candidate B                                                      |
 | --------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -69,13 +75,22 @@ failure at 100 ms coincide with the other review's original 100 ms deadline.
 Both select the expired operation. The response/failure probes settle both
 Promises synchronously in either order; neither candidate reaches gates or ready.
 
-Final `npm run check` passed typecheck, zero-warning lint and formatting, then
+The original comparison's `npm run check` passed typecheck, zero-warning lint and formatting, then
 failed with **327 passed, four failed, two skipped** tests. All four failures are
 the preserved R1 variants; the original 311 cases still pass. Because the aggregate
 command stops at the failing test step, `npm run build` was run separately and
 passed. `git diff --check` and staged whitespace/scope checks passed. Exact-head
-hosted comparison results are recorded in the draft PR; a failing gate is never
+hosted comparison results are recorded in the draft PR; a failing gate was never
 skipped or described as passed.
+
+After the independently confirmed R1 correction, the **unchanged supplementary
+suite passed 20/20**, A 10/10 and B 10/10. `npm run check` then passed typechecking,
+zero-warning lint, formatting, **331 tests**, and build; the two performance tests
+remain intentionally skipped. `git diff --check` passed. Existing genuine human,
+sibling, operation/overall timeout and first-latched outcome cases still pass.
+The four original failures remain reproducible at `b40956d`; they were corrected
+in implementation, not removed or weakened. Final-head hosted Quality and CodeQL
+evidence is recorded separately in PR #16.
 
 Both candidate submissions' exact-head check-runs were independently read from
 GitHub: Quality, both CodeQL analyses and the CodeQL result all completed with
@@ -90,7 +105,7 @@ validation of this comparison head.
 ## R1 — Major: unsolicited cancellation attributed to a human
 
 - First seen: frozen B `1d7792426137b686f4fc7c2bf766464cd2353245`.
-- Location: [B agent cancellation branch](../effect/workflow.ts), `agent`, where
+- Original location: [B agent cancellation branch](https://github.com/djb123/agentic-software-factory/blob/b40956dadea57e9eaf10c403308d7497bddbfa74/experiments/effect-bakeoff/effect/workflow.ts), `agent`, where
   every `AgentExecution.status === "cancelled"` becomes a human terminal outcome.
 - Reproduction: an independently traced agent returns
   `{ status: "cancelled", usage: knownUsage }` with a live signal and no prior
@@ -98,12 +113,15 @@ validation of this comparison head.
   fixture for each candidate. The human AbortSignal remains live.
 - Expected: actionable nonretryable failure identifying the originating role;
   no invented human cancellation. A produces `failed/unexpected_exception`.
-- Actual B: `{ status: "cancelled", reason: "human" }` in all four cases.
+- Original B: `{ status: "cancelled", reason: "human" }` in all four cases.
   The four assertions are variants of **one root cause**, not four defects.
 - Lifecycle observations passed before the terminal assertions: cleanup completed,
   ownership/timers/listeners were quiescent and no delivery occurred. No resource
   leak or unsafe delivery is claimed. The defect is terminal cause attribution.
-- Resolution commit: none. Re-review status: outstanding. No correction attempted.
+- Resolution: the R1 correction commit identified in PR #16, a descendant of the
+  preserved failed comparison. Independent confirmation of the finding and human
+  correction authorization are recorded in this assignment; correction re-review
+  remains outstanding.
 
 The frozen contract only allows `reason: "human"` for workflow cancellation;
 the policy distinguishes human cancellation and sibling cancellation retaining
@@ -112,7 +130,14 @@ unsupported. The exact fallback error code for unsolicited service cancellation
 is not explicitly prescribed: this suite chooses `unexpected_exception` as the
 existing actionable service-anomaly category. Independent review should confirm
 that classification separately from the demonstrated false human attribution.
-The stop decision does not depend on preferring that exact fallback code.
+The original stop decision did not depend on preferring that exact fallback code.
+Independent review confirmed R1; the maintainer explicitly resolved the fallback
+classification as role-specific, sanitized, nonretryable `unexpected_exception`.
+The corrected branch returns the existing `checkpoint()` outcome when present,
+otherwise that failure with a fixed instruction to inspect the injected agent
+service. Existing operation/failure arbitration remains in control of latching;
+no new scope, retry, timer or abstraction was added. Genuine human cancellation,
+originating sibling failures and expired deadlines retain their existing priority.
 
 There is also an input-validation stage ambiguity: A labels a thrown issue
 validator `specification`, B labels it `acquire`. `Stage` has no input-validation
@@ -161,6 +186,12 @@ including comments/imports/braces. Their full per-file manifests remain unchange
 | Shared implementation, separately accounted     |   817 |   817 |
 | Shared test/driver source, separately accounted | 3,490 | 3,490 |
 
+These are the **frozen submission** measurements, preserved without rewriting
+either candidate's evidence. The corrected B implementation is 534 nonblank
+physical lines, five more than submitted B; A remains 464. The same unchanged v1
+counting scripts reproduce the distinction. No private case or reviewer assertion
+was added or changed during the correction.
+
 No candidate-specific configuration changes or added direct runtime/dev packages,
 additional package name/version pairs, peers, optional packages or lock entries.
 `npm ls --all --json` succeeded; inventory stays in ignored cache. Effect was
@@ -173,12 +204,25 @@ an import, memory or production bundle measurement. No production bundle exists.
 The human-approved Assignment 3 refinement **defers workflow runtime benchmarks,
 import timing and RSS measurements**, departing from the original 500-sample and
 fresh-process methodology. None ran. Runtime/dependency rubric score and weighted
-total are **unavailable**; incomplete categories are never normalized. Reliability
-and lifecycle anchors requiring all targeted gates cannot be awarded to B.
-Other numerical scores are deferred at the mandatory stop rather than assigning
-unsupported values from descriptive evidence. No winning benchmark, conclusive
-superior reliability, statistically significant result or completed weighted
-comparison is claimed.
+total are **unavailable**; incomplete categories are never normalized. The
+following reviewer judgments apply the [original anchors](../evaluation.md) to
+the final comparison, retaining the original major finding and correction history:
+
+| Category (weight)                        |           A | Corrected B | Evidence and anchor limitation                                                                                                                                                                                                               |
+| ---------------------------------------- | ----------: | ----------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reliability/correctness (25%)            |           4 |           3 | Both common and targeted suites pass; A has no major comparative finding. B required R1 correction, precluding the only-minor-first-review condition for 4.                                                                                  |
+| Readability/maintainability (25%)        |           3 |           3 | Typed boundaries and traceable stage responsibilities in both; explicit concurrency vs Effect/Promise bridging tradeoffs above. No policy-change demonstration supports 5.                                                                   |
+| Agent implementation effectiveness (20%) |           4 |           3 | A required no post-submission implementation correction or human implementation guidance. B has one confirmed substantive correction cycle and one human intervention specifying its classification; shared-driver intervention is separate. |
+| Concurrency/resource lifecycle (15%)     |           4 |           3 | Common lifecycle, targeted races, existing late-transfer/backoff tests and quiescence pass. Conservatively retain B at 3 because R1 affected cancellation semantics, despite no leak.                                                        |
+| Testability/observability (10%)          |           4 |           4 | Injected services/clock, common event/usage evidence, focused private cases and equal reviewer probes diagnose boundaries without raw exception payloads. Broader event-only diagnosis is not established for 5.                             |
+| Runtime/dependency overhead (5%)         | unavailable | unavailable | Wall/import/RSS evidence explicitly deferred; package accounting cannot substitute.                                                                                                                                                          |
+| Weighted total                           | unavailable | unavailable | Missing category is neither imputed nor normalized away.                                                                                                                                                                                     |
+
+These are conservative evidence-supported anchor judgments, not experimental
+measurements or a numeric technology ranking. Corrected B is evaluated separately
+from its failed original submission; independent re-review may disagree. No winning
+benchmark, conclusive superior reliability, statistically significant result or
+completed weighted comparison is claimed.
 
 ## Correction histories, interventions and retrospective
 
@@ -196,7 +240,12 @@ run and environment-type/retry-event corrections before reaching the 56/61
 blocked checkpoint, then private human-abort/finish-status, deadline arbitration
 and reverse-settlement corrections after resumption. These are **local correction
 batches**, not automatically post-submission substantive correction cycles.
-R1 is the first finding from this comparative assignment and remains unresolved.
+R1 is the first finding from this comparative assignment. Its independent
+confirmation led to **one additional substantive post-submission correction
+cycle**, only on the comparison branch. The maintainer's precise fallback
+classification counts as one candidate-specific human implementation intervention,
+separate from shared-foundation recovery and tooling support. Passing correction
+checks do not retroactively make B's first comparative review a pass.
 
 Human evidence reports initial elapsed intervals A 5m29s / B 7m7s; resumed
 tool-observed preparation intervals A 13m33s / B 11m3s are not active time.
@@ -206,7 +255,8 @@ duration remain unavailable. Synthetic success usage is separately 40 input,
 cost is inferred. Existing evidence records one shared-blocker human intervention
 for both and no additional candidate implementation guidance. This assignment's
 tooling interruption and explicit human Git authorization are environment support,
-not candidate implementation guidance. No subagents were used in this assignment.
+not candidate implementation guidance. The later R1 instruction is the separate
+implementation intervention counted above. No subagents were used in this assignment.
 
 Independent implementation sessions, frozen contracts and a shared oracle made
 comparison meaningful, but the common suite missed R1. Independent review must
@@ -228,6 +278,25 @@ Effect interruption establishes neither OS process containment, distributed
 durability nor security isolation. Production architecture is still a proposal
 for a later explicit human decision, separate from experimental observations.
 
+## Proposed architectural conclusion
+
+Recommend **C: selective internal Effect**, with conventional TypeScript at public
+and external boundaries. Both approaches implement this finite workflow and pass
+the final equal checks; A remains a viable alternative with less framework
+knowledge and no Effect runtime import. B offers a coherent internal vocabulary
+for concurrency, retry and scoped resources, but its clock/signal/Promise bridges
+and custom arbitration are real maintenance costs. The R1 history cautions against
+assuming framework interruption guarantees domain correctness.
+
+The recommendation gives weight to the maintainer's stated architectural
+preference and the demonstrated compatibility with independent public contracts,
+not a performance win, fewer lines, superior first-review correctness or complete
+rubric total. Broad adoption (B as an architecture option) would extend beyond
+the observed orchestration benefits. Conventional-only (option A) remains
+reasonable if the learning/integration cost outweighs a concrete future need.
+The [proposed ADR](../../../docs/adr/0004-selective-effect-orchestration.md) bounds
+selective use, preserves replacement, and authorizes no production implementation.
+
 ## Reproduce and review handoff
 
 With Node 24/npm 11 and working Git:
@@ -239,9 +308,10 @@ npm test -- experiments/effect-bakeoff/reviewer/supplementary.test.ts --reporter
 git diff --check
 ```
 
-Expected at this checkpoint: common/private/foundation cases remain passing;
-four B unsolicited-cancellation supplementary variants fail. Keep those failures
-visible. Independent review should assess R1 and its classification ambiguity,
-then obtain a separate human-authorized correction/resumption assignment if
-needed. Do not modify frozen candidates, merge, close Issue #11, approve adoption
-or implement production orchestration from this checkpoint.
+Expected at the corrected head: **331 passing tests and two skipped performance
+tests**. At preserved `b40956d`: 327 pass, four R1 failures and two skips, also
+reproduced by [hosted Quality](https://github.com/djb123/agentic-software-factory/actions/runs/47976400640/job/147174719744);
+its [CodeQL checks](https://github.com/djb123/agentic-software-factory/actions/runs/47976398149)
+passed. Both histories remain available. Stop for independent correction/report/ADR
+review and explicit human architecture approval. Do not merge, close Issue #11,
+promote Effect dependencies or implement production orchestration from this PR.
