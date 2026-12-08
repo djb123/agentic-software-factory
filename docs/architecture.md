@@ -121,8 +121,8 @@ the experiment; it must not enter production code. Reconsider selective use if
 complex execution graphs, recurring concurrency/cancellation defects, increasingly
 complicated resource lifecycles or excessive retry/recovery duplication establish
 a concrete need. Reconsideration requires evidence and a new human decision.
-Independent final PR review and merge approval remain outstanding; this update
-implements no production engine.
+PR #16 has been merged and Issue #11 closed. The accepted decision implements
+no production engine.
 
 Existing adapter implementation, tests and execution-containment limitations
 remain unchanged. No live experimental execution or new security permission is
@@ -295,6 +295,15 @@ alternative for future selective reevaluation under the triggers above.
 4. **Reusable Product Factory:** multi-repository product support, configurable
    engineering standards, reusable application and infrastructure templates,
    approved deployment automation and evaluation of distributable CLI packaging.
+
+## Architecture synthesis — Issue #17
+
+The [architecture synthesis](architecture-synthesis.md) captures proposed provider
+boundaries, product and engineering management, responsibility-based agents,
+context assembly, recovery, observability and the Control Room vision. It preserves
+accepted ADRs and the CLI-first delivery sequence. Detailed designs remain proposals;
+separate approved implementation issues must define contracts, security enforcement
+and acceptance criteria. No runtime capabilities are introduced by Issue #17.
 
 ## Security and execution boundaries
 

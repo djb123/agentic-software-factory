@@ -63,9 +63,10 @@ Developers will bring their own Codex and GitHub authentication. A shared
 TypeScript core will support the CLI first, then a minimal local SvelteKit / Svelte 5
 UI in Phase 1. Engineering policy, configuration, validation and orchestration will
 be shared across both interfaces, with typed execution events defined during core
-development. The factory must remain fully usable without the UI. The internal Codex CLI
-versus SDK choice, CLI framework, Effect evaluation and production execution
-architecture remain open. Effect requires a separately approved technical experiment.
+development. The factory must remain fully usable without the UI. The initial orchestration engine will use conventional TypeScript under
+[ADR 0004](docs/adr/0004-conventional-typescript-orchestration.md). Effect remains
+an evaluated alternative, not a production dependency. The internal Codex CLI
+versus SDK choice, CLI framework and detailed execution architecture remain open.
 See the [living architecture](docs/architecture.md) and
 [Phase 1 UI decision](docs/adr/0003-phase-1-local-ui-and-shared-core.md).
 
@@ -166,8 +167,8 @@ mandatory; the builder's self-review does not replace it.
 
 ## Roadmap
 
-1. **Functional Factory:** evaluate conventional TypeScript versus Effect through a
-   separate approved experiment; enforce execution boundaries; build shared core
+1. **Functional Factory:** use the accepted conventional TypeScript direction;
+   enforce execution boundaries; build shared core
    and CLI; evaluate relevant foundational skills; deliver one approved issue as a
    tested, independently reviewed PR; then deliver the minimal local SvelteKit UI.
 2. **Multi-Agent Factory:** specialized agents and reusable skills, managed
@@ -193,6 +194,7 @@ Start with an approved GitHub Issue and follow [AGENTS.md](AGENTS.md) and the
 PR. Independent review and human approval are required before merging.
 
 - [Living architecture](docs/architecture.md)
+- [Architecture synthesis and proposed design](docs/architecture-synthesis.md)
 - [Engineering journal](docs/engineering-journal.md)
 - [ADR conventions and records](docs/adr/README.md)
 - [Public release review](docs/public-release-readiness.md)

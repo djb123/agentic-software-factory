@@ -731,3 +731,16 @@ This update changes documentation only. `npm run check` and `git diff --check`
 results and exact-head hosted evidence are recorded in PR #16. Architecture
 approval is distinct from final PR review and merge approval. Stop for independent
 final review; no merge, issue closure or production implementation is authorized.
+
+## 2026-12-07 — Architecture synthesis after Issue #11
+
+PR #16 was merged and Issue #11 closed; the human-approved conventional TypeScript
+architecture is recorded in ADR 0004. The original candidate PRs were closed
+without merging. The [architecture synthesis](architecture-synthesis.md) captures
+maintainer discussions on provider independence, PM/EM roles, responsibility-based
+agents, institutional knowledge, context assembly, recovery, preflight, observability
+and the Control Room. Issue #17 preserves these ideas as proposals, not new accepted
+ADRs or implementation authority. The next proposed priority is enforceable
+execution boundaries followed by a small CLI-first vertical slice. No runtime or
+dependency changes are included; independent review and human merge approval remain
+required.
