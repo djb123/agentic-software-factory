@@ -15,6 +15,10 @@ and are recorded in the [living architecture](../architecture.md).
 - [0003 — Phase 1 local UI and shared core](0003-phase-1-local-ui-and-shared-core.md)
   — Accepted under Issue #9; extends ADR 0002 with interface/event requirements and
   Phase 1 UI sequencing, preserving the earlier decision.
+- [0004 — Conventional TypeScript for initial production orchestration](0004-conventional-typescript-orchestration.md)
+  — Accepted by explicit human architecture approval under Issue #11; replaces
+  the earlier selective Effect proposal. Final PR review and merge approval remain
+  separate requirements.
 
 ## Conventions
 

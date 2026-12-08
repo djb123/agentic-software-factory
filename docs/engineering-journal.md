@@ -633,3 +633,101 @@ Actual candidate reruns remain pending. Independent review and human approval mu
 choose the corrected baseline and equivalent follow-up conditions, including
 whether both builders' diagnostic exposure requires restarting. No merge, issue
 closure, candidate resumption, scoring or technology adoption occurred.
+
+## 2026-12-07 — Assignment 3 comparative verification stopped for review
+
+Collected the exact frozen A and B candidate directories on
+`experiment/11-comparative-evaluation` from approved corrected foundation
+`a02166352da036d1b0c9bf0f2d60e917b84d2dc0`, after verifying a clean original main.
+Both collected directory trees match their submitted commits. Locked installation
+and the initial full check passed: 311 tests, two deferred performance tests
+skipped. Existing dependency advisory and optional install-script warning remain.
+
+The framework-neutral supplementary reviewer suite passed 10/10 for A and 6/10
+for B. Four variants expose one major root cause: unsolicited agent cancellation
+is attributed to a human by B despite a live human signal and no originating stop.
+Cleanup and quiescence checks passed. Deadline/failure races, successful response
+with terminal sibling failure, thrown input validation and independent overlapping
+runs passed for both. Input-validation exception stage and exact unsolicited
+cancellation fallback code need independent policy interpretation; false human
+attribution is the demonstrated problem.
+
+Preserved failing assertions and stopped without correcting either candidate or
+issuing the conditional adoption ADR. The [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md)
+records reproduction, source attribution/counts, original shared-driver recovery,
+local correction histories, interventions, rubric limits and concise lessons.
+Performance/import/RSS measurements are deferred by explicit human refinement;
+actual implementation tokens and incomplete weighted total remain unavailable.
+Independent implementation and review, frozen shared cases, checkpoint preservation
+and equivalent recovery helped isolate evidence; common passes still missed a
+boundary defect. Preserve targeted findings and proportional lessons instead of
+expanding scope. No merge, issue closure or production adoption is authorized.
+
+## 2026-12-07 — R1 correction and proposed selective Effect decision
+
+Independent review confirmed R1 in PR #16 at preserved comparison commit
+`b40956dadea57e9eaf10c403308d7497bddbfa74`. The maintainer authorized one narrow
+Candidate B correction on the comparison branch. An unsolicited agent cancellation
+now retains any existing checkpoint outcome or becomes a fixed, actionable,
+sanitized nonretryable `unexpected_exception` associated with its agent role.
+Existing terminal arbitration and lifecycle mechanisms remain unchanged.
+
+The unchanged supplementary suite passed 20/20, followed by `npm run check`:
+331 passing tests and two intentionally skipped performance tests, with strict
+checking, lint, formatting and build passing. Both frozen common suites and the
+existing human/sibling cancellation, operation/overall deadline, first-latched
+outcome and cleanup cases pass. PR #16 records final-head hosted results.
+
+Count this as one additional substantive post-submission B correction cycle and
+one human implementation intervention specifying the classification, separately
+from shared-driver recovery and Git tooling support. Original submissions/branches,
+failed comparison, R1 reproduction and earlier local correction histories remain
+preserved. Only B's cancellation branch changes; Candidate A, shared contracts,
+policy, fixtures and every original/supplementary assertion are unchanged.
+
+Completed the [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md)
+and [then-proposed ADR 0004](https://github.com/djb123/agentic-software-factory/blob/6d47903330907c0a4bd598ffc5227f4e5b97581e/docs/adr/0004-selective-effect-orchestration.md), recommending
+selective internal Effect where concurrency/resource mechanisms provide concrete
+value, with conventional public and external boundaries and replaceable orchestration.
+The recommendation reflects architectural suitability and explicit human preference,
+not superior first-review reliability, performance or a complete weighted score.
+Benchmarks/import/RSS remain deferred; actual implementation tokens remain unavailable.
+
+The extra review found a cause-classification gap missed by shared acceptance.
+Retain that lesson and its reproducible evidence without treating framework
+interruption as domain correctness, process containment, durability or security.
+Stop for independent correction/report/ADR review and explicit human architecture
+approval. No merge, issue closure, production dependency adoption or engine
+implementation occurred.
+
+## 2026-12-07 — Human approval of conventional TypeScript orchestration
+
+After reviewing PR #16 at `6d47903330907c0a4bd598ffc5227f4e5b97581e`, the maintainer
+explicitly approved Option A: conventional TypeScript for the initial production
+orchestration engine. [Accepted ADR 0004](adr/0004-conventional-typescript-orchestration.md)
+replaces its earlier selective Effect proposal and records the human approval.
+The [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md), architecture
+and ADR index now reflect that decision.
+
+The initial preference for selective Effect changed after review: both candidates
+passed final behavioral checks, but conventional TypeScript scored higher in
+several independent categories, Effect required an additional post-submission
+correctness correction, and no net engineering advantage justified the framework
+for the initial engine. Maintainer familiarity, readability and reduced coupling
+favor A. Original experimental results, scores, failed checkpoints, candidate
+implementations and correction histories remain unchanged, including the prior
+Option C proposal in Git history. Deferred benchmarks, unavailable actual agent
+tokens and the incomplete weighted total retain their limitations.
+
+Preserve framework-independent orchestration contracts, conventional provider
+boundaries and the ability to replace the implementation. Effect remains an
+evaluated alternative: reconsider selective use for complex execution graphs,
+recurring concurrency/cancellation defects, increasingly complicated resource
+lifecycles or excessive retry/recovery duplication. A future change requires
+evidence and explicit human approval. Exact Effect 4.2.1 remains solely an
+experimental dev dependency to reproduce the experiment, with no production use.
+
+This update changes documentation only. `npm run check` and `git diff --check`
+results and exact-head hosted evidence are recorded in PR #16. Architecture
+approval is distinct from final PR review and merge approval. Stop for independent
+final review; no merge, issue closure or production implementation is authorized.
