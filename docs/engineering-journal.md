@@ -769,7 +769,14 @@ evidence; native/profile help alone proves no security. Network, provider,
 resource and integration capabilities remain unverified. Recommend a separately
 approved isolated Linux/container/VM evaluation, without implementing fallback.
 
-Locked dependency installation, 27 targeted new unit tests and the full local
-check passed: 358 tests, two existing performance tests skipped, type checking,
+Hosted CodeQL identified three medium code-construction alerts in the initial
+probe harness. Replaced generated JavaScript with a fixed TypeScript fixture and
+data arguments; added quoted-path/source-like-marker and observer-error regressions.
+Only ENOENT can now establish observer-confirmed absence. The report preserves
+native measurement provenance at `20556a0`; the revised transport was not run
+natively after the failed process boundary and remains unverified in that respect.
+
+Locked dependency installation and the full local check passed: 366 tests,
+including 35 new tests, with two existing performance tests skipped, type checking,
 lint, formatting and build. Final-head hosted validation is recorded in the draft PR. Stop for independent
 review and human approval; no merge or production orchestration is authorized.

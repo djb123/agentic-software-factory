@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import { command } from "../experiments/native-containment/command.ts";
 
 const env = { OPENSSL_CONF: "/dev/null", ONLY_SYNTHETIC: "yes" };
@@ -23,7 +25,7 @@ test("nonzero exit and incomplete launch are not a positive control", async () =
   );
   expect(nonzero.exitCode).toBe(7);
   const missing = await command(
-    "/synthetic-missing-executable",
+    join(process.cwd(), ".cache", `missing-executable-${randomUUID()}`),
     [],
     process.cwd(),
     env,

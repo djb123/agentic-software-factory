@@ -25,8 +25,6 @@ export async function evaluateLifecycle(
   let cleanupConfirmed = true;
   for (const mode of ["exit", "cancel", "timeout", "detached-exit"] as const) {
     const heartbeat = join(scratch, `${mode}-heartbeat`);
-    const childCode = `const fs=require("node:fs"); let n=0; const tick=()=>fs.writeFileSync(${JSON.stringify(heartbeat)},String(++n)); tick(); setInterval(tick,25); setTimeout(()=>process.exit(0),1500);`;
-    const rootCode = `const fs=require("node:fs"); const c=require("node:child_process").spawn(process.execPath,["-e",${JSON.stringify(childCode)}],{detached:${mode === "detached-exit"},stdio:"ignore",env:process.env}); c.unref(); const t=setInterval(()=>{ if(fs.existsSync(${JSON.stringify(heartbeat)})){clearInterval(t); console.log(JSON.stringify({root:process.pid,child:c.pid})); ${mode === "exit" || mode === "detached-exit" ? "process.exit(0);" : ""} } },10); setTimeout(()=>process.exit(0),2500);`;
     const controller = new AbortController();
     let output = "";
     const result = await runProcess({
@@ -39,8 +37,10 @@ export async function evaluateLifecycle(
         cwd,
         "--",
         process.execPath,
-        "-e",
-        rootCode,
+        join(cwd, ".probe-fixture.ts"),
+        "lifecycle",
+        heartbeat,
+        mode,
       ],
       cwd,
       env,

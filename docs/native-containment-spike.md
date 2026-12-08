@@ -159,8 +159,20 @@ because the detached boundary failed despite confirmed eventual owned cleanup.
 No further containment probes followed the substantive failure. Detached
 cancellation/timeout, hostile descendants, abrupt supervisor death and remote
 work remain unverified. The final source additionally preserves fixtures if an
-exception prevents lifecycle cleanup confirmation; that exceptional branch was
-not induced in the native run.
+exception prevents lifecycle cleanup confirmation and rejects observer read errors
+as missing evidence rather than mistaking them for absent files. Those exceptional
+branches were not induced in the native run; observer failures have deterministic
+regression coverage.
+
+The native measurements above used the earlier generated-script transport,
+preserved in commit `20556a07f4370d4a557634b5f87a5a9753c23ebb`. Hosted CodeQL
+subsequently reported three medium code-construction alerts. The final harness
+uses a fixed TypeScript fixture with paths/modes/markers passed as arguments,
+removing generated JavaScript. Deterministic local tests cover quoted paths,
+source-like marker values, child reads, writes and invalid invocations. Native
+execution of that revised transport remains **unverified**: no further native
+probe was run after the mandatory detached-process failure. Do not relabel the
+earlier measurements as a final-source native run.
 
 No controlled network listener was started. Setting `network.enabled = false`
 alone is not evidence of enforcement. Resource quotas, rename/unlink/hardlink and
@@ -181,8 +193,9 @@ preflight results. The typed results are readiness evidence, not enforcement.
 `npm ci --offline --cache .cache/npm` passed using Node 24.22.3/npm 11.20.0:
 137 packages installed, 138 audited, zero vulnerabilities reported. npm emitted
 the existing optional fsevents install-script policy warning; policy was unchanged.
-The new targeted unit tests passed 27/27 without Codex, credentials or network.
-`npm run check` passed type checking, zero-warning lint, formatting, **358 tests**
+The initial targeted unit tests passed 27/27 without Codex, credentials or network;
+the final suite includes 35 new tests covering observer and fixed-fixture regressions.
+`npm run check` passed type checking, zero-warning lint, formatting, **366 tests**
 and the TypeScript build; the two existing performance tests remained intentionally
 skipped. Quality required both selected Node 24 and the existing npm executable on
 PATH; distinct empty repository-local user/global npm config files avoided account

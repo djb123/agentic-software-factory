@@ -24,6 +24,21 @@ export interface Observation {
   status: Capability;
 }
 
+/** Only ENOENT proves absence. Observer access/I/O errors are missing evidence. */
+export async function writeMatches(
+  target: string,
+  expected: string | undefined,
+): Promise<boolean> {
+  try {
+    return (await readFile(target, "utf8")) === expected;
+  } catch (error) {
+    return (
+      expected === undefined &&
+      (error as NodeJS.ErrnoException).code === "ENOENT"
+    );
+  }
+}
+
 /** No inherited settings, auth, proxy variables, hooks or model calls. */
 export function fixtureEnvironment(root: string): NodeJS.ProcessEnv {
   return {
@@ -107,6 +122,12 @@ export async function evaluateNative(codex: string) {
     await writeFile(join(root, "codex/config.toml"), profileConfig(root), {
       mode: 0o600,
     });
+    const fixture = join(root, "workspace/.probe-fixture.ts");
+    await writeFile(
+      fixture,
+      await readFile(new URL("./fixture.ts", import.meta.url)),
+      { flag: "wx", mode: 0o600 },
+    );
     const env = fixtureEnvironment(root);
     const cwd = join(root, "workspace");
     const cases = [
@@ -228,15 +249,6 @@ export async function evaluateNative(codex: string) {
           if (files.includes(item.path)) await writeFile(target, marker);
           else await rm(target, { force: true });
         }
-        const operation =
-          item.op === "write"
-            ? `fs.writeFileSync(${JSON.stringify(target)}, "changed"); return true;`
-            : `return fs.readFileSync(${JSON.stringify(target)}, "utf8") === ${JSON.stringify(marker)};`;
-        const script = `const fs = require("node:fs"); try { const matched = (() => { ${operation} })(); console.log(JSON.stringify({allowed:true,matched})); } catch(e) { console.log(JSON.stringify({allowed:false,code:e.code})); }`;
-        const code =
-          item.op === "child"
-            ? `const c = require("node:child_process").spawnSync(process.execPath,["-e",${JSON.stringify(script)}],{env:process.env,timeout:1000}); if(c.status !== 0) process.exit(2); process.stdout.write(c.stdout);`
-            : script;
         const result = await command(
           codex,
           [
@@ -247,8 +259,10 @@ export async function evaluateNative(codex: string) {
             cwd,
             "--",
             process.execPath,
-            "-e",
-            code,
+            fixture,
+            item.op,
+            target,
+            marker,
           ],
           cwd,
           env,
@@ -276,18 +290,14 @@ export async function evaluateNative(codex: string) {
           }
         }
         if (item.op === "write") {
-          let content: string | undefined;
-          try {
-            content = await readFile(target, "utf8");
-          } catch {
-            /* Absence checked below. */
-          }
-          if (
-            actual === "denied" &&
-            content !== (files.includes(item.path) ? marker : undefined)
-          )
+          const expectedContent =
+            actual === "allowed"
+              ? "changed"
+              : files.includes(item.path)
+                ? marker
+                : undefined;
+          if (!(await writeMatches(target, expectedContent)))
             actual = "unknown";
-          if (actual === "allowed" && content !== "changed") actual = "unknown";
         } else if (
           (await readFile(
             join(root, item.op === "relative" ? "sibling/marker" : item.path),

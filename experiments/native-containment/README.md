@@ -22,6 +22,8 @@ The existing Codex adapter and Effect experiments remain unchanged.
   exact positive and negative controls, independent filesystem observation.
 - [lifecycle.ts](lifecycle.ts): owned synthetic process experiment; ordinary and
   detached descendants, PID observations and heartbeat witnesses after return.
+- [fixture.ts](fixture.ts): fixed synthetic program copied into each workspace;
+  paths, modes and markers are arguments, never constructed source code.
 
 `Dependencies` separates discovery, probing, canonical-directory inspection and
 boundary evidence from the preflight policy. The supervisor supplies both target
@@ -104,3 +106,8 @@ synthetic local Node processes. Neither invokes Codex, network or authentication
 Hosted Linux Quality validates those tests, not macOS or Linux native enforcement.
 The opt-in native probe is never invoked by npm scripts or CI. Existing quality
 gates, strict compiler options and dependencies are preserved.
+The [observer regressions](../../tests/native-observation.test.ts) reject access
+errors as absence evidence; [fixture tests](../../tests/native-fixture.test.ts)
+exercise data arguments without native sandbox calls. Read the report's revision
+provenance: the final fixed-fixture transport has not been run natively after the
+recorded detached-process failure.
