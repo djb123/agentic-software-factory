@@ -633,3 +633,32 @@ Actual candidate reruns remain pending. Independent review and human approval mu
 choose the corrected baseline and equivalent follow-up conditions, including
 whether both builders' diagnostic exposure requires restarting. No merge, issue
 closure, candidate resumption, scoring or technology adoption occurred.
+
+## 2026-12-07 — Assignment 3 comparative verification stopped for review
+
+Collected the exact frozen A and B candidate directories on
+`experiment/11-comparative-evaluation` from approved corrected foundation
+`a02166352da036d1b0c9bf0f2d60e917b84d2dc0`, after verifying a clean original main.
+Both collected directory trees match their submitted commits. Locked installation
+and the initial full check passed: 311 tests, two deferred performance tests
+skipped. Existing dependency advisory and optional install-script warning remain.
+
+The framework-neutral supplementary reviewer suite passed 10/10 for A and 6/10
+for B. Four variants expose one major root cause: unsolicited agent cancellation
+is attributed to a human by B despite a live human signal and no originating stop.
+Cleanup and quiescence checks passed. Deadline/failure races, successful response
+with terminal sibling failure, thrown input validation and independent overlapping
+runs passed for both. Input-validation exception stage and exact unsolicited
+cancellation fallback code need independent policy interpretation; false human
+attribution is the demonstrated problem.
+
+Preserved failing assertions and stopped without correcting either candidate or
+issuing the conditional adoption ADR. The [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md)
+records reproduction, source attribution/counts, original shared-driver recovery,
+local correction histories, interventions, rubric limits and concise lessons.
+Performance/import/RSS measurements are deferred by explicit human refinement;
+actual implementation tokens and incomplete weighted total remain unavailable.
+Independent implementation and review, frozen shared cases, checkpoint preservation
+and equivalent recovery helped isolate evidence; common passes still missed a
+boundary defect. Preserve targeted findings and proportional lessons instead of
+expanding scope. No merge, issue closure or production adoption is authorized.

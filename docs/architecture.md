@@ -95,6 +95,16 @@ checkpoint loop. Fixture/oracle/probe tests do not establish candidate acceptanc
 Independent correction review, human approval and actual candidate reruns remain
 required. Comparison, a proposed ADR and the human architecture decision remain
 later assignments; Effect production adoption remains undecided.
+
+Assignment 3 collected both frozen candidates from the approved corrected
+foundation `a02166352da036d1b0c9bf0f2d60e917b84d2dc0`. The combined 311-test
+baseline passed. Independent supplementary verification found an unsolicited
+service cancellation incorrectly attributed to a human in Candidate B and stopped
+for review. The [comparative checkpoint](../experiments/effect-bakeoff/reviewer/REPORT.md)
+records evidence and approved performance-measurement deferral. Selective adoption
+remains conditional; no adoption ADR or production authorization results from this
+checkpoint.
+
 Existing adapter implementation, tests and execution-containment limitations
 remain unchanged. No live experimental execution or new security permission is
 part of this foundation.
