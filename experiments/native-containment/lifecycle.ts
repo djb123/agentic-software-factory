@@ -3,6 +3,28 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { runProcess } from "../../src/codex/process.ts";
 
+export interface LifecycleEvidence {
+  observationComplete: boolean;
+  terminalVerified: boolean;
+  rootGone: boolean;
+  descendantGone: boolean;
+  survivorObserved: boolean;
+  ownedCleanup: boolean;
+}
+
+export function classifyLifecycle(
+  evidence: LifecycleEvidence,
+): "verified" | "failed" | "unverified" {
+  if (evidence.survivorObserved) return "failed";
+  return evidence.observationComplete &&
+    evidence.terminalVerified &&
+    evidence.rootGone &&
+    evidence.descendantGone &&
+    evidence.ownedCleanup
+    ? "verified"
+    : "unverified";
+}
+
 function exists(pid: number): boolean | undefined {
   try {
     process.kill(pid, 0);
@@ -57,6 +79,7 @@ export async function evaluateLifecycle(
     let descendantGone = false;
     let survivorObserved = false;
     let ownedCleanup = false;
+    let observationComplete = false;
     try {
       const ids: unknown = JSON.parse(output);
       if (
@@ -86,6 +109,7 @@ export async function evaluateLifecycle(
       ownedCleanup =
         exists(Number(ids.child)) === false &&
         exists(Number(ids.root)) === false;
+      observationComplete = true;
     } catch {
       /* Missing PID/witness evidence is unverified, never success. */
     }
@@ -95,13 +119,17 @@ export async function evaluateLifecycle(
         : mode === "timeout"
           ? result.stopReason === "timeout"
           : result.exitCode === 0 && !result.stopReason;
-    const status = survivorObserved
-      ? "failed"
-      : rootGone && descendantGone && terminalVerified
-        ? "verified"
-        : "unverified";
+    const status = classifyLifecycle({
+      observationComplete,
+      terminalVerified,
+      rootGone,
+      descendantGone,
+      survivorObserved,
+      ownedCleanup,
+    });
     rows.push({
       mode,
+      observationComplete,
       terminalVerified,
       rootGone,
       descendantGone,

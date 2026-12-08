@@ -780,3 +780,22 @@ Locked dependency installation and the full local check passed: 366 tests,
 including 35 new tests, with two existing performance tests skipped, type checking,
 lint, formatting and build. Final-head hosted validation is recorded in the draft PR. Stop for independent
 review and human approval; no merge or production orchestration is authorized.
+
+## 2026-12-07 — PR #20 independent review correction R1
+
+Independent review at `9fa3b1db52fbf774dfec247374f2879ad44064e7` found that
+heartbeat/observer failure after both initial absence flags became true could
+still produce a verified lifecycle classification. The narrow experimental
+correction requires explicit observation completion, verified terminal behavior,
+both absence confirmations and owned cleanup. Positively observed survivor evidence
+retains failed precedence; incomplete or uncertain evidence remains unverified.
+
+Four deterministic regressions cover the actual observer exception path using
+mocked process/file observations, unconfirmed cleanup, complete success and
+survivor precedence. No Codex/native probe or detached-process experiment was run.
+Historical native observations and final-source validation limitations are
+unchanged; autonomy remains false. Local and exact-head hosted results are recorded
+in PR #20. Stop for independent final review and human merge approval.
+Local R1 checks passed: four focused regressions, 370 full-suite tests with the
+two existing performance tests skipped, type checking, lint, formatting, build
+and diff checks. Locked dependency installation passed without dependency changes.

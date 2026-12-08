@@ -174,6 +174,19 @@ execution of that revised transport remains **unverified**: no further native
 probe was run after the mandatory detached-process failure. Do not relabel the
 earlier measurements as a final-source native run.
 
+Independent review of `9fa3b1d` identified R1: process-absence flags could remain
+true after a subsequent observer exception, allowing an incomplete lifecycle
+observation to be classified verified. The correction explicitly requires completed
+mandatory observation, verified terminal behavior, both absence confirmations and
+owned cleanup. Positive survivor evidence retains failed precedence even if later
+observation or cleanup is incomplete. Four deterministic regressions cover observer
+failure after both absence flags, unconfirmed cleanup, complete success and a
+positively observed survivor. No native probe was rerun for this correction;
+historical native findings and final-source native limitations remain unchanged.
+Local R1 validation passed all four focused tests and the full check: 370 passing
+tests, the two existing performance tests skipped, type checking, lint, formatting
+and build. Diff checks passed; exact-head hosted results are recorded in PR #20.
+
 No controlled network listener was started. Setting `network.enabled = false`
 alone is not evidence of enforcement. Resource quotas, rename/unlink/hardlink and
 concurrent symlink replacement attacks, every protected Git/governance file,
@@ -193,8 +206,9 @@ preflight results. The typed results are readiness evidence, not enforcement.
 `npm ci --offline --cache .cache/npm` passed using Node 24.22.3/npm 11.20.0:
 137 packages installed, 138 audited, zero vulnerabilities reported. npm emitted
 the existing optional fsevents install-script policy warning; policy was unchanged.
-The initial targeted unit tests passed 27/27 without Codex, credentials or network;
-the final suite includes 35 new tests covering observer and fixed-fixture regressions.
+Before R1, the initial targeted unit tests passed 27/27 without Codex, credentials
+or network; the suite at reviewed head `9fa3b1d` included 35 new tests covering
+observer and fixed-fixture regressions.
 `npm run check` passed type checking, zero-warning lint, formatting, **366 tests**
 and the TypeScript build; the two existing performance tests remained intentionally
 skipped. Quality required both selected Node 24 and the existing npm executable on
