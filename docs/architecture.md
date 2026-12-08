@@ -318,6 +318,15 @@ prototype fails closed on missing mandatory evidence and never authorizes
 autonomy. A separately approved Linux/container/VM evaluation is recommended;
 no fallback, production security boundary or orchestration is selected here.
 
+The [Issue #22 isolation feasibility study](isolated-execution-feasibility.md)
+recommends a dedicated Colima/Linux VM with hardened disposable Docker workers
+for a separately authorized synthetic evaluation, with a plain Lima VM fallback.
+This is a research recommendation, not runtime adoption or an accepted ADR.
+Provider authentication/separation, nested sandbox compatibility, lifecycle and
+quota enforcement remain gates; live autonomous execution remains prohibited.
+The report defines boundaries, primary sources, unknowns and a future experiment;
+no runtime installation or containment experiment occurred under Issue #22.
+
 Git worktrees isolate code changes but are **not security sandboxes**. They do not
 prevent reading other files, accessing credentials, running processes or using the
 network. Future execution must explicitly enforce and test appropriate filesystem
