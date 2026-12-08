@@ -92,9 +92,9 @@ fragments; it does not inspect or rerun either candidate. The
 preserves the history, scope and fairness conditions. The driver now rechecks
 observable coordination progress before virtual-time advancement within a bounded
 checkpoint loop. Fixture/oracle/probe tests do not establish candidate acceptance.
-Independent correction review, human approval and actual candidate reruns remain
-required. Comparison, a proposed ADR and the human architecture decision remain
-later assignments; Effect production adoption remains undecided.
+At the Assignment 2F checkpoint, independent correction review, human approval
+and actual candidate reruns were still required. Comparison and the human
+architecture decision followed in Assignment 3 below.
 
 Assignment 3 collected both frozen candidates from the approved corrected
 foundation `a02166352da036d1b0c9bf0f2d60e917b84d2dc0`. The combined 311-test
@@ -106,10 +106,23 @@ comparison branch only. The unchanged supplementary suite now passes 20/20 and
 the full check passes 331 tests, with two performance tests intentionally skipped.
 The [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md) retains
 both histories and the approved measurement deferral.
-[ADR 0004](adr/0004-selective-effect-orchestration.md) proposes selective internal
-Effect with conventional public/external boundaries. It remains Proposed;
-independent review and explicit human architecture approval are required before
-production adoption. The original candidate branches remain unchanged.
+[ADR 0004](adr/0004-conventional-typescript-orchestration.md) records explicit
+human approval of **conventional TypeScript for the initial production
+orchestration engine**, replacing the earlier selective Effect proposal after
+review of the final evidence. Both candidates passed, but A scored higher in
+several review categories, B needed the additional correction, and Effect showed
+no net engineering advantage for the initial engine. Maintainer familiarity,
+readability and reduced framework coupling favor A. Preserve framework-independent
+orchestration contracts and conventional provider boundaries so the implementation
+remains replaceable. The original candidate branches remain unchanged.
+
+Effect 4.2.1 remains solely an experimental development dependency for reproducing
+the experiment; it must not enter production code. Reconsider selective use if
+complex execution graphs, recurring concurrency/cancellation defects, increasingly
+complicated resource lifecycles or excessive retry/recovery duplication establish
+a concrete need. Reconsideration requires evidence and a new human decision.
+Independent final PR review and merge approval remain outstanding; this update
+implements no production engine.
 
 Existing adapter implementation, tests and execution-containment limitations
 remain unchanged. No live experimental execution or new security permission is
@@ -132,8 +145,10 @@ implemented packaging or a production execution design.
 Explicit filesystem, process, credential and network/service boundaries must be
 enforced and tested before autonomous execution. Independent review and human
 merge authority remain mandatory. Worktrees and instructions provide no substitute
-for those boundaries. CLI versus SDK, Effect, a CLI framework and production
-execution architecture remain undecided; this issue installs or evaluates none.
+for those boundaries. Issue #7 did not decide CLI versus SDK, Effect, a CLI
+framework or production execution architecture, and installed or evaluated none.
+The subsequent Issue #11 decision above selects conventional TypeScript for the
+initial orchestration engine while preserving those execution boundaries.
 
 ## Approved Phase 1 interface direction — Issue #9
 
@@ -249,8 +264,6 @@ select a programmatic execution mechanism in this bootstrap.
 The following candidates remain **undecided**, with no installation,
 implementation or evaluation included here:
 
-- Effect for selective orchestration and concurrency, pending a separately
-  approved technical experiment comparing it with conventional TypeScript.
 - Codex CLI versus SDK integration.
 - Alchemy for infrastructure as code.
 - Wrangler and Terraform as infrastructure alternatives.
@@ -260,10 +273,14 @@ implementation or evaluation included here:
 
 Selected future technologies are not dependencies of this bootstrap either.
 
+Effect has been evaluated under Issue #11. The initial production orchestration
+direction is conventional TypeScript under accepted ADR 0004; Effect remains an
+alternative for future selective reevaluation under the triggers above.
+
 ## Phased delivery
 
-1. **Functional Factory:** evaluate conventional TypeScript versus Effect through a
-   separate approved experiment; establish enforceable execution security
+1. **Functional Factory:** use the human-approved conventional TypeScript direction
+   from the Issue #11 evaluation; establish enforceable execution security
    boundaries; build the shared factory core and CLI; evaluate relevant foundational
    agent skills; deliver one approved issue as a tested, independently reviewed PR;
    then deliver the minimal local SvelteKit UI. The foundation and spike do not

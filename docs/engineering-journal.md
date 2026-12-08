@@ -686,7 +686,7 @@ preserved. Only B's cancellation branch changes; Candidate A, shared contracts,
 policy, fixtures and every original/supplementary assertion are unchanged.
 
 Completed the [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md)
-and [proposed ADR 0004](adr/0004-selective-effect-orchestration.md), recommending
+and [then-proposed ADR 0004](https://github.com/djb123/agentic-software-factory/blob/6d47903330907c0a4bd598ffc5227f4e5b97581e/docs/adr/0004-selective-effect-orchestration.md), recommending
 selective internal Effect where concurrency/resource mechanisms provide concrete
 value, with conventional public and external boundaries and replaceable orchestration.
 The recommendation reflects architectural suitability and explicit human preference,
@@ -699,3 +699,35 @@ interruption as domain correctness, process containment, durability or security.
 Stop for independent correction/report/ADR review and explicit human architecture
 approval. No merge, issue closure, production dependency adoption or engine
 implementation occurred.
+
+## 2026-12-07 — Human approval of conventional TypeScript orchestration
+
+After reviewing PR #16 at `6d47903330907c0a4bd598ffc5227f4e5b97581e`, the maintainer
+explicitly approved Option A: conventional TypeScript for the initial production
+orchestration engine. [Accepted ADR 0004](adr/0004-conventional-typescript-orchestration.md)
+replaces its earlier selective Effect proposal and records the human approval.
+The [comparative report](../experiments/effect-bakeoff/reviewer/REPORT.md), architecture
+and ADR index now reflect that decision.
+
+The initial preference for selective Effect changed after review: both candidates
+passed final behavioral checks, but conventional TypeScript scored higher in
+several independent categories, Effect required an additional post-submission
+correctness correction, and no net engineering advantage justified the framework
+for the initial engine. Maintainer familiarity, readability and reduced coupling
+favor A. Original experimental results, scores, failed checkpoints, candidate
+implementations and correction histories remain unchanged, including the prior
+Option C proposal in Git history. Deferred benchmarks, unavailable actual agent
+tokens and the incomplete weighted total retain their limitations.
+
+Preserve framework-independent orchestration contracts, conventional provider
+boundaries and the ability to replace the implementation. Effect remains an
+evaluated alternative: reconsider selective use for complex execution graphs,
+recurring concurrency/cancellation defects, increasingly complicated resource
+lifecycles or excessive retry/recovery duplication. A future change requires
+evidence and explicit human approval. Exact Effect 4.2.1 remains solely an
+experimental dev dependency to reproduce the experiment, with no production use.
+
+This update changes documentation only. `npm run check` and `git diff --check`
+results and exact-head hosted evidence are recorded in PR #16. Architecture
+approval is distinct from final PR review and merge approval. Stop for independent
+final review; no merge, issue closure or production implementation is authorized.

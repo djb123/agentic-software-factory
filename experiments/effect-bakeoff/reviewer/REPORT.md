@@ -1,14 +1,17 @@
 # Assignment 3: comparative evaluation and R1 correction
 
 December 7, 2026. Part of [Issue #11](https://github.com/djb123/agentic-software-factory/issues/11).
-**Recommendation: Option C, selective Effect adoption, proposed for human approval.**
+**Final decision: Option A, conventional TypeScript for the initial production
+orchestration engine, explicitly approved by the human maintainer.**
 Independent review confirmed R1 at the preserved failed comparison commit
 `b40956dadea57e9eaf10c403308d7497bddbfa74`. The maintainer then authorized one
 narrow correction to B on the comparison branch only. Both candidates now pass
-all common and supplementary cases. This supports considering selective use for
-architectural fit; it does not establish superior reliability or performance.
-The [proposed ADR](../../../docs/adr/0004-selective-effect-orchestration.md) requires
-independent review and explicit human approval before production adoption.
+all common and supplementary cases. After reviewing that evidence, the maintainer
+selected conventional TypeScript instead of the earlier selective Effect proposal.
+The [accepted ADR](../../../docs/adr/0004-conventional-typescript-orchestration.md)
+records the approval and rationale. This decision does not change experimental
+results or establish universal reliability or performance superiority. Independent
+final PR review and human merge approval remain outstanding.
 
 ## Frozen collection and attribution
 
@@ -168,7 +171,7 @@ productivity. Future selective use would need demonstrable value from structured
 concurrency, interruption, retry schedules, timeouts, typed failures or scoped
 resources while keeping replaceable orchestration and framework-independent
 public contracts. No framework types should leak to external adapters or ordinary
-business logic. Production adoption still needs an approved ADR; the existing
+business logic. Any future Effect adoption needs a new approved decision; the existing
 Codex adapter remains unchanged. Provider adapters, configuration, policies,
 knowledge management, CLI and UI have no default Effect adoption authorization.
 
@@ -275,27 +278,44 @@ different retained contexts, unverified sibling-read enforcement, and the Node
 Cooperative in-memory services and synthetic leases do not establish containment
 of arbitrary Promises, OS processes, credentials, network or resource quotas.
 Effect interruption establishes neither OS process containment, distributed
-durability nor security isolation. Production architecture is still a proposal
-for a later explicit human decision, separate from experimental observations.
+durability nor security isolation. These experimental observations remain
+separate from the explicit human architecture decision recorded below.
 
-## Proposed architectural conclusion
+## Final architectural decision and earlier recommendation
 
-Recommend **C: selective internal Effect**, with conventional TypeScript at public
-and external boundaries. Both approaches implement this finite workflow and pass
-the final equal checks; A remains a viable alternative with less framework
-knowledge and no Effect runtime import. B offers a coherent internal vocabulary
-for concurrency, retry and scoped resources, but its clock/signal/Promise bridges
-and custom arbitration are real maintenance costs. The R1 history cautions against
-assuming framework interruption guarantees domain correctness.
+The maintainer explicitly approved **A: conventional TypeScript for the initial
+production orchestration engine**, in the "Final Architecture Decision — Issue
+#11" instruction after reviewing PR #16 at
+`6d47903330907c0a4bd598ffc5227f4e5b97581e`. Both approaches pass the final equal
+behavioral checks. Conventional TypeScript scored higher in several independent
+review categories, while Effect needed one additional post-submission correctness
+correction. No demonstrated net engineering advantage from Effect outweighed
+maintainer familiarity, readability and reduced framework coupling for this engine.
+The original scores and correction histories above are unchanged; the missing
+overhead category and weighted total remain unavailable.
 
-The recommendation gives weight to the maintainer's stated architectural
-preference and the demonstrated compatibility with independent public contracts,
-not a performance win, fewer lines, superior first-review correctness or complete
-rubric total. Broad adoption (B as an architecture option) would extend beyond
-the observed orchestration benefits. Conventional-only (option A) remains
-reasonable if the learning/integration cost outweighs a concrete future need.
-The [proposed ADR](../../../docs/adr/0004-selective-effect-orchestration.md) bounds
-selective use, preserves replacement, and authorizes no production implementation.
+The earlier recommendation was **C: selective internal Effect**, reflecting the
+maintainer's initial preference and compatibility with framework-independent
+contracts. That proposal is preserved at `6d47903`, including its
+[original ADR](https://github.com/djb123/agentic-software-factory/blob/6d47903330907c0a4bd598ffc5227f4e5b97581e/docs/adr/0004-selective-effect-orchestration.md).
+Review of the completed evidence changed the human preference: passing both
+implementations was insufficient to justify the additional framework coupling
+without a demonstrated engineering gain. This is a revised architecture judgment,
+not a revision to test results, scores or experimental methodology.
+
+Preserve framework-independent orchestration contracts, conventional provider
+boundaries and a replaceable implementation. Effect remains an evaluated
+alternative for future selective use. Reconsider if complex execution graphs,
+recurring concurrency or cancellation defects, increasingly complicated resource
+lifecycles, or excessive retry/recovery duplication demonstrate a concrete need.
+Those triggers require focused evidence and explicit human approval, not automatic
+adoption. Keep exact Effect 4.2.1 solely as an experimental dev dependency to
+reproduce this experiment; introduce no production imports.
+
+The [accepted ADR 0004](../../../docs/adr/0004-conventional-typescript-orchestration.md)
+records this direction and explicit approval. It authorizes no production
+implementation in this PR. Benchmarks remain deferred; no runtime superiority or
+complete numeric ranking is inferred.
 
 ## Reproduce and review handoff
 
@@ -312,6 +332,6 @@ Expected at the corrected head: **331 passing tests and two skipped performance
 tests**. At preserved `b40956d`: 327 pass, four R1 failures and two skips, also
 reproduced by [hosted Quality](https://github.com/djb123/agentic-software-factory/actions/runs/47976400640/job/147174719744);
 its [CodeQL checks](https://github.com/djb123/agentic-software-factory/actions/runs/47976398149)
-passed. Both histories remain available. Stop for independent correction/report/ADR
-review and explicit human architecture approval. Do not merge, close Issue #11,
+passed. Both histories remain available. Human architecture approval now selects
+Option A; stop for independent final review of this documentation update. Do not merge, close Issue #11,
 promote Effect dependencies or implement production orchestration from this PR.
