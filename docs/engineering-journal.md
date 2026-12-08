@@ -744,3 +744,32 @@ ADRs or implementation authority. The next proposed priority is enforceable
 execution boundaries followed by a small CLI-first vertical slice. No runtime or
 dependency changes are included; independent review and human merge approval remain
 required.
+
+## 2026-12-07 — Issue #19 bounded native containment and preflight
+
+Assignment A preserves the Codex adapter, Effect experiment, dependencies and
+quality gates. The [evidence report](native-containment-spike.md) records exact
+launch/runtime conditions, threat model, profile commands, failed/unverified
+capabilities and the autonomy gate. Existing repository-local Node 24.22.3 and
+npm 11.20.0 were used instead of launch Node 26; installed Git 2.56.0 and Codex
+0.172.0 required scoped executable access. No account inspection or model call.
+
+The final synthetic filesystem comparison matched all 48 declared observations.
+Baseline broad reads contradict repository-only containment; dedicated reviewer
+and builder profiles denied the tested negative paths while allowing role-specific
+workspace/scratch operations. Initial OpenSSL startup and conflicting scratch-deny
+failures remain recorded. No real sensitive path or external service was probed.
+
+Ordinary descendant cleanup was independently observed after exit, cancellation
+and timeout. A detached descendant survived root return and kept writing its
+heartbeat, demonstrating a mandatory boundary failure. The experiment stopped;
+the self-expiring child was subsequently observed gone and all fixtures removed.
+The real preflight deliberately returned false with missing mandatory deployment
+evidence; native/profile help alone proves no security. Network, provider,
+resource and integration capabilities remain unverified. Recommend a separately
+approved isolated Linux/container/VM evaluation, without implementing fallback.
+
+Locked dependency installation, 27 targeted new unit tests and the full local
+check passed: 358 tests, two existing performance tests skipped, type checking,
+lint, formatting and build. Final-head hosted validation is recorded in the draft PR. Stop for independent
+review and human approval; no merge or production orchestration is authorized.
