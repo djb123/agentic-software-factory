@@ -744,3 +744,58 @@ ADRs or implementation authority. The next proposed priority is enforceable
 execution boundaries followed by a small CLI-first vertical slice. No runtime or
 dependency changes are included; independent review and human merge approval remain
 required.
+
+## 2026-12-07 — Issue #19 bounded native containment and preflight
+
+Assignment A preserves the Codex adapter, Effect experiment, dependencies and
+quality gates. The [evidence report](native-containment-spike.md) records exact
+launch/runtime conditions, threat model, profile commands, failed/unverified
+capabilities and the autonomy gate. Existing repository-local Node 24.22.3 and
+npm 11.20.0 were used instead of launch Node 26; installed Git 2.56.0 and Codex
+0.172.0 required scoped executable access. No account inspection or model call.
+
+The final synthetic filesystem comparison matched all 48 declared observations.
+Baseline broad reads contradict repository-only containment; dedicated reviewer
+and builder profiles denied the tested negative paths while allowing role-specific
+workspace/scratch operations. Initial OpenSSL startup and conflicting scratch-deny
+failures remain recorded. No real sensitive path or external service was probed.
+
+Ordinary descendant cleanup was independently observed after exit, cancellation
+and timeout. A detached descendant survived root return and kept writing its
+heartbeat, demonstrating a mandatory boundary failure. The experiment stopped;
+the self-expiring child was subsequently observed gone and all fixtures removed.
+The real preflight deliberately returned false with missing mandatory deployment
+evidence; native/profile help alone proves no security. Network, provider,
+resource and integration capabilities remain unverified. Recommend a separately
+approved isolated Linux/container/VM evaluation, without implementing fallback.
+
+Hosted CodeQL identified three medium code-construction alerts in the initial
+probe harness. Replaced generated JavaScript with a fixed TypeScript fixture and
+data arguments; added quoted-path/source-like-marker and observer-error regressions.
+Only ENOENT can now establish observer-confirmed absence. The report preserves
+native measurement provenance at `20556a0`; the revised transport was not run
+natively after the failed process boundary and remains unverified in that respect.
+
+Locked dependency installation and the full local check passed: 366 tests,
+including 35 new tests, with two existing performance tests skipped, type checking,
+lint, formatting and build. Final-head hosted validation is recorded in the draft PR. Stop for independent
+review and human approval; no merge or production orchestration is authorized.
+
+## 2026-12-07 — PR #20 independent review correction R1
+
+Independent review at `9fa3b1db52fbf774dfec247374f2879ad44064e7` found that
+heartbeat/observer failure after both initial absence flags became true could
+still produce a verified lifecycle classification. The narrow experimental
+correction requires explicit observation completion, verified terminal behavior,
+both absence confirmations and owned cleanup. Positively observed survivor evidence
+retains failed precedence; incomplete or uncertain evidence remains unverified.
+
+Four deterministic regressions cover the actual observer exception path using
+mocked process/file observations, unconfirmed cleanup, complete success and
+survivor precedence. No Codex/native probe or detached-process experiment was run.
+Historical native observations and final-source validation limitations are
+unchanged; autonomy remains false. Local and exact-head hosted results are recorded
+in PR #20. Stop for independent final review and human merge approval.
+Local R1 checks passed: four focused regressions, 370 full-suite tests with the
+two existing performance tests skipped, type checking, lint, formatting, build
+and diff checks. Locked dependency installation passed without dependency changes.

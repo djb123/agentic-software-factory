@@ -307,6 +307,17 @@ and acceptance criteria. No runtime capabilities are introduced by Issue #17.
 
 ## Security and execution boundaries
 
+Issue #19 Assignment A adds an isolated conventional TypeScript
+[preflight and native containment experiment](native-containment-spike.md).
+Dedicated profiles passed the tested synthetic macOS filesystem observations;
+the built-in read-only baseline still allowed outside-workspace reads. An owned
+detached descendant survived process-group cleanup and continued its heartbeat,
+then self-expired with cleanup independently confirmed. Tool network, provider
+isolation, external resource quotas and integrations remain unverified. The
+prototype fails closed on missing mandatory evidence and never authorizes
+autonomy. A separately approved Linux/container/VM evaluation is recommended;
+no fallback, production security boundary or orchestration is selected here.
+
 Git worktrees isolate code changes but are **not security sandboxes**. They do not
 prevent reading other files, accessing credentials, running processes or using the
 network. Future execution must explicitly enforce and test appropriate filesystem
