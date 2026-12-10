@@ -2,8 +2,9 @@
 
 [Issue #24](https://github.com/djb123/agentic-software-factory/issues/24) adds the
 first shared TypeScript contracts. [Issue #26](https://github.com/djb123/agentic-software-factory/issues/26)
-adds synthetic Auto planning over those contracts. The core has no provider,
-host, environment or experimental imports and does not execute assignments.
+adds synthetic Auto planning over those contracts. [Issue #28](https://github.com/djb123/agentic-software-factory/issues/28)
+consumes the contracts in the [synthetic runner](synthetic-execution.md). The
+core has no provider, host, environment or experimental adapters.
 
 ## Trust boundary
 
@@ -174,9 +175,10 @@ silently replan. Runtime escalation and selectable Solo/Lean/Full profiles remai
 ## Deliberately deferred
 
 Synthetic validity neither proves real session independence nor authorizes live
-autonomous execution. Runtime limits, repository/filesystem/network boundaries,
-credential separation, actual evidence verification and independent review must
-be enforced separately. Live autonomy remains prohibited. Scheduling, recovery,
+autonomous execution. The runner exercises runtime bounds and evidence metadata
+only for cooperative simulation. Live runtime limits, repository/filesystem/network
+boundaries, credential separation, actual evidence verification and independent
+review must be enforced separately. Live autonomy remains prohibited. Recovery,
 persistence, provider/model routing, repository/work-management integrations,
 context retrieval, CLI/UI, containment and a skill content library remain outside
 this slice. There is no semantic risk classifier, workflow language, cost estimator

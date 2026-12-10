@@ -888,3 +888,23 @@ introduced. The [Issue #21 discussion](https://github.com/djb123/agentic-softwar
 informs future profiles and evaluation; neither first-fit grouping nor assignment
 count proves optimality or measured cost savings. The draft PR records local and
 exact-head hosted validation for independent review and human merge approval.
+
+## 2026-12-09 — Issue #28 synthetic execution and assignment lifecycle
+
+Connected the shared validator and trusted Auto planning output to a bounded
+in-memory DAG runner, following [ADR 0004](adr/0004-conventional-typescript-orchestration.md).
+The [execution guide](synthetic-execution.md) records deadline equality, retry
+classification, resource ownership, event bounds and evidence semantics. The
+existing R1 plan rule orders every deliverable writer before independent
+verification; the separate experimental R1 shows why a worker's unsolicited
+cancellation must not be attributed to a human. In this slice, only the caller
+signal can do that, and a latched cause survives sibling shutdown and late work.
+
+Tests use controlled worker settlements and manual time. Following the Issue #11
+shared driver correction, they observe stage progress before moving virtual time.
+An explicit per-attempt usage trace avoids incomplete totals and overflow
+accounting. Metadata is not artifact verification, synthetic readiness is not a
+real-world gate, and joining cooperative calls is not external containment.
+No dependencies, experimental baselines, quality gates, authority boundaries or
+accepted ADRs changed. The draft PR records local and exact-head hosted
+validation for independent review and human merge approval.
