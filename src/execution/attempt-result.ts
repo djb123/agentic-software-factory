@@ -13,6 +13,7 @@ export const syntheticTransientFailureCode = "synthetic-transient-failure";
 type CheckedOutcome = {
   readonly outcome: AttemptOutcome;
   readonly reason?: SyntheticAttemptFailure;
+  readonly correctionCriterion?: string;
 };
 
 export function emptyOutcome(
@@ -34,6 +35,7 @@ export function inspectOutcome(
   value: unknown,
   identity: AttemptIdentity,
   assignment: Assignment,
+  verificationCriteria?: ReadonlySet<string>,
 ): CheckedOutcome {
   try {
     if (!isAttemptOutcome(value)) {
@@ -45,7 +47,9 @@ export function inspectOutcome(
     if (
       value.runId !== identity.runId ||
       value.assignmentId !== identity.assignmentId ||
-      value.attempt !== identity.attempt
+      value.attempt !== identity.attempt ||
+      value.revision !== identity.revision ||
+      value.sessionId !== identity.sessionId
     ) {
       return {
         outcome: emptyOutcome(identity, "failed"),
@@ -54,6 +58,7 @@ export function inspectOutcome(
     }
     if (
       value.findings.length +
+        Number(value.correction !== undefined) +
         value.evidence.reduce(
           (count, item) => count + 1 + item.artifacts.length,
           0,
@@ -65,7 +70,11 @@ export function inspectOutcome(
         reason: "outcome-too-large",
       };
     }
-    return assessOutcome(structuredClone(value), assignment);
+    return assessOutcome(
+      structuredClone(value),
+      assignment,
+      verificationCriteria,
+    );
   } catch {
     return {
       outcome: emptyOutcome(identity, "failed"),
@@ -77,6 +86,7 @@ export function inspectOutcome(
 function assessOutcome(
   outcome: AttemptOutcome,
   assignment: Assignment,
+  verificationCriteria: ReadonlySet<string> | undefined,
 ): CheckedOutcome {
   const expected = new Map(
     assignment.responsibilities.map(({ id, evidenceIds }) => [
@@ -92,6 +102,32 @@ function assessOutcome(
       };
     }
   }
+  const missingEvidence = [...expected.values()].some(
+    (remaining) => remaining.size > 0,
+  );
+  if (outcome.correction) {
+    const { criterionId } = outcome.correction;
+    const [finding] = outcome.findings;
+    if (
+      outcome.status !== "blocked" ||
+      !verificationCriteria?.has(criterionId) ||
+      outcome.findings.length !== 1 ||
+      !finding ||
+      (finding.severity !== "major" && finding.severity !== "minor") ||
+      finding.code !== "acceptance-mismatch"
+    ) {
+      return {
+        outcome: { ...outcome, status: "blocked" },
+        reason: "invalid-correction",
+      };
+    }
+    return missingEvidence
+      ? {
+          outcome: { ...outcome, status: "failed" },
+          reason: "missing-evidence",
+        }
+      : { outcome, correctionCriterion: criterionId };
+  }
   switch (outcome.status) {
     case "succeeded":
       if (
@@ -104,7 +140,7 @@ function assessOutcome(
           reason: "blocking-findings",
         };
       }
-      return [...expected.values()].some((remaining) => remaining.size > 0)
+      return missingEvidence
         ? {
             outcome: { ...outcome, status: "failed" },
             reason: "missing-evidence",

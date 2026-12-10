@@ -75,8 +75,10 @@ Each is a nonnegative safe integer or `null` (unavailable, distinct from zero).
 Counts can be partly available. When both input counts are known, cached input
 cannot exceed input and is never added to it. The fixture reports input 100,
 cached input 40 and unavailable output. This is not a token or monetary estimate.
-The only typed events illustrate story start, attempt start/finish and story
-finish; the successful story stops at readiness for human review.
+The synthetic runner extends these typed events with retries and, when opted
+in, revision/attempt identity, correction starts and mandatory gate results.
+See the [execution contract](synthetic-execution.md#evidence-usage-and-events).
+A successful synthetic story stops at readiness for human review.
 
 ## Deterministic Auto planner
 

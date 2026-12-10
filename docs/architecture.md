@@ -265,6 +265,17 @@ before reporting synthetic readiness for human review. It does not bridge to
 Codex, execute quality commands, verify real artifacts, install skills, acquire
 external resources or provide any live execution authorization.
 
+[Issue #30](https://github.com/djb123/agentic-software-factory/issues/30) extends
+that runner with an opt-in mandatory gate policy and bounded correction cycles.
+An eligible negative verification or gate report can request an in-scope
+correction; only the engine advances the revision. Each revision replays the
+same authorized DAG with fresh independent sessions before running all mandatory
+gates on that revision. Gates and workers use the same stop arbitration,
+cooperative ownership and story deadline; retries and corrections share the
+whole-story per-assignment attempt ceiling. Earlier reports remain historical
+and cannot satisfy current-revision coverage. Synthetic readiness is not real
+acceptance, CI, delivery or approval to merge.
+
 ## Intended execution flow
 
 This is a roadmap, not an implemented pipeline:

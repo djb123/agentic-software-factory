@@ -86,5 +86,9 @@ export function hasReference(
 }
 
 export function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+  return isNonnegativeInteger(value) && value > 0;
+}
+
+export function isNonnegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
