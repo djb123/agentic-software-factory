@@ -64,7 +64,7 @@ export function isIdList(value: unknown): value is readonly string[] {
   return listOf(value, isId) && new Set(value).size === value.length;
 }
 
-function isReference(value: unknown): value is VersionedReference {
+export function isReference(value: unknown): value is VersionedReference {
   return (
     hasFields(value, ["id", "version"]) && isId(value.id) && isId(value.version)
   );

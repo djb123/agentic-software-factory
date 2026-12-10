@@ -58,7 +58,7 @@ function reject(code: PlanFailure["code"], path: string): PlanFailure {
   return { valid: false, code, path };
 }
 
-function isWorkItem(value: unknown): value is WorkItemSnapshot {
+export function isWorkItem(value: unknown): value is WorkItemSnapshot {
   return (
     hasFields(value, [
       "source",
@@ -89,7 +89,7 @@ function isClaim(value: unknown): value is ResponsibilityClaim {
   );
 }
 
-function isPermission(value: unknown): value is PermissionIntent {
+export function isPermission(value: unknown): value is PermissionIntent {
   return (
     hasFields(value, ["scopeId", "permissionId"]) &&
     isId(value.scopeId) &&
@@ -128,20 +128,20 @@ function isAssignment(value: unknown): value is Assignment {
   );
 }
 
-const limitFields = [
+export const limitFields = [
   "maxAttemptsPerAssignment",
   "maxDurationMs",
   "maxConcurrency",
 ] as const;
 
-function isEffectiveLimits(value: unknown): value is PlanLimits {
+export function isEffectiveLimits(value: unknown): value is PlanLimits {
   return (
     hasFields(value, limitFields) &&
     limitFields.every((key) => isPositiveInteger(value[key]))
   );
 }
 
-function isRequestedLimits(
+export function isRequestedLimits(
   value: unknown,
 ): value is ExecutionPlan["requestedLimits"] {
   return (
@@ -163,7 +163,7 @@ function sameIds(
   return ids.size === expected.length && expected.every((id) => ids.delete(id));
 }
 
-function matchesApproval(
+export function matchesApproval(
   proposed: WorkItemSnapshot,
   approved: WorkItemSnapshot,
 ): boolean {
@@ -178,11 +178,24 @@ function matchesApproval(
   );
 }
 
-function conflicts(
+export function conflicts(
   ids: ReadonlySet<string>,
   pairs: readonly (readonly [string, string])[],
 ): boolean {
   return pairs.some(([first, second]) => ids.has(first) && ids.has(second));
+}
+
+export function hasPermissionGrant(
+  authorization: PlanAuthorization,
+  responsibilityId: string,
+  { scopeId, permissionId }: PermissionIntent,
+): boolean {
+  return authorization.permissionGrants.some(
+    (grant) =>
+      grant.responsibilityId === responsibilityId &&
+      grant.scopeId === scopeId &&
+      grant.permissionId === permissionId,
+  );
 }
 
 function validateIntent(
@@ -220,12 +233,7 @@ function validateIntent(
     if (
       !authorization.workItem.scopeIds.includes(intent.scopeId) ||
       !definitions.every(({ id }) =>
-        authorization.permissionGrants.some(
-          (grant) =>
-            grant.responsibilityId === id &&
-            grant.scopeId === intent.scopeId &&
-            grant.permissionId === intent.permissionId,
-        ),
+        hasPermissionGrant(authorization, id, intent),
       )
     ) {
       return reject("unauthorized-permission", `${path}.permissions`);

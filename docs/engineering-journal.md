@@ -867,3 +867,24 @@ must precede independent verification, and reviewers cannot request those
 permissions. Separately classified scratch/evidence writes remain allowed when
 granted. The contract guide records the distinction; exact-head evidence is in
 the draft PR. No live execution authority, containment or dependency changes.
+
+## 2026-12-09 — Issue #26 deterministic Auto planning
+
+Implemented Auto as a synthetic proposal in the shared TypeScript core. The
+[Auto contract guide](shared-domain-contracts.md#deterministic-auto-planner)
+records the trusted revision-bound inputs, modest routing table, structured
+rationale and blocked outcomes. Core engineering and independent verification
+compose for eligible work; design and specialists are added according to the
+attested signals and baseline policy. Grouping preserves every necessary
+permission intent inside the common grants. The existing validator remains the
+final gate, including R1's prohibition on verification preceding any
+deliverable writer.
+
+Determinism is tested on equivalent reordered inputs. The fixtures also cover
+lean work, customer experience, high-impact changes, unresolved assessments,
+invalid approvals, missing resources, permission splits and validator failures.
+No model calls, live authority, new dependencies or provider assumptions were
+introduced. The [Issue #21 discussion](https://github.com/djb123/agentic-software-factory/issues/21#issuecomment-7570324226)
+informs future profiles and evaluation; neither first-fit grouping nor assignment
+count proves optimality or measured cost savings. The draft PR records local and
+exact-head hosted validation for independent review and human merge approval.
