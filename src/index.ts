@@ -17,3 +17,11 @@ export type {
   AutoSignal,
   AutoSignalId,
 } from "./domain/auto-planner-input.js";
+export { runSyntheticStory } from "./execution/synthetic-runner.js";
+export type {
+  SyntheticClock,
+  SyntheticRunRequest,
+  SyntheticRunResult,
+  SyntheticWorker,
+} from "./execution/synthetic-runner.js";
+export { syntheticTransientFailureCode } from "./execution/attempt-result.js";

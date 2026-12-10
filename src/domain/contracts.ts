@@ -1,3 +1,5 @@
+import type { SyntheticPlanValidation } from "./validate-plan.js";
+
 export interface VersionedReference {
   readonly id: string;
   readonly version: string;
@@ -123,13 +125,57 @@ export interface AttemptOutcome extends AttemptIdentity {
   }[];
 }
 
+export type SyntheticAttemptFailure =
+  | "transient-failure"
+  | "attempt-limit-reached"
+  | "worker-failed"
+  | "worker-blocked"
+  | "worker-timed-out"
+  | "unsolicited-cancellation"
+  | "worker-exception"
+  | "malformed-outcome"
+  | "outcome-too-large"
+  | "outcome-identity-mismatch"
+  | "undeclared-evidence"
+  | "missing-evidence"
+  | "blocking-findings";
+
+export type SyntheticStoryStopReason =
+  | {
+      readonly code:
+        | "invalid-run-id"
+        | "missing-policy"
+        | "invalid-authorization"
+        | "unsupported-limits"
+        | "unsupported-clock"
+        | "human-cancelled"
+        | "deadline-exceeded";
+    }
+  | {
+      readonly code: "invalid-plan";
+      readonly validation: Extract<SyntheticPlanValidation, { valid: false }>;
+    }
+  | ({
+      readonly code: Exclude<SyntheticAttemptFailure, "transient-failure">;
+    } & AttemptIdentity);
+
 export type SyntheticStoryEvent = { readonly schemaVersion: 1 } & (
   | { readonly type: "story.started"; readonly runId: string }
   | ({ readonly type: "attempt.started" } & AttemptIdentity)
-  | { readonly type: "attempt.finished"; readonly outcome: AttemptOutcome }
+  | {
+      readonly type: "attempt.finished";
+      readonly outcome: AttemptOutcome;
+      readonly reason?:
+        | SyntheticAttemptFailure
+        | "human-cancelled"
+        | "deadline-exceeded"
+        | "sibling-stopped";
+    }
+  | ({ readonly type: "attempt.retrying" } & AttemptIdentity)
   | {
       readonly type: "story.finished";
-      readonly runId: string;
+      readonly runId: string | null;
       readonly status: "ready-for-human-review" | "blocked" | "cancelled";
+      readonly reason?: SyntheticStoryStopReason;
     }
 );

@@ -32,9 +32,10 @@ records experiments, failures, review findings and improvements, while
 | Experimental Codex CLI adapter with incremental JSONL parsing, independent schema validation, time/output bounds and cancellation | [Spike report](docs/codex-execution-spike.md)                                                       |
 | Synthetic-fixture demo and simulated process tests requiring no live model calls for normal checks                                | [Source](src/codex/) and [tests](tests/)                                                            |
 | Shared contracts and deterministic synthetic plan validation; no live execution authority                                         | [Shared domain contracts](docs/shared-domain-contracts.md)                                          |
+| Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                  |
 | Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md) |
 
-**Planned:** issue intake, production orchestration, specialized engineering agents,
+**Planned:** issue intake, provider-backed orchestration, specialized engineering agents,
 enforced execution boundaries, managed worktrees, bounded revisions, cost metrics,
 persistent knowledge and a minimal Phase 1 local UI after the functional CLI.
 Roadmap entries do not authorize implementation.

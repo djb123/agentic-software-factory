@@ -15,8 +15,8 @@ import type {
   WorkItemSnapshot,
 } from "./contracts.js";
 import {
-  isEffectiveLimits,
   isPermission,
+  isPlanAuthorization,
   isRequestedLimits,
   isWorkItem,
 } from "./validate-plan.js";
@@ -147,30 +147,12 @@ export function isAutoRouting(value: unknown): value is readonly AutoRoute[] {
   );
 }
 
-function isGrant(
-  value: unknown,
-): value is PlanAuthorization["permissionGrants"][number] {
-  return (
-    hasFields(value, ["responsibilityId", "scopeId", "permissionId"]) &&
-    isId(value.responsibilityId) &&
-    isId(value.scopeId) &&
-    isId(value.permissionId)
-  );
-}
-
 export function isAutoAuthorization(
   value: unknown,
 ): value is PlanAuthorization {
   return (
-    hasFields(value, [
-      "workItem",
-      "allowedContext",
-      "permissionGrants",
-      "maxLimits",
-    ]) &&
-    isAutoWorkItem(value.workItem) &&
-    listOf(value.allowedContext, isReference) &&
-    listOf(value.permissionGrants, isGrant) &&
-    isEffectiveLimits(value.maxLimits)
+    isPlanAuthorization(value) &&
+    boundedList(value.workItem.scopeIds) &&
+    boundedList(value.workItem.criterionIds)
   );
 }

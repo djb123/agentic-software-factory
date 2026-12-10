@@ -1,6 +1,6 @@
 # Living architecture specification
 
-Status: shared domain foundation with a bounded experimental Codex spike; product direction
+Status: shared domain and synthetic execution engine with a separate experimental Codex spike; product direction
 approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7)
 and extended by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9).
 Update this specification as approved issues change the architecture; capture
@@ -38,6 +38,9 @@ evaluation of reliability and cost.
 - Repository guidance, engineering standards, a journal and ADR conventions.
 - Versioned shared domain contracts and pure, synthetic plan validation under
   [Issue #24](https://github.com/djb123/agentic-software-factory/issues/24).
+- Deterministic Auto planning and an in-memory synthetic engine under
+  [Issue #26](https://github.com/djb123/agentic-software-factory/issues/26) and
+  [Issue #28](https://github.com/djb123/agentic-software-factory/issues/28).
 
 Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) adds enduring
 agent guidance, immutable Action pins and installation-time runtime enforcement
@@ -50,8 +53,8 @@ See [dated configuration and workflow evidence](post-launch-verification.md).
 Independent review and human merge approval remain mandatory despite zero
 platform-required approving reviews. Issue #9 changes no remote settings.
 
-The source entry point exports the factory name and shared domain contracts and
-validators. It performs no factory execution or integrations.
+The source entry point exports the shared contracts, validation, Auto planner
+and synthetic runner. It performs no external execution or integrations.
 The main TypeScript configuration checks source and tests; the build configuration
 emits only source. Node.js 24 matches the LTS baseline and dependency engines.
 TypeScript is constrained to a release range supported by the lint adapter.
@@ -178,8 +181,9 @@ policy, configuration, validation and orchestration belong to the shared TypeScr
 core and must not be duplicated in CLI and UI code. Interfaces render core state
 and submit validated commands; service adapters translate external responses into
 validated domain results. The experimental Codex JSONL parser is not yet this
-factory-wide event contract. Issue #24 adds only the events needed for the
-[synthetic story lifecycle](shared-domain-contracts.md#fixtures-and-normalized-evidence).
+factory-wide event contract. The runner returns a bounded,
+[typed synthetic lifecycle trace](synthetic-execution.md#evidence-usage-and-events)
+without choosing a CLI/UI transport.
 
 Future specifications must define event contracts for execution identity, stage
 transitions, available token usage, gate results, errors, blockers and PR links.
@@ -246,6 +250,20 @@ future CLI and Control Room consumers, or a typed blocker. Neither a ready
 proposal nor planned session separation implies live authority or enforcement.
 [Issue #21](https://github.com/djb123/agentic-software-factory/issues/21) remains
 the design backlog for selectable profiles and evaluation of actual cost and quality.
+
+## Issue #28 synthetic execution
+
+The [synthetic runner](synthetic-execution.md) revalidates proposals against
+separate effective policy and exact approval. It snapshots checked inputs,
+schedules dependency-ready assignments in stable order, and keeps attempts,
+concurrency, overall timing and trace size bounded. It uses conventional
+TypeScript, with per-attempt abort signals, a shared run deadline, explicit
+terminal cause arbitration and a join of cooperative worker calls.
+
+The runner checks outcome identity, declared evidence and blocking findings
+before reporting synthetic readiness for human review. It does not bridge to
+Codex, execute quality commands, verify real artifacts, install skills, acquire
+external resources or provide any live execution authorization.
 
 ## Intended execution flow
 

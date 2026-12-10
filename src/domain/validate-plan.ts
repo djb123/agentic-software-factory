@@ -4,6 +4,7 @@ import {
   isId,
   isIdList,
   isPositiveInteger,
+  isReference,
   isReferenceList,
   listOf,
   uniqueBy,
@@ -152,6 +153,34 @@ export function isRequestedLimits(
         isPositiveInteger(value.tokenLimit.maxTokens) &&
         (value.tokenLimit.enforcement === "advisory" ||
           value.tokenLimit.enforcement === "required")))
+  );
+}
+
+function isGrant(
+  value: unknown,
+): value is PlanAuthorization["permissionGrants"][number] {
+  return (
+    hasFields(value, ["responsibilityId", "scopeId", "permissionId"]) &&
+    isId(value.responsibilityId) &&
+    isId(value.scopeId) &&
+    isId(value.permissionId)
+  );
+}
+
+export function isPlanAuthorization(
+  value: unknown,
+): value is PlanAuthorization {
+  return (
+    hasFields(value, [
+      "workItem",
+      "allowedContext",
+      "permissionGrants",
+      "maxLimits",
+    ]) &&
+    isWorkItem(value.workItem) &&
+    listOf(value.allowedContext, isReference) &&
+    listOf(value.permissionGrants, isGrant) &&
+    isEffectiveLimits(value.maxLimits)
   );
 }
 
@@ -370,7 +399,12 @@ function validateAssignments(
         (entry) =>
           entry.scopeId === scopeId && entry.permissionId === permissionId,
       );
-      if (!classification || duplicates.length > 0) {
+      if (
+        !classification ||
+        duplicates.length > 0 ||
+        (classification.effect !== "deliverable-mutation" &&
+          classification.effect !== "non-deliverable")
+      ) {
         return reject("unclassified-permission", `${path}.permissions`);
       }
       if (classification.effect === "deliverable-mutation")
@@ -411,11 +445,11 @@ function validateAssignments(
 }
 
 /** Checks a decoded synthetic proposal. Success is not authority to dispatch anything. */
-export function validateSyntheticPlan(
+export function inspectSyntheticPlan(
   value: unknown,
   policy: SyntheticPlanPolicy,
   authorization: PlanAuthorization | null,
-): SyntheticPlanValidation {
+): { readonly valid: true; readonly plan: ExecutionPlan } | PlanFailure {
   if (
     !hasFields(value, [
       "schemaVersion",
@@ -466,9 +500,27 @@ export function validateSyntheticPlan(
   if (requestedLimits.tokenLimit?.enforcement === "required") {
     return reject("token-limit-not-enforceable", "requestedLimits.tokenLimit");
   }
-  return (
-    validateAssignments(value.assignments, policy, authorization) ?? {
-      valid: true,
-    }
-  );
+  const failure = validateAssignments(value.assignments, policy, authorization);
+  if (failure) return failure;
+  return {
+    valid: true,
+    plan: {
+      schemaVersion: 1,
+      workItem: value.workItem,
+      assignments: value.assignments,
+      requestedLimits,
+      effectiveLimits,
+      effectiveRationale: value.effectiveRationale,
+    },
+  };
+}
+
+/** A valid proposal still carries no authority of its own. */
+export function validateSyntheticPlan(
+  value: unknown,
+  policy: SyntheticPlanPolicy,
+  authorization: PlanAuthorization | null,
+): SyntheticPlanValidation {
+  const checked = inspectSyntheticPlan(value, policy, authorization);
+  return checked.valid ? { valid: true } : checked;
 }
