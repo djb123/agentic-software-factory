@@ -1,6 +1,6 @@
 # Living architecture specification
 
-Status: experimental foundation with a bounded Codex spike; product direction
+Status: shared domain foundation with a bounded experimental Codex spike; product direction
 approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7)
 and extended by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9).
 Update this specification as approved issues change the architecture; capture
@@ -14,8 +14,8 @@ reusable micro-SaaS development and a documented engineering portfolio.
 
 Requirements originate in GitHub Issues. Implementation is spec-driven and remains
 independent of a particular product. Deterministic TypeScript/Node.js code will
-control execution; specialized OpenAI Codex agents will perform bounded tasks
-using reusable skills. Independent review, automated gates and human approval
+control execution; provider-backed assignments will compose engineering
+responsibilities and reusable skills. Independent review, automated gates and human approval
 before merging are mandatory.
 
 Future execution must use least-privilege permissions, worktree code isolation,
@@ -36,6 +36,8 @@ evaluation of reliability and cost.
   installation, type checking, linting, formatting checks, tests and compilation.
   Manual dispatch is available on the default branch and has passed there.
 - Repository guidance, engineering standards, a journal and ADR conventions.
+- Versioned shared domain contracts and pure, synthetic plan validation under
+  [Issue #24](https://github.com/djb123/agentic-software-factory/issues/24).
 
 Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) adds enduring
 agent guidance, immutable Action pins and installation-time runtime enforcement
@@ -48,8 +50,8 @@ See [dated configuration and workflow evidence](post-launch-verification.md).
 Independent review and human merge approval remain mandatory despite zero
 platform-required approving reviews. Issue #9 changes no remote settings.
 
-The bootstrap module exports only the factory name so the smoke test can exercise
-TypeScript module loading. It performs no factory execution or integrations.
+The source entry point exports the factory name and shared domain contracts and
+validators. It performs no factory execution or integrations.
 The main TypeScript configuration checks source and tests; the build configuration
 emits only source. Node.js 24 matches the LTS baseline and dependency engines.
 TypeScript is constrained to a release range supported by the lint adapter.
@@ -170,13 +172,14 @@ The minimal UI scope is:
 
 ### Shared core and typed execution events
 
-During future core development, define typed execution events and explicit
+Continue defining typed execution events and explicit
 boundaries between the core, service adapters and interface adapters. Engineering
 policy, configuration, validation and orchestration belong to the shared TypeScript
 core and must not be duplicated in CLI and UI code. Interfaces render core state
 and submit validated commands; service adapters translate external responses into
 validated domain results. The experimental Codex JSONL parser is not yet this
-factory-wide event contract.
+factory-wide event contract. Issue #24 adds only the events needed for the
+[synthetic story lifecycle](shared-domain-contracts.md#fixtures-and-normalized-evidence).
 
 Future specifications must define event contracts for execution identity, stage
 transitions, available token usage, gate results, errors, blockers and PR links.
@@ -201,18 +204,36 @@ resumption. These must use shared policy and explicit authorization/state
 transitions; displaying a decision does not grant execution or merge authority.
 Issue #9 authorizes documentation only, with no workspace implementation.
 
-## Agent and skill model
+## Assignments, responsibilities and skills
 
-- **Agents** own specialized engineering responsibilities.
+- **Assignments** compose explicit responsibilities, selected skills and context,
+  evidence declarations, permission intent and capability/effort requirements.
+- **Named roles** are reusable presets, not identities or exclusive expertise.
 - **Skills** are reusable methods for performing engineering tasks.
 - **Orchestration** owns deterministic execution, policy and state management.
 - **Tools** provide capabilities within authorized execution boundaries.
 
-Phase 1 includes a future evaluation of relevant foundational skills against a
-baseline, using the [selective skill evaluation process](engineering-standards.md#agent-skill-evaluation).
-Prefer a small curated set with measured acceptance, review, revision, intervention,
-token, duration and unexpected-behavior evidence. Skills do not establish security
-boundaries. No external skill is installed or evaluated by this documentation issue.
+Consolidate compatible responsibilities where trusted policy permits, not at the
+expense of independent verification or mandatory specialist coverage. Compare
+quality and actual usage per accepted story, including revisions, failed attempts
+and human effort; do not equate lower agent count with lower delivery cost.
+
+A future standalone SDLC skill evaluation/library can take inspiration from Matt
+Pocock and Addy Osmani without copying skill content. Use the
+[selective skill evaluation process](engineering-standards.md#agent-skill-evaluation):
+check provenance, licensing and access needs, compare with a baseline, and measure
+acceptance, findings, revisions, intervention, tokens and duration. Skills do not
+grant permissions. Issue #24 registers only synthetic skill references, not content.
+
+## Issue #24 shared domain foundation
+
+The [contract guide](shared-domain-contracts.md) describes approved work-item
+snapshots, composed assignments, explicit evidence and usage, and deterministic
+validation against separate trusted policy and authorization. The source is
+conventional TypeScript with no experiment, Effect or integration imports.
+The lean and higher-risk fixtures illustrate proportional effort without weakening
+review policy. The validator neither dispatches assignments nor enforces runtime
+boundaries. Security validation progresses separately; live autonomy remains prohibited.
 
 ## Intended execution flow
 
@@ -231,9 +252,9 @@ external inputs at boundaries and make failures explicit and actionable. Future
 orchestration must define retry limits and escalation behavior in its own approved
 specification rather than assuming them here.
 
-## Planned engineering agents
+## Example engineering responsibility presets
 
-| Agent                         | Intended responsibility                                    |
+| Preset                        | Intended responsibility                                    |
 | ----------------------------- | ---------------------------------------------------------- |
 | Intake and Risk Assessment    | Assess requirements, risk and review needs                 |
 | Specification Writer          | Produce precise requirements and acceptance criteria       |
@@ -247,8 +268,8 @@ specification rather than assuming them here.
 | Platform Engineering / DevOps | Maintain delivery infrastructure and operational practices |
 | Documentation and Knowledge   | Preserve decisions, observations and reusable knowledge    |
 
-UI and UX review are separate disciplines. These roles do not create agents or
-select a programmatic execution mechanism in this bootstrap.
+UI and UX review are separate, traceable disciplines. These examples do not
+instantiate agents, authorize actions or select execution mechanisms.
 
 ## Technology decisions
 

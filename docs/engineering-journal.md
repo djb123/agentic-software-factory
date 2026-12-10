@@ -829,3 +829,41 @@ image download, containment experiment, credential inspection or model call.
 Local checks and exact-final-head hosted Quality/CodeQL evidence are recorded in
 the delivery draft PR. Stop for independent review and human approval; no merge
 or live autonomous execution is authorized. The #21 design backlog is unchanged.
+
+## 2026-12-09 — Issue #24 shared domain and synthetic plan validation
+
+Implemented version 1 work-item, assignment, plan, evidence, usage and event
+contracts in conventional TypeScript. The [contract guide](shared-domain-contracts.md)
+records the boundary checks and links the lean and higher-risk fixtures. Assignment
+composition retains separate evidence for each responsibility. Trusted policy can
+require standalone specialists or prohibit combinations; permissions are the
+intersection of explicit grants. A review needs a distinct planned session and a
+dependency path to every implementation assignment, and all acceptance criteria
+need independent verification coverage.
+
+Kept policy and the exact approved work-item snapshot separate from proposal data.
+The validator returns no dispatch grant. Requested/effective limits are checked
+against trusted ceilings; token intent is advisory only. Unavailable telemetry
+stays distinct from zero. The Issue #21 design discussion informs composition and
+economic sustainability, not automatic routing or cost estimates.
+
+Preserved the experimental baselines, accepted ADRs, dependencies, quality gates
+and containment findings. No live probes, provider calls, workflow engine,
+interfaces or skill content were added; security validation proceeds separately
+and live autonomy remains prohibited.
+
+Locked installation and the full local quality gate passed using repository-local
+Node 24.22.3 and npm 11.19.1: 479 tests passed, including 109 new synthetic cases,
+with two existing performance tests skipped. Hosted exact-head evidence is
+recorded in the delivery PR. Stop for independent review and human merge approval.
+
+## 2026-12-09 — PR #25 independent review correction R1
+
+At `24e2014`, a separate documentation assignment with its existing authorized
+feature write passed validation even when it depended on independent review.
+The regression reproduced that acceptance before the fix. Trusted policy now
+classifies requested scope/permission pairs. Every potential deliverable writer
+must precede independent verification, and reviewers cannot request those
+permissions. Separately classified scratch/evidence writes remain allowed when
+granted. The contract guide records the distinction; exact-head evidence is in
+the draft PR. No live execution authority, containment or dependency changes.

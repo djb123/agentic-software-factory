@@ -5,6 +5,11 @@ This document consolidates maintainer discussions following the orchestration
 experiment. It is not an implementation specification, an accepted ADR, or a
 claim that these capabilities exist.
 
+[Issue #24](https://github.com/djb123/agentic-software-factory/issues/24) implements
+only the [synthetic shared domain slice](shared-domain-contracts.md). The broader
+design below remains proposed; [Issue #21](https://github.com/djb123/agentic-software-factory/issues/21)
+remains a design backlog, not authorization to execute.
+
 ## Vision and authority
 
 Build an open-source, local-first engineering organization that transforms
@@ -30,8 +35,8 @@ additional permissions or override a mandatory gate.
 The proposed organization has five cooperating concerns:
 
 - Orchestration: validated plans, bounded execution, state and resource ownership.
-- Agent Registry: versioned role definitions, responsibilities, skills and access.
-- Institutional knowledge: approved organization, product, system and role context.
+- Assignment inputs: registered responsibilities, versioned skill references and optional role presets.
+- Institutional knowledge: approved organization, product, system and assignment context.
 - Governance: deterministic policies, risk, authorization and human decisions.
 - Observability and learning: evidence, metrics, recovery and reviewed improvements.
 
@@ -96,25 +101,29 @@ are hints, not the sole source of risk classification. Human overrides may add
 coverage or choose approved alternatives but cannot bypass mandatory policy.
 Record routing evidence and rationale.
 
-## Agent Registry and responsibility-based execution
+## Responsibility-based assignments and reusable presets
 
-A role is a durable professional identity, a skill is a reusable method, a
-responsibility is the work that role is accountable for, and an assignment is
-one bounded execution. Knowledge is approved context; permissions are enforceable
-capabilities; a provider is the execution mechanism. Keep these separate.
+A skill is a reusable method, a responsibility is an explicit unit of
+accountability with expected evidence, and an assignment groups compatible
+responsibilities into one bounded execution. Named roles are optional reusable
+presets, not fixed model identities or exclusive expertise. Knowledge is approved
+context; permission requests and actual authority are separate; a provider is the
+execution mechanism.
 
-Proposed registry entries describe stable role IDs and versions, available
-responsibilities, relevant skills and knowledge selectors, input/output contracts,
-permission profiles, provider requirements and review independence rules. Start
-with a small versioned configuration and curated local skills. Evaluate external
-skills separately under the [engineering standards](engineering-standards.md).
+Keep responsibility and evidence contracts, relevant skills and known context
+references separate from trusted authorization and coverage rules. An assignment
+declares selections, permission intent and required capabilities; skill metadata
+cannot widen access. The future standalone SDLC skill evaluation/library can take
+inspiration from Matt Pocock and Addy Osmani without copying skill content. Review
+license and provenance and compare measured effectiveness against a baseline under
+the [engineering standards](engineering-standards.md).
 
 Examples:
 
 - UX specialist: research (journey mapping and synthesis), design (interaction
   and accessibility requirements), and evaluation (heuristics, usability,
   design conformance). Each responsibility activates appropriate skills and
-  output contracts; review may reuse the role but not the original session.
+  evidence contracts; independent review may reuse the preset but not the original session.
 - UI specialist: visual/interface design or independent visual conformance review.
   UI and UX remain separate disciplines.
 - Architect: technical design, boundary decisions and architectural review.
@@ -123,11 +132,20 @@ Examples:
 - Security, platform, data, performance and documentation/knowledge specialists
   can be selected according to approved risk and capabilities.
 
-PM and EM can be composed from the existing specification and intake/risk
-responsibilities rather than creating redundant mandatory agents. A new role
-does not imply a permanently running model. Independent review uses a separate
-assignment with independent instructions and evidence, even when sharing a role
-and approved knowledge. A builder must not serve as its own independent reviewer.
+PM and EM presets can combine specification and intake/risk responsibilities rather
+than creating redundant mandatory agents. For eligible stories, the
+[Issue #21 discussion](https://github.com/djb123/agentic-software-factory/issues/21#issuecomment-7570324226)
+proposes a lean engineering assignment and a fresh verification assignment before
+deterministic gates and human approval. Group compatible expertise without waiving
+standalone specialists or blurring UI and UX evidence. A fresh session may reduce
+shared builder bias even with the same model; it does not guarantee statistically
+independent errors. A builder cannot be its own independent reviewer.
+
+Evaluate economic sustainability by measuring total engineering value per
+accepted story, including actual usage, failed attempts, revisions, independently
+verified findings, elapsed time and human effort. Compare lean and specialist
+configurations on equivalent work with the same gates. Do not infer savings from
+assignment count or translate subscription usage into invented dollar charges.
 
 ## Institutional knowledge and context engineering
 
@@ -177,7 +195,7 @@ need separately approved designs.
 
 The initial flow should be a small, explicit pipeline rather than a general
 workflow language. An approved issue is read, validated, classified and mapped
-to a plan; deterministic policy verifies required roles, dependencies, limits,
+to a plan; deterministic policy verifies required responsibilities, dependencies, limits,
 permissions and deliverables before any execution. Acquire a scoped workspace,
 implement, independently verify, run quality gates, perform bounded revisions,
 and prepare a draft PR or actionable blocked outcome. Humans merge.
@@ -261,10 +279,10 @@ not an approved implementation backlog:
 
 1. Specify and verify execution security and provider preflight prerequisites.
    Evaluate production Codex execution suitability separately from the read-only spike.
-2. Define the minimum shared domain contracts, configuration, registry entries,
-   deterministic routing, typed events and injectable provider boundaries needed
-   for one approved issue. Use simple context assembly from authorized versioned
-   documents, not a general knowledge platform.
+2. Define the minimum shared domain contracts and validate synthetic plans against
+   trusted policy (Issue #24). Evaluate deterministic routing, authorized versioned
+   context assembly and provider boundaries in separately approved work, not a
+   general knowledge platform.
 3. Build the conventional TypeScript engine against synthetic providers first;
    verify lifecycle, cancellation, bounded revisions and independent quality gates.
    Design safe checkpoint/reconciliation semantics before claiming restart safety.
