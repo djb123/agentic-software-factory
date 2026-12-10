@@ -4,3 +4,16 @@ export type * from "./domain/contracts.js";
 export { isAttemptOutcome, isTokenUsage } from "./domain/outcome.js";
 export { validateSyntheticPlan } from "./domain/validate-plan.js";
 export type { SyntheticPlanValidation } from "./domain/validate-plan.js";
+export { planAuto } from "./domain/auto-planner.js";
+export type {
+  AutoPlanResult,
+  AutoTeamRationale,
+} from "./domain/auto-planner.js";
+export { autoSignalIds } from "./domain/auto-planner-input.js";
+export type {
+  AutoAssessment,
+  AutoPlanRequest,
+  AutoRoute,
+  AutoSignal,
+  AutoSignalId,
+} from "./domain/auto-planner-input.js";

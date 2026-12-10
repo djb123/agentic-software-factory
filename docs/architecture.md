@@ -235,6 +235,18 @@ The lean and higher-risk fixtures illustrate proportional effort without weakeni
 review policy. The validator neither dispatches assignments nor enforces runtime
 boundaries. Security validation progresses separately; live autonomy remains prohibited.
 
+## Issue #26 synthetic Auto planning
+
+The shared core now [proposes Auto teams](shared-domain-contracts.md#deterministic-auto-planner)
+from caller-attested signals for an exact approved synthetic story. A small rule
+table adds required coverage to baseline policy and composes compatible
+responsibilities without dropping permission needs. Auto returns the validated
+plan, effective requirements and a structured “Why this team?” rationale for
+future CLI and Control Room consumers, or a typed blocker. Neither a ready
+proposal nor planned session separation implies live authority or enforcement.
+[Issue #21](https://github.com/djb123/agentic-software-factory/issues/21) remains
+the design backlog for selectable profiles and evaluation of actual cost and quality.
+
 ## Intended execution flow
 
 This is a roadmap, not an implemented pipeline:
