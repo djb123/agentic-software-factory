@@ -856,3 +856,14 @@ Locked installation and the full local quality gate passed using repository-loca
 Node 24.22.3 and npm 11.19.1: 479 tests passed, including 109 new synthetic cases,
 with two existing performance tests skipped. Hosted exact-head evidence is
 recorded in the delivery PR. Stop for independent review and human merge approval.
+
+## 2026-12-09 — PR #25 independent review correction R1
+
+At `24e2014`, a separate documentation assignment with its existing authorized
+feature write passed validation even when it depended on independent review.
+The regression reproduced that acceptance before the fix. Trusted policy now
+classifies requested scope/permission pairs. Every potential deliverable writer
+must precede independent verification, and reviewers cannot request those
+permissions. Separately classified scratch/evidence writes remain allowed when
+granted. The contract guide records the distinction; exact-head evidence is in
+the draft PR. No live execution authority, containment or dependency changes.

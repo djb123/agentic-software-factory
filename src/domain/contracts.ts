@@ -77,6 +77,10 @@ export interface SyntheticPlanPolicy {
   }[];
   readonly incompatibleResponsibilities: readonly (readonly [string, string])[];
   readonly incompatiblePermissions: readonly (readonly [string, string])[];
+  /** Classify each requested scope/permission pair independently of its grant. */
+  readonly permissionEffects: readonly (PermissionIntent & {
+    readonly effect: "deliverable-mutation" | "non-deliverable";
+  })[];
 }
 
 /** A separate caller-owned record for one exact approved work-item snapshot. */

@@ -9,7 +9,7 @@ experimental imports. It does not plan assignments or execute them.
 `validateSyntheticPlan(proposal, policy, authorization)` takes a decoded version 1
 JSON proposal and two **separately supplied**, caller-owned inputs. Policy supplies
 the known skill/context versions and capability IDs, the responsibility registry,
-required coverage and separation rules. Authorization supplies the exact approved
+required coverage, separation rules and permission effects. Authorization supplies the exact approved
 snapshot, allowed context versions, scoped permission grants and limit ceilings.
 Neither is taken from the proposal, issue text, skill metadata or agent response.
 There is no approval authority inferred from a nonempty approval reference.
@@ -28,7 +28,7 @@ commands to run.
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Approved work item            | Source system, source item ID and revision, target, scope ID set, criterion ID set and approval reference all match the separately supplied snapshot.                                                                                                                                                                                                                  |
 | Composed assignments          | Assignment IDs and proposed session IDs are each unique. Each registered responsibility is placed at most once and declares exactly its nonempty required evidence IDs. Claimed criteria must belong to the approved snapshot.                                                                                                                                         |
-| Independent review            | Include implementation and independent verification. Independent verification covers every approved criterion across its claims; implementation claims do not count. A reviewer is a different assignment and session, and every reviewer has every implementation assignment as a direct or transitive prerequisite.                                                  |
+| Independent review            | Include implementation and independent verification. Independent verification covers every approved criterion across its claims; implementation claims do not count. Reviewers use separate assignments and sessions, cannot mutate deliverables, and must follow every implementation or deliverable-mutating assignment directly or transitively.                    |
 | Specialist coverage           | Required responsibilities appear; standalone responsibilities share no assignment with another responsibility; policy-incompatible responsibilities cannot be combined. UI and UX remain distinct responsibility/evidence IDs. The higher-risk fixture's policy also separates their placement.                                                                        |
 | Skills, context, capabilities | Selected skill ID/version pairs must be registered and relevant to at least one responsibility. Context pairs must be known and separately allowed for this story. Lists select at most one version per ID. Capability IDs must be available in the trusted synthetic configuration. Effort is a request, not a selected provider setting.                             |
 | Permission intent             | Every exact scope/permission pair is within approved scope and granted to **every** responsibility in its assignment. Composition intersects permissions, rather than pooling them. Forbidden permission combinations are rejected even across scopes. Skills, context and capabilities grant no permissions.                                                          |
@@ -38,6 +38,16 @@ commands to run.
 Named roles can be reusable presets for selecting responsibilities; they are not
 identities, fixed models or exclusive expertise. The validator checks the resulting
 explicit assignments, not a role name or a self-declared risk level.
+
+Trusted policy must classify each requested scope/permission pair exactly once as
+`deliverable-mutation` or `non-deliverable`, independently of granting it.
+Classify any permission that **could** change reviewed deliverables as a mutation,
+regardless of the assignment's label or stated intent. For example, a support
+assignment writing approved feature content must precede verification. A read,
+or a write confined to a distinct scratch or evidence scope that cannot affect
+the deliverables, can be classified as non-deliverable. A grant with missing or
+ambiguous classification is rejected. These are synthetic scope labels; the
+validator does not enforce the runtime separation of those scopes.
 
 ## Fixtures and normalized evidence
 

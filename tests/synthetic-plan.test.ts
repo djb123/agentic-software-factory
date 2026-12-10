@@ -432,6 +432,51 @@ describe("references, permissions and coverage", () => {
 });
 
 describe("dependencies", () => {
+  const documentation = {
+    ...builder,
+    id: "publish-notes",
+    sessionId: "documentation-session",
+    responsibilities: builder.responsibilities.slice(1),
+    skills: [],
+    dependsOn: [builder.id],
+  };
+  const implementation = {
+    ...builder,
+    responsibilities: builder.responsibilities.slice(0, 1),
+  };
+
+  it("rejects an authorized documentation write after independent verification", () => {
+    expect(
+      validate({
+        ...plan,
+        assignments: [
+          implementation,
+          reviewer,
+          { ...documentation, dependsOn: [reviewer.id] },
+        ],
+      }),
+    ).toMatchObject({ valid: false, code: "premature-review" });
+  });
+
+  it("requires an ordering edge for the authorized documentation write", () => {
+    expect(
+      validate({
+        ...plan,
+        assignments: [implementation, documentation, reviewer],
+      }),
+    ).toMatchObject({ code: "premature-review" });
+    expect(
+      validate({
+        ...plan,
+        assignments: [
+          implementation,
+          documentation,
+          { ...reviewer, dependsOn: [documentation.id] },
+        ],
+      }),
+    ).toEqual({ valid: true });
+  });
+
   it("does not depend on the declaration order", () => {
     expect(validate({ ...plan, assignments: [reviewer, builder] })).toEqual({
       valid: true,
@@ -499,5 +544,73 @@ describe("dependencies", () => {
       );
     expect(check([builder.id])).toMatchObject({ code: "premature-review" });
     expect(check([builder.id, otherBuilder.id])).toEqual({ valid: true });
+  });
+});
+
+describe("permission effects and independent review", () => {
+  const deliverableWrite = { scopeId: "feature", permissionId: "write" };
+  const scratchWrite = { scopeId: "scratch", permissionId: "write" };
+
+  function checkReviewWrite(
+    permission: typeof deliverableWrite,
+    permissionEffects: typeof policy.permissionEffects,
+  ) {
+    const workItem = {
+      ...plan.workItem,
+      scopeIds: [...plan.workItem.scopeIds, "scratch"],
+    };
+    return validateSyntheticPlan(
+      {
+        ...withReviewer({
+          ...reviewer,
+          permissions: [...reviewer.permissions, permission],
+        }),
+        workItem,
+      },
+      { ...policy, permissionEffects },
+      {
+        ...authorization,
+        workItem,
+        permissionGrants: [
+          ...authorization.permissionGrants,
+          ...reviewer.responsibilities.map(({ id }) => ({
+            ...permission,
+            responsibilityId: id,
+          })),
+        ],
+      },
+    );
+  }
+
+  it("rejects a deliverable-mutation permission even when granted for every review responsibility", () => {
+    expect(
+      checkReviewWrite(deliverableWrite, policy.permissionEffects),
+    ).toMatchObject({
+      code: "reviewer-deliverable-mutation",
+      path: "assignments[1].permissions",
+    });
+  });
+
+  it("allows the same write permission ID on a separately classified scratch/evidence scope", () => {
+    expect(
+      checkReviewWrite(scratchWrite, [
+        ...policy.permissionEffects,
+        { ...scratchWrite, effect: "non-deliverable" },
+      ]),
+    ).toEqual({ valid: true });
+  });
+
+  it("rejects granted writes with missing or ambiguous effect classifications", () => {
+    expect(
+      checkReviewWrite(scratchWrite, policy.permissionEffects),
+    ).toMatchObject({
+      code: "unclassified-permission",
+    });
+    expect(
+      checkReviewWrite(deliverableWrite, [
+        ...policy.permissionEffects,
+        { ...deliverableWrite, effect: "non-deliverable" },
+      ]),
+    ).toMatchObject({ code: "unclassified-permission" });
   });
 });

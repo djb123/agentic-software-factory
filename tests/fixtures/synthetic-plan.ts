@@ -120,6 +120,14 @@ export function leanStory() {
     ],
     incompatibleResponsibilities: [],
     incompatiblePermissions: [["write", "publish"]],
+    permissionEffects: [
+      {
+        scopeId: "feature",
+        permissionId: "write",
+        effect: "deliverable-mutation",
+      },
+      { scopeId: "feature", permissionId: "read", effect: "non-deliverable" },
+    ],
   };
   const authorization: PlanAuthorization = {
     workItem: structuredClone(workItem),

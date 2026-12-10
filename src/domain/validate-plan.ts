@@ -43,6 +43,8 @@ type PlanFailure = {
     | "unknown-or-irrelevant-skill"
     | "unauthorized-permission"
     | "incompatible-permissions"
+    | "unclassified-permission"
+    | "reviewer-deliverable-mutation"
     | "self-review"
     | "invalid-dependency"
     | "dependency-cycle"
@@ -239,7 +241,7 @@ function validateIntent(
 
 function validateDependencies(
   assignments: readonly Assignment[],
-  implementations: readonly Assignment[],
+  reviewPrerequisites: readonly Assignment[],
   reviews: readonly Assignment[],
 ): PlanFailure | undefined {
   const byId = new Map(
@@ -276,7 +278,7 @@ function validateDependencies(
       for (const prerequisite of byId.get(id)?.dependsOn ?? [])
         ancestors.add(prerequisite);
     }
-    if (implementations.some(({ id }) => !ancestors.has(id))) {
+    if (reviewPrerequisites.some(({ id }) => !ancestors.has(id))) {
       return reject(
         "premature-review",
         `assignments[${assignments.indexOf(review)}].dependsOn`,
@@ -299,7 +301,8 @@ function validateAssignments(
     policy.responsibilities.map((definition) => [definition.id, definition]),
   );
   const placements = new Map<string, Assignment>();
-  const implementations: Assignment[] = [];
+  let hasImplementation = false;
+  const reviewPrerequisites: Assignment[] = [];
   const reviews: Assignment[] = [];
   const verifiedCriteria = new Set<string>();
   const approvedCriteria = new Set(authorization.workItem.criterionIds);
@@ -333,9 +336,6 @@ function validateAssignments(
     if (kinds.has("implementation") && kinds.has("independent-verification")) {
       return reject("self-review", `${path}.responsibilities`);
     }
-    if (kinds.has("implementation")) implementations.push(assignment);
-    if (kinds.has("independent-verification")) reviews.push(assignment);
-
     if (
       conflicts(
         new Set(definitions.map(({ id }) => id)),
@@ -355,9 +355,32 @@ function validateAssignments(
       path,
     );
     if (failure) return failure;
+
+    let mayMutateDeliverables = false;
+    for (const { scopeId, permissionId } of assignment.permissions) {
+      const [classification, ...duplicates] = policy.permissionEffects.filter(
+        (entry) =>
+          entry.scopeId === scopeId && entry.permissionId === permissionId,
+      );
+      if (!classification || duplicates.length > 0) {
+        return reject("unclassified-permission", `${path}.permissions`);
+      }
+      if (classification.effect === "deliverable-mutation")
+        mayMutateDeliverables = true;
+    }
+    const implementsStory = kinds.has("implementation");
+    if (implementsStory) hasImplementation = true;
+    if (implementsStory || mayMutateDeliverables)
+      reviewPrerequisites.push(assignment);
+    if (kinds.has("independent-verification")) {
+      if (mayMutateDeliverables) {
+        return reject("reviewer-deliverable-mutation", `${path}.permissions`);
+      }
+      reviews.push(assignment);
+    }
   }
 
-  if (implementations.length === 0 || reviews.length === 0) {
+  if (!hasImplementation || reviews.length === 0) {
     return reject("missing-responsibility", "assignments");
   }
   for (const { id, placement } of policy.requiredResponsibilities) {
@@ -376,7 +399,7 @@ function validateAssignments(
   if (verifiedCriteria.size !== approvedCriteria.size) {
     return reject("missing-criterion-coverage", "assignments");
   }
-  return validateDependencies(assignments, implementations, reviews);
+  return validateDependencies(assignments, reviewPrerequisites, reviews);
 }
 
 /** Checks a decoded synthetic proposal. Success is not authority to dispatch anything. */
