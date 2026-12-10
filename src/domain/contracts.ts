@@ -106,6 +106,9 @@ export interface AttemptIdentity {
   readonly runId: string;
   readonly assignmentId: string;
   readonly attempt: number;
+  /** Present together only in gate-enabled runs. */
+  readonly revision?: number;
+  readonly sessionId?: string;
 }
 
 export interface AttemptOutcome extends AttemptIdentity {
@@ -123,7 +126,44 @@ export interface AttemptOutcome extends AttemptIdentity {
     readonly evidenceId: string;
     readonly artifacts: readonly VersionedReference[];
   }[];
+  /** A request, not a grant. Only an eligible independent verifier may use it. */
+  readonly correction?: { readonly criterionId: string };
 }
+
+export interface SyntheticGateIdentity {
+  readonly runId: string;
+  readonly gateId: string;
+  readonly revision: number;
+}
+
+export type SyntheticGateResult = SyntheticGateIdentity & {
+  readonly schemaVersion: 1;
+  readonly evidence: readonly VersionedReference[];
+} & (
+    | { readonly status: "passed" }
+    | {
+        readonly status: "failed";
+        readonly code: string;
+        readonly correction?: { readonly criterionId: string };
+      }
+  );
+
+export type SyntheticCorrection = {
+  readonly criterionId: string;
+} & (
+  | { readonly code: "acceptance-mismatch"; readonly source: AttemptIdentity }
+  | {
+      readonly code: "quality-mismatch";
+      readonly source: SyntheticGateIdentity;
+    }
+);
+
+export type SyntheticGateFailure =
+  | "malformed-gate-result"
+  | "gate-identity-mismatch"
+  | "gate-exception"
+  | "gate-failed"
+  | "invalid-correction";
 
 export type SyntheticAttemptFailure =
   | "transient-failure"
@@ -138,7 +178,8 @@ export type SyntheticAttemptFailure =
   | "outcome-identity-mismatch"
   | "undeclared-evidence"
   | "missing-evidence"
-  | "blocking-findings";
+  | "blocking-findings"
+  | "invalid-correction";
 
 export type SyntheticStoryStopReason =
   | {
@@ -148,9 +189,17 @@ export type SyntheticStoryStopReason =
         | "invalid-authorization"
         | "unsupported-limits"
         | "unsupported-clock"
+        | "invalid-quality-policy"
+        | "unsupported-quality-limits"
+        | "revision-limit-reached"
         | "human-cancelled"
         | "deadline-exceeded";
     }
+  | {
+      readonly code: "revision-attempt-budget-exhausted";
+      readonly assignmentId: string;
+    }
+  | ({ readonly code: SyntheticGateFailure } & SyntheticGateIdentity)
   | {
       readonly code: "invalid-plan";
       readonly validation: Extract<SyntheticPlanValidation, { valid: false }>;
@@ -160,21 +209,43 @@ export type SyntheticStoryStopReason =
     } & AttemptIdentity);
 
 export type SyntheticStoryEvent = { readonly schemaVersion: 1 } & (
-  | { readonly type: "story.started"; readonly runId: string }
+  | {
+      readonly type: "story.started";
+      readonly runId: string;
+      readonly revision?: number;
+    }
+  | {
+      readonly type: "revision.started";
+      readonly runId: string;
+      readonly revision: number;
+      readonly corrections: readonly SyntheticCorrection[];
+    }
   | ({ readonly type: "attempt.started" } & AttemptIdentity)
   | {
       readonly type: "attempt.finished";
       readonly outcome: AttemptOutcome;
       readonly reason?:
         | SyntheticAttemptFailure
+        | "correction-requested"
         | "human-cancelled"
         | "deadline-exceeded"
         | "sibling-stopped";
     }
   | ({ readonly type: "attempt.retrying" } & AttemptIdentity)
+  | ({ readonly type: "gate.started" } & SyntheticGateIdentity)
+  | (SyntheticGateIdentity & {
+      readonly type: "gate.finished";
+      readonly result?: SyntheticGateResult;
+      readonly reason?:
+        | SyntheticGateFailure
+        | "correction-requested"
+        | "human-cancelled"
+        | "deadline-exceeded";
+    })
   | {
       readonly type: "story.finished";
       readonly runId: string | null;
+      readonly revision?: number;
       readonly status: "ready-for-human-review" | "blocked" | "cancelled";
       readonly reason?: SyntheticStoryStopReason;
     }

@@ -908,3 +908,21 @@ real-world gate, and joining cooperative calls is not external containment.
 No dependencies, experimental baselines, quality gates, authority boundaries or
 accepted ADRs changed. The draft PR records local and exact-head hosted
 validation for independent review and human merge approval.
+
+## 2026-12-09 — Issue #30 synthetic quality gates and bounded revisions
+
+Extended the shared synthetic runner with a caller-owned mandatory gate list,
+an explicit correction ceiling and engine-owned revision/session identity.
+Correction closes cycle admission but lets owned siblings settle, so a terminal
+failure cannot be displaced by a correctable result. Replaying the authorized
+DAG, rather than selectively resetting nodes, preserves writer ordering and
+makes every revision's independent verification and gate coverage fresh. The
+attempt counters, deadline, permissions and approved plan do not reset.
+
+The [execution guide](synthetic-execution.md#revision-identity-classification-and-coverage)
+records the correction allowlist, scope checks, telemetry and bounded trace.
+Deterministic fixtures cover stale and absent evidence, cancellation and
+deadline equality at transitions, terminal sibling races and Auto-to-readiness.
+No live commands, dependencies, integrations, experimental changes or new ADRs
+were introduced. Validation and exact-head hosted checks are recorded in the
+draft PR; independent review and human merge approval remain required.

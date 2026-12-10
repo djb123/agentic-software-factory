@@ -25,3 +25,7 @@ export type {
   SyntheticWorker,
 } from "./execution/synthetic-runner.js";
 export { syntheticTransientFailureCode } from "./execution/attempt-result.js";
+export type {
+  SyntheticGate,
+  SyntheticQualityPolicy,
+} from "./execution/quality-gate.js";

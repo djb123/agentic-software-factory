@@ -1,6 +1,7 @@
 import {
   hasFields,
   isId,
+  isNonnegativeInteger,
   isPositiveInteger,
   isReferenceList,
   listOf,
@@ -9,10 +10,13 @@ import {
 import type { AttemptOutcome, TokenUsage } from "./contracts.js";
 
 function isTokenCount(value: unknown): value is number | null {
-  return (
-    value === null ||
-    (typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
-  );
+  return value === null || isNonnegativeInteger(value);
+}
+
+export function isCorrectionRequest(
+  value: unknown,
+): value is { readonly criterionId: string } {
+  return hasFields(value, ["criterionId"]) && isId(value.criterionId);
 }
 
 export function isTokenUsage(value: unknown): value is TokenUsage {
@@ -55,20 +59,29 @@ function isEvidence(
 /** Validates normalized metadata, not artifact contents, provenance or approval. */
 export function isAttemptOutcome(value: unknown): value is AttemptOutcome {
   return (
-    hasFields(value, [
-      "schemaVersion",
-      "runId",
-      "assignmentId",
-      "attempt",
-      "status",
-      "usage",
-      "findings",
-      "evidence",
-    ]) &&
+    hasFields(
+      value,
+      [
+        "schemaVersion",
+        "runId",
+        "assignmentId",
+        "attempt",
+        "status",
+        "usage",
+        "findings",
+        "evidence",
+      ],
+      ["revision", "sessionId", "correction"],
+    ) &&
     value.schemaVersion === 1 &&
     isId(value.runId) &&
     isId(value.assignmentId) &&
     isPositiveInteger(value.attempt) &&
+    (Object.hasOwn(value, "revision") || Object.hasOwn(value, "sessionId")
+      ? isNonnegativeInteger(value.revision) && isId(value.sessionId)
+      : !Object.hasOwn(value, "correction")) &&
+    (!Object.hasOwn(value, "correction") ||
+      isCorrectionRequest(value.correction)) &&
     (value.status === "succeeded" ||
       value.status === "failed" ||
       value.status === "blocked" ||
