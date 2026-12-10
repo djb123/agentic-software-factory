@@ -7,9 +7,9 @@ A CLI-first, local-first engineering platform in development: turn approved GitH
 Issues into tested, independently reviewed pull requests using OpenAI Codex and
 deterministic TypeScript orchestration. Humans retain merge authority.
 
-**Status: experimental foundation.** The complete issue-to-PR workflow and Factory
-CLI are not implemented. Today the repository provides a strict TypeScript
-toolchain and a bounded, read-only Codex execution experiment. The source repository
+**Status: shared domain foundation.** The complete issue-to-PR workflow and Factory
+CLI are not implemented. The repository provides synthetic plan validation,
+a strict TypeScript toolchain and a bounded, read-only Codex execution experiment. The source repository
 is public; the npm package remains unpublished with `private: true`.
 
 ## Why this project
@@ -31,6 +31,7 @@ records experiments, failures, review findings and improvements, while
 | Type checking, linting, formatting, deterministic tests and compilation in CI                                                     | [Quality workflow](.github/workflows/ci.yml)                                                        |
 | Experimental Codex CLI adapter with incremental JSONL parsing, independent schema validation, time/output bounds and cancellation | [Spike report](docs/codex-execution-spike.md)                                                       |
 | Synthetic-fixture demo and simulated process tests requiring no live model calls for normal checks                                | [Source](src/codex/) and [tests](tests/)                                                            |
+| Shared contracts and deterministic synthetic plan validation; no live execution authority                                         | [Shared domain contracts](docs/shared-domain-contracts.md)                                          |
 | Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md) |
 
 **Planned:** issue intake, production orchestration, specialized engineering agents,
@@ -41,7 +42,8 @@ Roadmap entries do not authorize implementation.
 ## Architecture direction
 
 The diagram shows the **intended architecture**, not an available end-to-end flow.
-Only the TypeScript foundation, quality gates and experimental CLI adapter exist.
+The shared domain validators, quality gates and experimental CLI adapter exist;
+the factory cannot run an issue end to end.
 
 ```mermaid
 flowchart LR
