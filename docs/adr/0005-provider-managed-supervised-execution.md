@@ -4,6 +4,7 @@
 - Status: Accepted
 - Approval: the maintainer explicitly accepted the direction in Issue #33; implementation and merge require separate approval.
 - Issue: [#33](https://github.com/djb123/agentic-software-factory/issues/33)
+- PR: [#34](https://github.com/djb123/agentic-software-factory/pull/34)
 - Amends: [ADR 0003](0003-phase-1-local-ui-and-shared-core.md) Phase 1 delivery scope and sequencing; the CLI-first sequence and shared core remain binding.
 - Extends: [ADR 0002](0002-cli-first-local-first-direction.md) and [ADR 0004](0004-conventional-typescript-orchestration.md); local-first, developer-owned authentication, human merge governance, conventional TypeScript and execution-boundary requirements remain binding.
 
