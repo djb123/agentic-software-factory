@@ -10,11 +10,15 @@ primary-source text, commit and release metadata, licenses, and the relevant
 directory inventories and references. No candidate was installed, executed or
 copied; no model was invoked to run a skill or compare behavior.
 
-**Progress after this evaluation:** [Issue #37](https://github.com/djb123/agentic-software-factory/issues/37)
-authors the implementation and independent code-review packages. See the
-[authoring record](foundational-skill-authoring.md) and
-[four inert scenario descriptions](foundational-skill-scenarios.md). This
-follow-up does not establish activation, interoperability or effectiveness.
+**Progress after this evaluation:** With maintainer approval,
+[Issue #37](https://github.com/djb123/agentic-software-factory/issues/37)
+authored implementation and independent code review, and
+[Issue #39](https://github.com/djb123/agentic-software-factory/issues/39)
+authored the other four. See the [six-method authoring record](foundational-skill-authoring.md)
+and [twelve inert scenario descriptions](foundational-skill-scenarios.md).
+Catalog and synthetic selection validation are next, subject to separate
+approval. The packages are not integrated or behaviorally validated; authoring
+does not establish activation, interoperability or effectiveness.
 
 ## Source and license evidence
 

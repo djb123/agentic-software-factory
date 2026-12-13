@@ -36,13 +36,14 @@ records experiments, failures, review findings and improvements, while
 | Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                  |
 | Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md) |
 
-The first two [foundational skills](docs/foundational-skill-authoring.md) are
-standalone instruction packages; the factory does not load or execute them.
+All six initial [foundational skills](docs/foundational-skill-authoring.md) have
+been authored as standalone instruction packages after maintainer approval.
+They are not integrated into the factory or behaviorally validated.
 
-**Next:** continue [foundational skill authoring and validation](docs/foundational-sdlc-skills.md#scoped-follow-up)
-and build the provider-neutral CLI, diagnostics and minimal simulation UI. Real
-supervised execution requires separate acceptance; roadmap entries do not authorize
-implementation.
+**Next:** [catalog and synthetic selection validation](docs/foundational-sdlc-skills.md#scoped-follow-up),
+then the provider-neutral CLI, diagnostics and minimal simulation UI. Real
+supervised execution requires separate acceptance; roadmap entries do not
+authorize implementation.
 
 ## Architecture direction
 
@@ -183,9 +184,9 @@ mandatory; the builder's self-review does not replace it.
 
 ## Roadmap
 
-1. **Functional Factory:** the current synthetic core is complete. Continue
-   [skill authoring and validation](docs/foundational-sdlc-skills.md#scoped-follow-up),
-   build a provider-neutral CLI and diagnostics, then the
+1. **Functional Factory:** the current synthetic core and initial skill authoring
+   are complete. Next are [catalog and synthetic selection validation](docs/foundational-sdlc-skills.md#scoped-follow-up),
+   a provider-neutral CLI and diagnostics, then the
    minimal local SvelteKit simulation UI. Separately qualify Codex for supervised
    execution before enabling it. Demonstrate an independently reviewed issue-to-PR
    flow only after execution and trusted GitHub delivery are authorized. Defer
