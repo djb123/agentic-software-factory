@@ -29,3 +29,10 @@ export type {
   SyntheticGate,
   SyntheticQualityPolicy,
 } from "./execution/quality-gate.js";
+export { loadFoundationalSkillCatalog } from "./skills/foundational-catalog.js";
+export type { FoundationalCatalogResult } from "./skills/foundational-catalog.js";
+export { foundationalSkillBudgetCeiling } from "./skills/select-assignment-skills.js";
+export type {
+  SkillInstructionBudget,
+  SkillSelection,
+} from "./skills/select-assignment-skills.js";

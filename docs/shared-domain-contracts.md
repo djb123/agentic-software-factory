@@ -184,6 +184,8 @@ only for cooperative simulation. Live runtime limits, repository/filesystem/netw
 boundaries, credential separation, actual evidence verification and independent
 review must be enforced separately. Live autonomy remains prohibited. Recovery,
 persistence, provider/model routing, repository/work-management integrations,
-context retrieval, CLI/UI, containment and a skill content library remain outside
-this slice. There is no semantic risk classifier, workflow language, cost estimator
+context retrieval, CLI/UI and containment remain outside this slice. The
+[opt-in local catalog](foundational-sdlc-skills.md#implemented-local-catalog-and-selection)
+uses these contracts from a separate synthetic caller; it adds no domain fields
+or execution authority. There is no semantic risk classifier, workflow language, cost estimator
 or new ADR.

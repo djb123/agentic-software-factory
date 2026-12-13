@@ -26,21 +26,23 @@ records experiments, failures, review findings and improvements, while
 
 ## What works today
 
-| Implemented                                                                                                                       | Evidence                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Node.js 24 LTS, npm 11, strict TypeScript and reproducible installation                                                           | [Engineering standards](docs/engineering-standards.md)                                              |
-| Type checking, linting, formatting, deterministic tests and compilation in CI                                                     | [Quality workflow](.github/workflows/ci.yml)                                                        |
-| Experimental Codex CLI adapter with incremental JSONL parsing, independent schema validation, time/output bounds and cancellation | [Spike report](docs/codex-execution-spike.md)                                                       |
-| Synthetic-fixture demo and simulated process tests requiring no live model calls for normal checks                                | [Source](src/codex/) and [tests](tests/)                                                            |
-| Shared contracts and deterministic synthetic plan validation; no live execution authority                                         | [Shared domain contracts](docs/shared-domain-contracts.md)                                          |
-| Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                  |
-| Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md) |
+| Implemented                                                                                                                       | Evidence                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Node.js 24 LTS, npm 11, strict TypeScript and reproducible installation                                                           | [Engineering standards](docs/engineering-standards.md)                                                 |
+| Type checking, linting, formatting, deterministic tests and compilation in CI                                                     | [Quality workflow](.github/workflows/ci.yml)                                                           |
+| Experimental Codex CLI adapter with incremental JSONL parsing, independent schema validation, time/output bounds and cancellation | [Spike report](docs/codex-execution-spike.md)                                                          |
+| Synthetic-fixture demo and simulated process tests requiring no live model calls for normal checks                                | [Source](src/codex/) and [tests](tests/)                                                               |
+| Shared contracts and deterministic synthetic plan validation; no live execution authority                                         | [Shared domain contracts](docs/shared-domain-contracts.md)                                             |
+| Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                     |
+| Exact local validation of six foundational skill packages and bounded selection in a synthetic caller                             | [Foundational skill catalog](docs/foundational-sdlc-skills.md#implemented-local-catalog-and-selection) |
+| Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md)    |
 
-All six initial [foundational skills](docs/foundational-skill-authoring.md) have
-been authored as standalone instruction packages after maintainer approval.
-They are not integrated into the factory or behaviorally validated.
+All six initial [foundational skills](docs/foundational-skill-authoring.md) are
+registered in a reviewed local index. The synthetic caller checks exact versions,
+package bytes and assignment budgets; it does not activate skills in a provider
+or establish their behavioral effectiveness.
 
-**Next:** [catalog and synthetic selection validation](docs/foundational-sdlc-skills.md#scoped-follow-up),
+**Next:** [Issue #41 refinement design and roadmap](https://github.com/djb123/agentic-software-factory/issues/41),
 then the provider-neutral CLI, diagnostics and minimal simulation UI. Real
 supervised execution requires separate acceptance; roadmap entries do not
 authorize implementation.
@@ -184,8 +186,8 @@ mandatory; the builder's self-review does not replace it.
 
 ## Roadmap
 
-1. **Functional Factory:** the current synthetic core and initial skill authoring
-   are complete. Next are [catalog and synthetic selection validation](docs/foundational-sdlc-skills.md#scoped-follow-up),
+1. **Functional Factory:** the current synthetic core, skill authoring and catalog
+   selection are complete. Next are [refinement design](https://github.com/djb123/agentic-software-factory/issues/41),
    a provider-neutral CLI and diagnostics, then the
    minimal local SvelteKit simulation UI. Separately qualify Codex for supervised
    execution before enabling it. Demonstrate an independently reviewed issue-to-PR

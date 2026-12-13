@@ -994,3 +994,28 @@ Catalog and synthetic selection validation are next under separate approval;
 the packages are not integrated or behaviorally validated. No runtime, domain,
 dependency, provider or permission changes were made. The draft PR records
 validation and stops for independent review and human merge approval.
+
+## 2026-12-13 — Issue #42 local skill catalog and synthetic selection
+
+Pinned the six unchanged Apache-2.0 packages in a caller-owned TypeScript
+[index](../src/skills/foundational-index.ts), using SHA-256 for the full
+instructions and bundled license. The loader checks exact inventories,
+strict UTF-8 and a literal frontmatter subset without adding a YAML parser or
+any dependency. It validates a trusted checkout, not hostile filesystem races.
+
+The [catalog-backed fixture](../tests/fixtures/catalog-story.ts) opts into the
+existing registrations and routes. It checks every assignment after Auto and
+plan validation, before simulation. Implementation receives its skill; compatible
+QA and code review keep both methods in an independent assignment; security
+keeps its standalone placement when required. Specification and delivery are
+registered but not routed. Baseline comparisons preserve coverage, evidence,
+dependencies, grants, context, capabilities and execution limits. The runner,
+mandatory gates and domain schemas are unchanged. The manifest carries exact
+refs, digests, order and UTF-8 body bytes without exposing instructions.
+
+The [catalog and selection record](foundational-sdlc-skills.md#implemented-local-catalog-and-selection)
+explains the two-skill/8,192-byte ceiling, fail-closed behavior, version updates
+and filesystem limitations. These are deterministic structure and selection
+checks; none of the behavioral scenarios ran. Issue #41 remains separate
+refinement design, followed by CLI and simulation UI work. Provider acceptance,
+independent review and human approval are not inferred from local checks.

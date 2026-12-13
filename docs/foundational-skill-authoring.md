@@ -28,10 +28,11 @@ Keep the applicable license and notices with the package when distributing it.
 | [`security-review`](../skills/security-review/SKILL.md) `1.0.0`                 | Independent security assessment (future mapping to existing synthetic responsibility `security-review`) | Approved scope, fixed revision or profile and artifacts, security policy and authorized evidence                | Product and runtime findings with impact and mitigation, mandatory evidence gaps and policy disposition                       |
 | [`delivery`](../skills/delivery/SKILL.md) `1.0.0`                               | Delivery handoff and evidence reporting (future; no current synthetic ID)                               | Issue snapshot and final revision, criterion evidence, required gates, review, attempt and usage records        | Draft with revision-bound outcomes, independent findings, failures, available usage and remaining approvals                   |
 
-The intended package IDs above are not synthetic skill registrations.
-The current [synthetic fixtures](../tests/fixtures/synthetic-plan.ts) associate
+The table describes authored packages, not executable registration metadata.
+The original [synthetic fixtures](../tests/fixtures/synthetic-plan.ts) associate
 `qa` with the placeholder skill `inspect-change` and register no skill for
-the `security-review` responsibility. No mapping or validation changed here.
+the `security-review` responsibility. Issue #42 leaves those fixtures unchanged
+and adds a [separate catalog-backed configuration](foundational-sdlc-skills.md#implemented-local-catalog-and-selection).
 
 These four are also original factory instructions under Apache-2.0, each with
 a full copy of the root license:
