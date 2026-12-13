@@ -270,11 +270,15 @@ stories, with real event-driven progress, blockers, gate evidence and metrics.
 Offer reduced-motion/static alternatives and keyboard-accessible navigation.
 The visual metaphor must not imply sequential work when agents run in parallel.
 
-The accepted Phase 1 UI remains modest and follows the functional CLI: shell,
-setup, readiness, project configuration, progress, usage, gates, errors and PR
-links. Later workspaces can support PM discovery, EM plans, specialist profiles,
-responsibility selection, human decisions, context manifests, reviewed learning
-and a Knowledge Center. Advanced visuals and KPIs must use actual evidence.
+The Phase 1 UI remains modest and follows the functional CLI: shell, setup,
+readiness, project configuration, progress, usage, gates, errors and PR links.
+The later [Issue #41 design](interactive-discovery.md) brings bounded new-idea
+and existing-story refinement into the Phase 1 CLI and simulation UI; the
+[living roadmap](architecture.md#phased-delivery) supersedes this synthesis for
+current sequencing. Later workspaces can support richer PM planning, EM plans,
+specialist profiles, responsibility selection, human decisions, context manifests,
+reviewed learning and a Knowledge Center. Advanced visuals and KPIs must use
+actual evidence.
 Local server authorization, lifecycle, duplicate-run prevention, reconnection
 and sensitive-data filtering need explicit specifications. Neither interface
 owns policy or grants approval merely by rendering a control.

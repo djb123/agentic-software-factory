@@ -1019,3 +1019,20 @@ and filesystem limitations. These are deterministic structure and selection
 checks; none of the behavioral scenarios ran. Issue #41 remains separate
 refinement design, followed by CLI and simulation UI work. Provider acceptance,
 independent review and human approval are not inferred from local checks.
+
+## 2026-12-13 — Issue #41 interactive discovery design
+
+After the catalog merge, outlined one [fixture-first discovery flow](interactive-discovery.md)
+for new ideas and unclear issues, with a direct review path for complete stories.
+Read-only reference review favored evidence-first material questions and visible
+prerequisites over exhaustive interview rounds. The design keeps decisions
+in bounded in-memory state, reopens dependents after changed answers, and
+hands a draft to the existing specification method rather than creating an
+execution assignment. Content approval, issue publication and authorization
+to plan or execute remain distinct; stale sources require re-review.
+
+The roadmap brings the lightweight flow into Phase 1, leaves richer workspaces
+in Phase 2 and records the scope change in [proposed ADR 0006](adr/0006-phase-1-lightweight-discovery.md).
+No code, skill package, integration, permission or dependency changed. The
+follow-up assignments require separate approval, and the design stops at a
+draft PR for independent review and explicit human merge approval.

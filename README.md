@@ -42,10 +42,10 @@ registered in a reviewed local index. The synthetic caller checks exact versions
 package bytes and assignment budgets; it does not activate skills in a provider
 or establish their behavioral effectiveness.
 
-**Next:** [Issue #41 refinement design and roadmap](https://github.com/djb123/agentic-software-factory/issues/41),
-then the provider-neutral CLI, diagnostics and minimal simulation UI. Real
-supervised execution requires separate acceptance; roadmap entries do not
-authorize implementation.
+**Next:** the [Issue #41 refinement design](docs/interactive-discovery.md) proposes
+a fixture-based discovery core, then the provider-neutral CLI, diagnostics and
+minimal simulation UI. Real supervised execution requires separate acceptance;
+roadmap entries do not authorize implementation.
 
 ## Architecture direction
 
@@ -90,10 +90,11 @@ The proposed `factory ui` command will launch the local UI: application shell an
 navigation, setup wizard, runtime/dependency/authentication readiness, project and
 repository configuration, execution progress and stage status, available input,
 cached input and output token metrics, quality gates, errors, blockers and PR links.
-Server lifecycle, authorization, sensitive data and duplicate-execution prevention
-need explicit future specifications. Phase 2 extends monitoring into interactive
-skill workspaces for specification, clarification, architecture discussions, review
-resolution, human approvals/risk acceptance and controlled blocker resumption.
+The [Phase 1 discovery design](docs/interactive-discovery.md) adds a shared path
+for new ideas and unclear issues, with draft review and no interview for complete
+stories. Server lifecycle, authorization, sensitive data and duplicate-execution
+prevention need explicit future specifications. Phase 2 extends monitoring into
+richer product planning and interactive skill workspaces.
 
 ## Adoption and getting started
 
@@ -153,6 +154,8 @@ needed to contribute.
 ### Future CLI illustration — not implemented
 
 ```text
+factory refine <issue>
+factory discover
 factory run --repo owner/product --issue 123
 factory ui
 ```
@@ -187,15 +190,18 @@ mandatory; the builder's self-review does not replace it.
 ## Roadmap
 
 1. **Functional Factory:** the current synthetic core, skill authoring and catalog
-   selection are complete. Next are [refinement design](https://github.com/djb123/agentic-software-factory/issues/41),
-   a provider-neutral CLI and diagnostics, then the
-   minimal local SvelteKit simulation UI. Separately qualify Codex for supervised
-   execution before enabling it. Demonstrate an independently reviewed issue-to-PR
-   flow only after execution and trusted GitHub delivery are authorized. Defer
-   external containment infrastructure and unattended operation.
+   selection are complete. Follow the [refinement design](docs/interactive-discovery.md)
+   with separately approved synthetic discovery fixtures, a provider-neutral CLI
+   and diagnostics, then the minimal local SvelteKit simulation UI. Separately
+   qualify Codex for supervised execution before enabling it. Demonstrate an
+   independently reviewed issue-to-PR flow only after execution and trusted GitHub
+   delivery are authorized. Defer external containment infrastructure and
+   unattended operation.
 2. **Multi-Agent Factory:** specialized agents and reusable skills, managed
    worktrees and supervised parallel execution, risk-based routing, bounded revision loops,
-   interactive specification and human decision workspaces.
+   and richer interactive product planning and decision workspaces: per-question
+   threads, durable resumption, story decomposition and dependency planning, and
+   interactive prototypes.
 3. **Intelligent and Observable Factory:** Obsidian integration and persistent
    engineering knowledge, advanced orchestration visualization, metrics and
    retrospectives, token analytics and supported cost tracking, multi-project monitoring.
