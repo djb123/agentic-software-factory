@@ -16,9 +16,9 @@ authored implementation and independent code review, and
 [Issue #39](https://github.com/djb123/agentic-software-factory/issues/39)
 authored the other four. See the [six-method authoring record](foundational-skill-authoring.md)
 and [twelve inert scenario descriptions](foundational-skill-scenarios.md).
-Catalog and synthetic selection validation are next, subject to separate
-approval. The packages are not integrated or behaviorally validated; authoring
-does not establish activation, interoperability or effectiveness.
+[Issue #42](https://github.com/djb123/agentic-software-factory/issues/42) adds
+[local validation and synthetic selection](#implemented-local-catalog-and-selection),
+not provider activation, interoperability or behavioral validation.
 
 ## Source and license evidence
 
@@ -213,7 +213,90 @@ effective permissions, review quality or model behavior. Future supervised
 behavioral evaluation uses actual observed outputs and independent assessment;
 no benchmark, performance or cross-provider claim follows from this report.
 
-## Scoped follow-up
+## Implemented local catalog and selection
+
+The [foundational index](../src/skills/foundational-index.ts) pins the six authored
+`1.0.0` registrations, their fixed `skills/<id>` directories, SHA-256 digests of
+the entire `SKILL.md` files and the shared digest of their full Apache-2.0
+licenses. The index records original authoring issues, relevant responsibility
+IDs and short context/evidence descriptions. Descriptions are informational:
+only the caller decides routes, available context and what counts as evidence.
+See the [authoring record](foundational-skill-authoring.md) for provenance and
+rationale. Neither the report nor the inert scenario descriptions are inputs.
+
+`loadFoundationalSkillCatalog(repositoryRoot)` validates the complete index and
+the contents of the six known directories before returning `knownSkills` and an
+in-memory selector. There is no scan for packages or fallback version. Exactly
+one version per ID is allowed in the current checkout. Versions are exact
+numeric `major.minor.patch` strings, not filesystem locators. The loader accepts
+only the authored frontmatter subset: LF-delimited, fixed field order and
+indentation, an unquoted name and plain description, literal `Apache-2.0`, and
+two string metadata values (the factory author and double-quoted version).
+Extra fields, YAML variants, and unsupported markup or reference syntax (such
+as Markdown links, URLs, filenames and explicit package paths) are rejected.
+Only `SKILL.md` and `LICENSE` are accepted within each package; there is no
+reference resolver. This is not a general YAML, Markdown or Agent Skills
+conformance validator. It cannot infer whether ordinary prose implies a
+dependency; review the exact bytes alongside their digests.
+
+The caller supplies a canonical absolute path to a **trusted, stable local
+checkout**. The loader checks the `skills` directory and each package directory,
+rejects links and special files, and opens only the known regular files with
+POSIX no-follow and nonblocking flags. Reads are sized and capped at 4,096 bytes
+for `SKILL.md` and 12,288 for `LICENSE` (the current license is 11,358). UTF-8 is
+decoded strictly and the raw bytes are checked against their digests. Failures
+identify only the check, known ID and fixed filename when applicable. The
+loader does not defend against a hostile host: directory checks and file opens
+are separate operations, so a concurrent directory replacement can race
+validation. A caller that can replace both the trusted index and content can
+also change the trust root. Use a new load after changing the checkout; an
+existing selector uses its private validated snapshot. No network, scripts,
+commands, fixture or oracle reads are part of loading or selection.
+
+The [catalog-backed synthetic caller](../tests/fixtures/catalog-story.ts)
+supplies `knownSkills`, `relevantSkills` and explicit routes to unchanged Auto
+and plan validation. Lean routes `implementation` to `implement`, and selects
+`acceptance-verification` for `qa` and `code-review` for `code-review` together
+in the independent verifier. Security impact still requires standalone
+`security-review` and selects its namesake skill. `specification` and `delivery`
+are registered but have no routes or placements. No caller context, evidence
+claims, grants, capabilities, limits or responsibilities are inferred from the
+index or instructions.
+
+The caller must pass the validated assignment and the same routes to
+`catalog.select(assignment, routes, budget)` for every assignment before
+simulation. Selection checks the exact union of the assigned routes, including
+each route's relevance, and deduplicates identical refs. It returns full selected
+bodies only, ordered by ID, and a manifest with exact refs, both digests, UTF-8
+byte counts and order by array position. Do not log the bodies; the synthetic
+caller keeps only manifests and no worker receives the catalog or text. A
+failure returns neither a partial selection nor a prepared synthetic plan.
+
+Every assignment needs explicit positive count and byte limits. The initial
+ceilings are **two skills and 8,192 UTF-8 bytes**: the six bodies range from
+2,357 to 2,960 bytes and the combined verifier takes 5,633. This leaves headroom
+within a deliberately small two-skill allowance. Only body bytes are counted,
+including original whitespace, not frontmatter, licenses, policy, work item
+or other caller-owned context. The caller must reserve capacity for those
+inputs separately. No optional load, truncation, prompt assembly, token limit
+or assertion about provider context capacity is implemented.
+
+The [catalog tests](../tests/foundational-catalog.test.ts) check reviewed bytes,
+malformed packages, exact refs, relevance, deduplication and budget boundaries.
+The [synthetic integration tests](../tests/catalog-synthetic.test.ts) compare
+entire otherwise-equivalent plans, policy and grants, and exercise the existing
+runner with inert outcomes. They are structural checks, not executions of the
+twelve behavioral scenarios or evidence of permission enforcement or efficacy.
+
+Change reviewed bytes only by a reviewed PR that advances the package version,
+records provenance and rationale, updates the digests and deliberately updates
+caller routes as appropriate. Preserve previous versions in Git history; no
+silent overwrite, automatic adoption or runtime historical-version resolution.
+Next is [Issue #41 refinement design](https://github.com/djb123/agentic-software-factory/issues/41),
+then the CLI and simulation UI. Actual agent use still requires separate
+provider acceptance and trial authorization.
+
+## Evaluation-era scoped follow-up
 
 1. In approved authoring issues, start with the implementation and independent
    review pair to exercise separate builder/reviewer evidence. Then author the

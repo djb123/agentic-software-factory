@@ -44,6 +44,8 @@ evaluation of reliability and cost.
 - Deterministic Auto planning and an in-memory synthetic engine under
   [Issue #26](https://github.com/djb123/agentic-software-factory/issues/26) and
   [Issue #28](https://github.com/djb123/agentic-software-factory/issues/28).
+- A [reviewed local skill catalog](foundational-sdlc-skills.md#implemented-local-catalog-and-selection)
+  and opt-in, catalog-backed synthetic caller under [Issue #42](https://github.com/djb123/agentic-software-factory/issues/42).
 
 Issue [#3](https://github.com/djb123/agentic-software-factory/issues/3) adds enduring
 agent guidance, immutable Action pins and installation-time runtime enforcement
@@ -56,8 +58,10 @@ See [dated configuration and workflow evidence](post-launch-verification.md).
 Independent review and human merge approval remain mandatory despite zero
 platform-required approving reviews. Issue #9 changes no remote settings.
 
-The source entry point exports the shared contracts, validation, Auto planner
-and synthetic runner. It performs no external execution or integrations.
+The source entry point exports the shared contracts, validation, Auto planner,
+synthetic runner and an explicit local catalog loader. Importing it does not load
+packages; the catalog is separate from the pure domain and performs no external
+execution or integrations.
 The main TypeScript configuration checks source and tests; the build configuration
 emits only source. Node.js 24 matches the LTS baseline and dependency engines.
 TypeScript is constrained to a release range supported by the lint adapter.
@@ -231,9 +235,15 @@ six portable methods, exact-version selection from a reviewed local catalog, and
 baseline comparisons. It is static research, not adoption or provider acceptance.
 Issue #24 registers only synthetic skill references. Issues #37 and #39 author
 all six initial [standalone methods](foundational-skill-authoring.md) after
-maintainer approval. The factory does not register, load or route the packages;
-they have not been behaviorally validated. Knowledge is separately approved
-context; neither context nor skills grant permissions.
+maintainer approval. Issue #42 validates those packages against the checked-in
+[index](../src/skills/foundational-index.ts) and snapshots only reviewed text and
+identities. The [synthetic caller](../tests/fixtures/catalog-story.ts) configures
+existing policy and Auto routes, then checks exact selections against catalog
+relevance and an explicit count/byte budget. It hands the unchanged runner only
+the normal plan and policy, not instruction bodies or a catalog handle. Existing
+coverage, grants, approval, context and gates remain authoritative. The packages
+have not been behaviorally validated. Knowledge is separately approved context;
+neither context nor skills grant permissions.
 
 ## Issue #24 shared domain foundation
 
@@ -350,9 +360,9 @@ alternative for future selective reevaluation under the triggers above.
 ## Phased delivery
 
 1. **Functional Factory:** the synthetic core is complete for the current slice.
-   With all six initial skills authored,
-   [catalog and synthetic selection validation](foundational-sdlc-skills.md#scoped-follow-up)
-   come next and require separate approval. Build the provider-neutral CLI and
+   The six initial skills are authored and catalog-backed synthetic selection is
+   tested. Next is [Issue #41 refinement design](https://github.com/djb123/agentic-software-factory/issues/41),
+   followed by the provider-neutral CLI and
    diagnostics against the synthetic core. Add the minimal local SvelteKit
    simulation UI after the CLI. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
