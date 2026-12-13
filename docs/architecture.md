@@ -229,10 +229,11 @@ and human effort; do not equate lower agent count with lower delivery cost.
 The [foundational SDLC skills evaluation](foundational-sdlc-skills.md) recommends
 six portable methods, exact-version selection from a reviewed local catalog, and
 baseline comparisons. It is static research, not adoption or provider acceptance.
-Issue #24 registers only synthetic skill references. Issue #37 adds two
-[standalone instruction packages](foundational-skill-authoring.md) outside the
-runtime; it does not register, load or route them. Knowledge is separately
-approved context; neither context nor skills grant permissions.
+Issue #24 registers only synthetic skill references. Issues #37 and #39 author
+all six initial [standalone methods](foundational-skill-authoring.md) after
+maintainer approval. The factory does not register, load or route the packages;
+they have not been behaviorally validated. Knowledge is separately approved
+context; neither context nor skills grant permissions.
 
 ## Issue #24 shared domain foundation
 
@@ -349,12 +350,11 @@ alternative for future selective reevaluation under the triggers above.
 ## Phased delivery
 
 1. **Functional Factory:** the synthetic core is complete for the current slice.
-   After the [first two authored skills](foundational-skill-authoring.md),
-   the [foundational skills report](foundational-sdlc-skills.md#scoped-follow-up)
-   proposes separately approved authoring of the remaining four and synthetic
-   validation. Build the
-   provider-neutral CLI and diagnostics against the synthetic core. Add the minimal
-   local SvelteKit simulation UI after the CLI. Pursue a separately approved
+   With all six initial skills authored,
+   [catalog and synthetic selection validation](foundational-sdlc-skills.md#scoped-follow-up)
+   come next and require separate approval. Build the provider-neutral CLI and
+   diagnostics against the synthetic core. Add the minimal local SvelteKit
+   simulation UI after the CLI. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
    Demonstrate one approved issue as a
    tested, independently reviewed PR only after execution and trusted GitHub

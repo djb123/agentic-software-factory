@@ -977,3 +977,20 @@ the exact completed revision without editing it. Neither provides publication
 authority or substitutes for deterministic gates. No candidate installed, live
 trial run, catalog built or execution permission changed. Independent review
 and human merge approval remain required.
+
+## 2026-12-12 — Issue #39 remaining foundational skill authoring
+
+After maintainer approval, authored specification, QA and acceptance verification,
+security review, and delivery and evidence reporting as four original Apache-2.0
+packages at version 1.0.0. The first two packages are unchanged. The
+[authoring record](foundational-skill-authoring.md) documents the six-method
+static review, provenance and package sizes. The [scenario descriptions](foundational-skill-scenarios.md)
+now cover all six families with twelve inert cases; none ran.
+
+The packages distinguish specification decisions, builder observations,
+independent engineering, acceptance and security evidence, and the final
+draft handoff. None grants access or substitutes for gates or human approval.
+Catalog and synthetic selection validation are next under separate approval;
+the packages are not integrated or behaviorally validated. No runtime, domain,
+dependency, provider or permission changes were made. The draft PR records
+validation and stops for independent review and human merge approval.
