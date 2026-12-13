@@ -226,12 +226,11 @@ expense of independent verification or mandatory specialist coverage. Compare
 quality and actual usage per accepted story, including revisions, failed attempts
 and human effort; do not equate lower agent count with lower delivery cost.
 
-A future standalone SDLC skill evaluation/library can take inspiration from Matt
-Pocock and Addy Osmani without copying skill content. Use the
-[selective skill evaluation process](engineering-standards.md#agent-skill-evaluation):
-check provenance, licensing and access needs, compare with a baseline, and measure
-acceptance, findings, revisions, intervention, tokens and duration. Skills do not
-grant permissions. Issue #24 registers only synthetic skill references, not content.
+The [foundational SDLC skills evaluation](foundational-sdlc-skills.md) recommends
+six portable methods, exact-version selection from a reviewed local catalog, and
+baseline comparisons. It is static research, not adoption or provider acceptance.
+Issue #24 registers only synthetic skill references, not content. Knowledge is
+separately approved context; neither context nor skills grant permissions.
 
 ## Issue #24 shared domain foundation
 
@@ -348,10 +347,12 @@ alternative for future selective reevaluation under the triggers above.
 ## Phased delivery
 
 1. **Functional Factory:** the synthetic core is complete for the current slice.
-   Next: evaluate foundational SDLC skills and build the provider-neutral CLI and
-   diagnostics against that core. Add the minimal local SvelteKit simulation UI
-   after the CLI. Pursue a separately approved Codex acceptance milestone before
-   enabling supervised provider execution. Demonstrate one approved issue as a
+   The [foundational skills report](foundational-sdlc-skills.md#scoped-follow-up)
+   proposes separately approved authoring and synthetic validation. Build the
+   provider-neutral CLI and diagnostics against the synthetic core. Add the minimal
+   local SvelteKit simulation UI after the CLI. Pursue a separately approved
+   Codex acceptance milestone before enabling supervised provider execution.
+   Demonstrate one approved issue as a
    tested, independently reviewed PR only after execution and trusted GitHub
    delivery are separately authorized. External containment infrastructure and
    unattended execution are deferred, not Phase 1 prerequisites.

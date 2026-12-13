@@ -36,9 +36,10 @@ records experiments, failures, review findings and improvements, while
 | Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                  |
 | Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md) |
 
-**Next:** evaluate foundational SDLC skills and build the provider-neutral CLI,
-diagnostics and minimal simulation UI. Real supervised execution requires separate
-acceptance; roadmap entries do not authorize implementation.
+**Next:** follow up on the [foundational skills evaluation](docs/foundational-sdlc-skills.md)
+and build the provider-neutral CLI, diagnostics and minimal simulation UI. Real
+supervised execution requires separate acceptance; roadmap entries do not authorize
+implementation.
 
 ## Architecture direction
 
@@ -179,8 +180,9 @@ mandatory; the builder's self-review does not replace it.
 
 ## Roadmap
 
-1. **Functional Factory:** the current synthetic core is complete. Evaluate
-   foundational skills, build a provider-neutral CLI and diagnostics, then the
+1. **Functional Factory:** the current synthetic core is complete. Follow up on
+   the [proposed skill authoring and validation](docs/foundational-sdlc-skills.md#scoped-follow-up),
+   build a provider-neutral CLI and diagnostics, then the
    minimal local SvelteKit simulation UI. Separately qualify Codex for supervised
    execution before enabling it. Demonstrate an independently reviewed issue-to-PR
    flow only after execution and trusted GitHub delivery are authorized. Defer
