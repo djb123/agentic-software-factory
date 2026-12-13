@@ -1,8 +1,10 @@
 # Living architecture specification
 
 Status: shared domain and synthetic execution engine with a separate experimental Codex spike; product direction
-approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7)
-and extended by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9).
+approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7),
+with Phase 1 interfaces defined by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9)
+and supervised execution direction approved by [Issue #33](https://github.com/djb123/agentic-software-factory/issues/33).
+No new live execution is enabled.
 Update this specification as approved issues change the architecture; capture
 significant decisions using [ADRs](adr/README.md).
 
@@ -14,7 +16,8 @@ reusable micro-SaaS development and a documented engineering portfolio.
 
 Requirements originate in GitHub Issues. Implementation is spec-driven and remains
 independent of a particular product. Deterministic TypeScript/Node.js code will
-control execution; provider-backed assignments will compose engineering
+orchestrate assignments; established provider harnesses will execute them.
+Provider-backed assignments will compose engineering
 responsibilities and reusable skills. Independent review, automated gates and human approval
 before merging are mandatory.
 
@@ -162,7 +165,8 @@ replacing its CLI-first, local-first, developer-owned authentication or product
 independence principles. After the functional CLI workflow, Phase 1 delivers a
 minimal local SvelteKit application using Svelte 5, launched by the proposed
 `factory ui` command. The factory must remain fully usable through the CLI alone.
-Neither command nor application exists yet.
+Neither command nor application exists yet. Under ADR 0005, the initial
+UI can use simulation after the CLI; it need not wait for real provider dispatch.
 
 The minimal UI scope is:
 
@@ -282,10 +286,12 @@ This is a roadmap, not an implemented pipeline:
 
 1. Intake an issue and assess its risk and specification completeness.
 2. Resolve requirements and architecture decisions before implementation.
-3. Build within authorized filesystem and service boundaries.
+3. Run only explicitly approved assignments under the accepted provider profile,
+   with a human present and able to stop execution.
 4. Run QA, security and independent code review; add separate UI and UX reviews
    when the work affects an interface or user experience.
-5. Allow bounded revisions, then submit a PR with evidence or report a blocker.
+5. Allow bounded revisions within authorization, then prepare evidence for
+   separately authorized draft-PR delivery or report a blocker.
 6. Obtain human approval before merging.
 
 Business logic must stay separate from external service integrations. Validate
@@ -317,7 +323,7 @@ instantiate agents, authorize actions or select execution mechanisms.
 | Selected technology      | Intended use                                                |
 | ------------------------ | ----------------------------------------------------------- |
 | TypeScript and Node.js   | Deterministic orchestration and development environment     |
-| OpenAI Codex             | Engineering agent execution in future issues                |
+| OpenAI Codex             | First candidate for supervised provider acceptance          |
 | GitHub and GitHub Issues | Source control, requirements, PRs and quality gates         |
 | SvelteKit / Svelte 5     | Minimal Phase 1 local UI; richer interfaces in later phases |
 | Obsidian                 | Future knowledge management                                 |
@@ -341,14 +347,16 @@ alternative for future selective reevaluation under the triggers above.
 
 ## Phased delivery
 
-1. **Functional Factory:** use the human-approved conventional TypeScript direction
-   from the Issue #11 evaluation; establish enforceable execution security
-   boundaries; build the shared factory core and CLI; evaluate relevant foundational
-   agent skills; deliver one approved issue as a tested, independently reviewed PR;
-   then deliver the minimal local SvelteKit UI. The foundation and spike do not
-   implement this pipeline.
+1. **Functional Factory:** the synthetic core is complete for the current slice.
+   Next: evaluate foundational SDLC skills and build the provider-neutral CLI and
+   diagnostics against that core. Add the minimal local SvelteKit simulation UI
+   after the CLI. Pursue a separately approved Codex acceptance milestone before
+   enabling supervised provider execution. Demonstrate one approved issue as a
+   tested, independently reviewed PR only after execution and trusted GitHub
+   delivery are separately authorized. External containment infrastructure and
+   unattended execution are deferred, not Phase 1 prerequisites.
 2. **Multi-Agent Factory:** specialized agents and reusable skills, managed worktrees
-   and parallel execution, risk-based routing, bounded revision loops, interactive
+   and supervised parallel execution, risk-based routing, bounded revision loops, interactive
    specification and human decision workspaces.
 3. **Intelligent and Observable Factory:** Obsidian integration and persistent
    engineering knowledge, advanced orchestration visualization, engineering metrics
@@ -367,6 +375,33 @@ accepted ADRs and the CLI-first delivery sequence. Detailed designs remain propo
 separate approved implementation issues must define contracts, security enforcement
 and acceptance criteria. No runtime capabilities are introduced by Issue #17.
 
+## Provider-managed supervised execution — Issue #33
+
+[ADR 0005](adr/0005-provider-managed-supervised-execution.md) makes the factory
+responsible for engineering delivery, not for building an agent loop or
+virtualization product. The factory owns requirements, deterministic planning,
+least-privilege assignment intent, authorized context, worktree coordination,
+budgets within demonstrated capabilities, evidence and observability, quality
+gates, revisions, and human review and merge governance. Where supported, the
+provider harness owns agent and command execution, filesystem/tool sandboxing,
+network restrictions, authentication and native permission approvals. Keep
+provider details in small capability-oriented adapters, outside the shared core.
+The factory checks effective permissions and tools; missing or unknown mandatory
+capabilities block execution. Do not weaken restrictions or auto-escalate.
+
+The [security policy](../SECURITY.md#execution-modes-and-authorization) distinguishes
+simulation today, proposed supervised execution after separate acceptance, and
+prohibited unattended execution. Text-only planning or analysis does not inherently
+require a VM; select an environment based on assignment capabilities and risk,
+not a role title. The Codex spike is not certification, and Claude and other
+harnesses are later candidates, not supported integrations. A direct CLI session
+is not equivalent to the proposed supervised path without evidence.
+
+Pipeline-aware policy discovery is a future design topic only: discover inputs
+read-only, normalize them in a trusted component and require human approval of
+effective policy. CI checks do not enforce worker isolation. This is not an
+expansion of [Issue #21](https://github.com/djb123/agentic-software-factory/issues/21).
+
 ## Security and execution boundaries
 
 Issue #19 Assignment A adds an isolated conventional TypeScript
@@ -377,8 +412,8 @@ detached descendant survived process-group cleanup and continued its heartbeat,
 then self-expired with cleanup independently confirmed. Tool network, provider
 isolation, external resource quotas and integrations remain unverified. The
 prototype fails closed on missing mandatory evidence and never authorizes
-autonomy. A separately approved Linux/container/VM evaluation is recommended;
-no fallback, production security boundary or orchestration is selected here.
+autonomy. Its recommendation to evaluate external isolation remains historical;
+no fallback, production security boundary or orchestration was selected there.
 
 The [Issue #22 isolation feasibility study](isolated-execution-feasibility.md)
 recommends a dedicated Colima/Linux VM with hardened disposable Docker workers
@@ -388,6 +423,10 @@ Provider authentication/separation, nested sandbox compatibility, lifecycle and
 quota enforcement remain gates; live autonomous execution remains prohibited.
 The report defines boundaries, primary sources, unknowns and a future experiment;
 no runtime installation or containment experiment occurred under Issue #22.
+The subsequent [Issue #32 preflight](isolated-execution-feasibility.md#issue-32-preflight-outcome)
+was no-go/deferred: no Phase B case ran and the provisioning proposal is withdrawn.
+Optional stronger isolation may be evaluated separately when deployment needs
+justify it; existing unattended security requirements remain intact.
 
 Git worktrees isolate code changes but are **not security sandboxes**. They do not
 prevent reading other files, accessing credentials, running processes or using the
@@ -414,6 +453,10 @@ the bounded execution spike described above. It does not implement issue ingesti
 agent orchestration, automated worktree management, Effect evaluation or
 implementation, databases, Cloudflare deployment, Obsidian integration, a
 dashboard or a micro-SaaS product.
+
+The factory is not an agent execution platform: no mandatory container runtime,
+custom hypervisor, VM fork, or runtime provisioning through npm. Issue #33 enables
+no real dispatch, provider integration, unattended automation, or security change.
 
 ## Reference and licensing
 

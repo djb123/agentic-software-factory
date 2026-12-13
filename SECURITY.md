@@ -22,11 +22,12 @@ supported production release line; fixes are developed through reviewed PRs.
 
 ## Current execution limitations
 
-- The full factory and unattended issue-to-PR orchestration are unimplemented.
-  The existing adapter is an experimental read-only Codex CLI spike.
-- **Repository read containment is unproven.** A model-free macOS experiment
-  allowed a synthetic sibling read outside the selected workspace. Do not run
-  unattended on a host with sensitive readable data.
+- The shared factory core runs synthetic simulations only. The separate
+  read-only Codex CLI spike is not a certified supervised execution path.
+- **Repository read and detached-process containment are unproven.** The
+  [native experiment](docs/native-containment-spike.md) observed unwanted
+  outside-workspace reads in the baseline and an owned detached child surviving
+  process-group cleanup. Unattended operation remains prohibited.
 - Instructions, working directories and Git worktrees are not security sandboxes.
   Future execution needs separately enforced and tested filesystem, process,
   credential and network boundaries with least-privilege service permissions.
@@ -43,6 +44,45 @@ supported production release line; fixes are developed through reviewed PRs.
 See the [measured spike evidence](docs/codex-execution-spike.md) for the precise
 tested conditions. Successful deterministic tests do not establish hostile-process
 containment or general platform safety.
+
+## Execution modes and authorization
+
+- **Synthetic simulation (available):** cooperative fixtures only; no real
+  worker, provider call, or publication authority.
+- **Supervised provider-native execution (proposed):** only explicitly approved
+  assignments under an accepted provider version, mode and permission profile.
+  A human must be present and able to stop the run. Preserve required native
+  permission approvals; never auto-escalate, broaden scope, or continue
+  unattended. Delegate enforcement where supported and verify it in the actual
+  deployment. A missing or unknown mandatory capability blocks dispatch.
+- **Unattended autonomous execution (prohibited):** requires independent evidence
+  of mandatory filesystem, process, network, credential and resource isolation,
+  protected governance, least-privilege integration access, and cleanup and crash
+  reconciliation, followed by explicit human approval. Neither supervision nor
+  CI is containment or a substitute for accepting a residual risk.
+
+[ADR 0005](docs/adr/0005-provider-managed-supervised-execution.md) does not enable
+real execution. External containment is optional future research; the [Issue #32
+preflight](docs/isolated-execution-feasibility.md#issue-32-preflight-outcome)
+was no-go/deferred, with no empirical cases run. Workers do not receive arbitrary
+GitHub privileges. Publication is separately authorized; only humans approve merges.
+
+### Supervised provider acceptance
+
+Before enabling any new real execution, a separate approved issue must record:
+
+- Exact provider version, mode and settings; effective role-specific permissions
+  and tool surfaces; scoped context and protected governance. Provider docs and
+  direct CLI use do not prove equivalence or enforcement.
+- Credential exposure, provider-service versus tool egress, and separate trusted
+  integration access. Authentication availability alone proves none of these.
+- Supported interactive approvals and denial/failure behavior; verified bounds
+  on output, time and attempts; cancellation and observed lifecycle limitations.
+  Do not treat a cancellation signal, missing output or timeout as proof of cleanup.
+- Independent observer evidence and review of the exact profile, with explicit
+  human acceptance of residual limitations that do not waive mandatory controls.
+  If cleanup is unknown, stop, quarantine the affected state, and block the next
+  assignment and publication until reconciled.
 
 ## Repository and release safeguards
 

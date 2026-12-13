@@ -28,6 +28,11 @@
   technologies or capabilities unless explicitly authorized by the assigned,
   approved GitHub Issue. Roadmap entries do not authorize implementation; preserve
   the issue's exclusions and avoid unrelated scope expansion.
+- Use synthetic factory execution only until a separate supervised provider
+  acceptance issue authorizes a verified profile. Preserve provider permission
+  approvals; do not bypass missing capabilities, escalate automatically, run
+  unattended, or provision external runtimes from roadmap entries. See
+  [execution authorization](SECURITY.md#execution-modes-and-authorization).
 - UI and UX review remain separate disciplines.
 
 ## Quality and delivery

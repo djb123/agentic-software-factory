@@ -3,6 +3,12 @@
 Researched 2026-12-08 UTC against [Issue #22](https://github.com/djb123/agentic-software-factory/issues/22),
 from clean `main` at `c0766aadedd79f55df6bd077f015258b7e14076b`.
 **Research recommendation only; no runtime adoption or autonomous execution approval.**
+
+**Later disposition:** [Issue #32 preflight](#issue-32-preflight-outcome)
+did not proceed to execution. Its provisioning proposal is withdrawn under
+[ADR 0005](adr/0005-provider-managed-supervised-execution.md). The Issue #22
+research and proposed acceptance cases below remain historical evidence.
+
 Accepted ADRs [0002](adr/0002-cli-first-local-first-direction.md),
 [0003](adr/0003-phase-1-local-ui-and-shared-core.md) and
 [0004](adr/0004-conventional-typescript-orchestration.md) remain unchanged:
@@ -289,3 +295,53 @@ in the delivery draft PR. They validate the unchanged software foundation and
 documentation formatting, **not deployment containment or runtime suitability**.
 Independent review and human approval remain outstanding; no accepted ADR, code,
 dependency, runtime installation, experiment execution or merge is included.
+
+## Issue #32 preflight outcome
+
+**December 12, 2026 EST (December 13 UTC).** This addendum summarizes the
+read-only [Issue #32](https://github.com/djb123/agentic-software-factory/issues/32)
+preflight from the maintainer conversation. It does not revise the earlier
+research or the [native experiment](native-containment-spike.md). Findings
+based on source review are not observed runtime behavior.
+
+- **Host and package plan.** Codex reported macOS 15.8.1 on Intel `x86_64`,
+  6 physical / 12 logical CPUs, 16 GiB RAM and about 390 GiB free at preflight.
+  Hardware support and the package registry were not readable in the managed
+  shell. The maintainer subsequently reported `kern.hv_support=1`, MacPorts
+  2.12.6, neither Lima nor QEMU installed, and local definitions of Lima 2.2.1
+  and QEMU 11.1.2. The maintainer's QEMU binary-only dry run proposed 55
+  additional dependencies and upgrades to existing dependencies. These are
+  maintainer-supplied observations, not a rerun or independent verification
+  for this addendum. No installation was approved.
+- **Stock Colima/Docker — no-go.** [Colima 0.10.3's guest pin](https://github.com/abiosoft/colima/blob/v0.10.3/embedded/images/images.txt)
+  selects [Colima Core 0.10.4](https://github.com/abiosoft/colima-core/releases/tag/v0.10.4),
+  whose [build targets Docker Engine 29.5.2](https://github.com/abiosoft/colima-core/blob/v0.10.4/.github/workflows/release.yml).
+  The identified [archive-handling fix](https://github.com/moby/moby/releases/tag/docker-v29.7.0)
+  comes later; the guest package inventory and patch status were not independently
+  established. A host CLI update would not patch the guest. The [tagged Lima
+  configuration generator](https://github.com/abiosoft/colima/blob/v0.10.3/environment/vm/lima/yaml.go)
+  adds runtime socket forwards and an ignore rule that does not meet
+  [Lima 2.3.1's documented loopback forwarding requirements](https://github.com/lima-vm/lima/blob/v2.3.1/website/content/en/docs/config/port.md#disabling-port-forwarding).
+- **Lima plain mode with QEMU/HVF — unverified.** [Plain mode](https://github.com/lima-vm/lima/blob/v2.3.1/website/content/en/docs/config/plain.md)
+  removes filesystem mounts and dynamic forwarding, but the [tagged QEMU
+  driver](https://github.com/lima-vm/lima/blob/v2.3.1/pkg/driver/qemu/qemu.go#L864)
+  adds a user-mode NIC and SSH forward. Preboot network enforcement, pinned
+  signed guest and package inventory, actual quotas and independent watchdogs
+  remained unresolved. Host hardware support does not prove the proposed
+  accelerated guest or boundary would work.
+- **Stock Lima/VZ — no-go.** The [local candidate's tagged VZ driver](https://github.com/lima-vm/lima/blob/v2.2.1/pkg/driver/vz/vm_darwin.go#L414)
+  adds a default usernet NIC even with `networks: []`. [SSH over vsock](https://github.com/lima-vm/lima/blob/v2.2.1/pkg/driver/vz/vm_darwin.go#L109)
+  is preferred, not required: the driver proxies it through host loopback or
+  falls back to usernet SSH. The [2.3.1 host loopback option](https://github.com/lima-vm/lima/blob/v2.3.1/website/content/en/docs/config/network/user.md)
+  does not remove the NIC or deny general egress. This did not meet first-boot
+  network isolation and fail-closed control requirements.
+
+**Phase B: not run.** The preflight reported no runtime installation, image
+download, VM startup or empirical containment test. Filesystem and governance,
+descendants and crash recovery, credential and network separation, resource and
+storage limits, safe transfer, and teardown acceptance all remain **not run**.
+The Phase B provisioning proposal is **withdrawn**. Recommend deferral or closure
+of Issue #32 as **no-go/deferred**, not as a passed or completed containment trial.
+Keep the acceptance cases above for a separately approved optional stronger
+isolation evaluation. Do not install or launch any candidate on the authority
+of this report.
