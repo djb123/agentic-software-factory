@@ -946,3 +946,20 @@ detached-child observations and the proposed containment tests remain intact.
 No runtime implementation, dependency changes, external runtime installation
 or security setting changes are part of this decision. The draft PR records
 validation for independent review and human merge approval.
+
+## 2026-12-12 — Issue #35 foundational SDLC skills evaluation
+
+The [static evaluation](foundational-sdlc-skills.md) pins the public Agent Skills
+specification and relevant Pocock and Osmani sources. Recommend adapting
+implementation and independent review methods in original wording, and creating
+specification, QA, security review and evidence reporting methods. Whole-pack
+installation, tracker and deployment assumptions, and third-party text reuse do
+not fit the foundation. No candidate content was installed, executed or copied.
+
+Proposed portable `SKILL.md` packages with a separate catalog, context policy and
+permission grants, plus a baseline protocol with per-family synthetic scenarios
+and per-accepted-story evidence. Authoring and deterministic selection fixtures
+need separate issues, not provider access. Behavioral trials and any external
+adoption need separate authorization; [ADR 0005](adr/0005-provider-managed-supervised-execution.md)
+and existing contracts are unchanged. The draft PR records local and exact-head
+hosted checks and stops for independent review and human merge approval.
