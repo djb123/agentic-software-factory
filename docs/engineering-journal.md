@@ -963,3 +963,17 @@ need separate issues, not provider access. Behavioral trials and any external
 adoption need separate authorization; [ADR 0005](adr/0005-provider-managed-supervised-execution.md)
 and existing contracts are unchanged. The draft PR records local and exact-head
 hosted checks and stops for independent review and human merge approval.
+
+## 2026-12-12 — Issue #37 foundational skill authoring
+
+Authored the first two portable methods, implementation and independent code
+review, at version 1.0.0 under Apache-2.0. The [authoring record](foundational-skill-authoring.md)
+preserves pinned intellectual provenance, the maintainer pattern and static
+inspection. Keeping the [four scenarios](foundational-skill-scenarios.md) outside
+the packages keeps future evaluation oracles out of the assignment context.
+
+The builder provides criterion-level observations; a fresh reviewer examines
+the exact completed revision without editing it. Neither provides publication
+authority or substitutes for deterministic gates. No candidate installed, live
+trial run, catalog built or execution permission changed. Independent review
+and human merge approval remain required.
