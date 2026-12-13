@@ -10,6 +10,11 @@ The [architecture synthesis](architecture-synthesis.md) remains proposed directi
 
 ## Finding and autonomy gate
 
+**Later direction (Issue #33):** [ADR 0005](adr/0005-provider-managed-supervised-execution.md)
+prioritizes a separately accepted supervised provider path and defers external
+containment. This experiment is not certification for that path, and its
+observations and limitations remain unchanged.
+
 The dedicated profiles met the **tested synthetic filesystem scope** on this Mac.
 The built-in read-only profile failed repository-only read containment: it read
 all synthetic sibling/outside and credential/config markers. A detached synthetic

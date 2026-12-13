@@ -175,6 +175,21 @@ See [GitHub's manual-run documentation](https://docs.github.com/en/actions/how-t
 - Git worktrees provide code isolation, not security sandboxes. Future autonomous
   execution must enforce and test filesystem boundaries, including rejected
   out-of-repository reads and writes.
+- Under [ADR 0005](adr/0005-provider-managed-supervised-execution.md), keep
+  assignment policy, authorization, evidence and governance in the factory;
+  delegate execution, sandboxing and native approvals to established harnesses
+  wherever supported. Keep provider details in adapters; do not provision a
+  runtime through npm.
+- Before any new real execution, require a separate
+  [supervised provider acceptance milestone](../SECURITY.md#supervised-provider-acceptance).
+  Check effective capabilities for the exact mode and assignment; do not
+  assume parity between providers or between the factory and direct CLI use.
+  Retain native approvals, require a human who can stop execution, and block on
+  missing or unknown mandatory evidence. Unknown cleanup means quarantine and
+  no further dispatch or publication until reconciled.
+- Do not substitute CI or human supervision for containment. Preserve unattended
+  boundaries and separate execution privileges from trusted GitHub delivery.
+  Optional external containment requires a new, scoped authorization.
 - Verify reference implementation licensing before copying code or skills.
 
 ## Review and delivery

@@ -19,6 +19,8 @@ and are recorded in the [living architecture](../architecture.md).
   — Accepted by explicit human architecture approval under Issue #11; replaces
   the earlier selective Effect proposal. Final PR review and merge approval remain
   separate requirements.
+- [0005 — Provider-managed supervised execution and deferred external containment](0005-provider-managed-supervised-execution.md)
+  — Accepted under Issue #33; updates Phase 1 sequencing without enabling real execution or weakening unattended gates.
 
 ## Conventions
 

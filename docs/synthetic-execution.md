@@ -5,6 +5,8 @@ the first in-memory execution slice of [ADR 0004](adr/0004-conventional-typescri
 [Issue #30](https://github.com/djb123/agentic-software-factory/issues/30) adds
 opt-in mandatory synthetic gates and bounded revisions to the same runner.
 Both modes run cooperative simulations, not providers or commands.
+The later [supervised direction](adr/0005-provider-managed-supervised-execution.md)
+does not change this runner or authorize live work.
 
 ## API and authority
 

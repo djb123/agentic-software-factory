@@ -10,6 +10,13 @@ only the [synthetic shared domain slice](shared-domain-contracts.md). The broade
 design below remains proposed; [Issue #21](https://github.com/djb123/agentic-software-factory/issues/21)
 remains a design backlog, not authorization to execute.
 
+**Later direction (Issue #33):** [ADR 0005](adr/0005-provider-managed-supervised-execution.md)
+amends the Phase 1 sequencing proposed below. The [living roadmap](architecture.md#phased-delivery)
+is current: the synthetic core precedes provider-neutral CLI/diagnostics and the
+simulation UI; real supervised execution requires separate provider acceptance.
+External containment and unattended execution are deferred. This synthesis is
+preserved as a design record, not authority to dispatch.
+
 ## Vision and authority
 
 Build an open-source, local-first engineering organization that transforms

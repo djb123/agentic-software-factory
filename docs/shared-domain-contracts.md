@@ -5,6 +5,8 @@ first shared TypeScript contracts. [Issue #26](https://github.com/djb123/agentic
 adds synthetic Auto planning over those contracts. [Issue #28](https://github.com/djb123/agentic-software-factory/issues/28)
 consumes the contracts in the [synthetic runner](synthetic-execution.md). The
 core has no provider, host, environment or experimental adapters.
+The later [provider-managed execution decision](adr/0005-provider-managed-supervised-execution.md)
+does not change those contracts or grant real execution authority.
 
 ## Trust boundary
 

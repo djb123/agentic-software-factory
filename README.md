@@ -7,10 +7,11 @@ A CLI-first, local-first engineering platform in development: turn approved GitH
 Issues into tested, independently reviewed pull requests using OpenAI Codex and
 deterministic TypeScript orchestration. Humans retain merge authority.
 
-**Status: shared domain foundation.** The complete issue-to-PR workflow and Factory
-CLI are not implemented. The repository provides synthetic plan validation,
-a strict TypeScript toolchain and a bounded, read-only Codex execution experiment. The source repository
-is public; the npm package remains unpublished with `private: true`.
+**Status: synthetic planning and execution.** The complete issue-to-PR workflow
+and Factory CLI are not implemented. The shared core simulates bounded assignments,
+quality gates and revisions; the separate read-only Codex spike does not enable
+supervised execution. The source repository is public; the npm package remains
+unpublished with `private: true`.
 
 ## Why this project
 
@@ -35,10 +36,9 @@ records experiments, failures, review findings and improvements, while
 | Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                  |
 | Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md) |
 
-**Planned:** issue intake, provider-backed orchestration, specialized engineering agents,
-enforced execution boundaries, managed worktrees, bounded revisions, cost metrics,
-persistent knowledge and a minimal Phase 1 local UI after the functional CLI.
-Roadmap entries do not authorize implementation.
+**Next:** evaluate foundational SDLC skills and build the provider-neutral CLI,
+diagnostics and minimal simulation UI. Real supervised execution requires separate
+acceptance; roadmap entries do not authorize implementation.
 
 ## Architecture direction
 
@@ -52,9 +52,9 @@ flowchart LR
     UI[Future Phase 1 local UI] --> Core[Shared TypeScript core]
     CLI --> Core
     Core --> Policy[Deterministic engineering policy]
-    Policy --> GitHub[GitHub Issues and pull requests]
-    Policy --> Boundary[Required execution security boundary]
-    Boundary --> Agents[Future bounded Codex tasks]
+    Policy --> GitHub[Trusted GitHub adapter]
+    Policy --> Acceptance[Verified capability profile and human supervision]
+    Acceptance --> Agents[Provider-native harness: Codex first]
     CodexAuth[Developer-owned Codex authentication] --> Agents
     GitHubAuth[Developer-owned GitHub authentication] --> GitHub
     GitHub --> Gates[Automated checks and independent review]
@@ -72,6 +72,12 @@ an evaluated alternative, not a production dependency. The internal Codex CLI
 versus SDK choice, CLI framework and detailed execution architecture remain open.
 See the [living architecture](docs/architecture.md) and
 [Phase 1 UI decision](docs/adr/0003-phase-1-local-ui-and-shared-core.md).
+
+[ADR 0005](docs/adr/0005-provider-managed-supervised-execution.md) keeps engineering
+policy and delivery in the factory and delegates execution and sandbox
+enforcement to established harnesses wherever supported. Missing mandatory
+capabilities block dispatch. Phase 1 targets human-supervised, explicitly approved
+assignments with native approvals retained, not a new agent loop or VM platform.
 
 The proposed `factory ui` command will launch the local UI: application shell and
 navigation, setup wizard, runtime/dependency/authentication readiness, project and
@@ -133,7 +139,9 @@ npm run spike:codex
 This invokes a live model against a synthetic fixture and is subject to account
 availability and usage limits. It prints whitelisted metrics, including a thread
 identifier; do not publish raw output. The [spike report](docs/codex-execution-spike.md)
-documents the measured run and cleanup limits. No live call is needed to contribute.
+documents the measured run and cleanup limits. This is not supervised factory
+execution or evidence of equivalent direct CLI permissions. No live call is
+needed to contribute.
 
 ### Future CLI illustration — not implemented
 
@@ -156,11 +164,12 @@ single maintainer. Independent review and explicit human merge approval remain
 mandatory. See [current governance and CI evidence](docs/post-launch-verification.md)
 and [manual CI instructions](docs/engineering-standards.md#manual-quality-runs).
 
-**Do not use the spike for unattended execution on a host with sensitive data.**
-An experiment allowed a read outside the selected workspace. Worktrees and
-repository instructions are not security sandboxes. Credential access, network
-access, escaped processes and resource limits need explicit enforcement before
-autonomous operation. Windows execution is unsupported by this spike.
+**Unattended execution is prohibited.** Earlier experiments observed a read
+outside the selected workspace and a detached child surviving process-group
+cleanup. Worktrees, supervision and CI are not security sandboxes. The
+[Issue #32 preflight](docs/isolated-execution-feasibility.md#issue-32-preflight-outcome)
+was no-go/deferred, not a successful trial. Neither an external runtime nor future
+supervised execution is enabled by these docs.
 
 Read [SECURITY.md](SECURITY.md) for reporting guidance and limitations, and the
 [release review and launch checklist](docs/public-release-readiness.md) for audit
@@ -170,12 +179,14 @@ mandatory; the builder's self-review does not replace it.
 
 ## Roadmap
 
-1. **Functional Factory:** use the accepted conventional TypeScript direction;
-   enforce execution boundaries; build shared core
-   and CLI; evaluate relevant foundational skills; deliver one approved issue as a
-   tested, independently reviewed PR; then deliver the minimal local SvelteKit UI.
+1. **Functional Factory:** the current synthetic core is complete. Evaluate
+   foundational skills, build a provider-neutral CLI and diagnostics, then the
+   minimal local SvelteKit simulation UI. Separately qualify Codex for supervised
+   execution before enabling it. Demonstrate an independently reviewed issue-to-PR
+   flow only after execution and trusted GitHub delivery are authorized. Defer
+   external containment infrastructure and unattended operation.
 2. **Multi-Agent Factory:** specialized agents and reusable skills, managed
-   worktrees and parallel execution, risk-based routing, bounded revision loops,
+   worktrees and supervised parallel execution, risk-based routing, bounded revision loops,
    interactive specification and human decision workspaces.
 3. **Intelligent and Observable Factory:** Obsidian integration and persistent
    engineering knowledge, advanced orchestration visualization, metrics and

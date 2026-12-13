@@ -926,3 +926,23 @@ deadline equality at transitions, terminal sibling races and Auto-to-readiness.
 No live commands, dependencies, integrations, experimental changes or new ADRs
 were introduced. Validation and exact-head hosted checks are recorded in the
 draft PR; independent review and human merge approval remain required.
+
+## 2026-12-12 — Issue #33 provider-managed execution direction
+
+The maintainer accepted [ADR 0005](adr/0005-provider-managed-supervised-execution.md)
+to keep engineering orchestration and governance in the factory and delegate
+execution and sandbox enforcement to established harnesses where supported and
+verified. Phase 1 starts from the completed synthetic slice and prioritizes
+foundational skills, a provider-neutral CLI and diagnostics, and a minimal
+simulation UI. Supervised Codex execution requires a separate acceptance issue,
+independent review and explicit human authorization. The read-only spike is not
+certification, and unattended operation stays prohibited.
+
+Recorded the [Issue #32 preflight disposition](isolated-execution-feasibility.md#issue-32-preflight-outcome):
+stock Colima/Docker and Lima/VZ were no-go; plain Lima/QEMU was unverified. No
+Phase B cases ran. The provisioning proposal is withdrawn and deferral or
+closure as no-go is recommended for human review. The native unwanted-read and
+detached-child observations and the proposed containment tests remain intact.
+No runtime implementation, dependency changes, external runtime installation
+or security setting changes are part of this decision. The draft PR records
+validation for independent review and human merge approval.
