@@ -1051,3 +1051,21 @@ show the direct-review paths, incomplete drafts, criterion identity changes and
 baseline preservation. The existing specification package, catalog and
 planning/execution contracts are unchanged. Exact content approval and mediated
 synthetic publication/read-back remain the next separately authorized assignment.
+
+## Issue #47 — Exact review and synthetic publication
+
+Added a [fixture publication boundary](discovery-core.md#exact-review-and-synthetic-publication)
+over the existing discovery session, without another reducer or changes to
+planning and execution contracts. Immutable owner-held previews bind the exact
+title and body and their governing context. Content approval and one-shot write
+authorization are distinct, and only verified read-back yields a synthetic
+snapshot. A direct baseline review verifies without a write and preserves the
+original approval. The fixture conditionally updates its own revision and stops
+for human reconciliation on an uncertain write or read-back instead of retrying.
+
+The deterministic tests check exact issue bytes and call counts, stale and forged
+authority, concurrent edits, reconciliation stops and separate planning inputs.
+This is not evidence of GitHub conditional-write support or provider behavior.
+The next separately approved work is provider-neutral CLI and diagnostics, then
+the minimal local SvelteKit simulation UI. No live integration or execution
+authority was added.

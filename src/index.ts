@@ -39,3 +39,13 @@ export type {
 export { openDiscoverySession } from "./discovery/session.js";
 export { discoveryLimitCeilings } from "./discovery/contracts.js";
 export type * from "./discovery/contracts.js";
+export { openSyntheticPublication } from "./discovery/publication.js";
+export type { SyntheticReviewPreview } from "./discovery/publication.js";
+export { createSyntheticIssueFixture } from "./discovery/synthetic-issue.js";
+export type {
+  SyntheticIssue,
+  SyntheticIssueAdapter,
+  SyntheticIssueContent,
+  SyntheticIssueWrite,
+  SyntheticReviewBasis,
+} from "./discovery/synthetic-issue.js";
