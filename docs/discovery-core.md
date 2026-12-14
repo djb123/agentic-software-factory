@@ -140,9 +140,74 @@ points without services or provider execution:
 Tests also cover a separate legacy criterion retirement, pending and rejected
 replacements, malformed envelopes, stale or cancelled responses, dependency
 constraints, option refresh, boundary equality and overflow, unresolved
-evidence, and ID reuse. There is no approval or dispatch result, provider, I/O, CLI/UI,
-persistence or new dependency. The next separately authorized assignment is
-exact content review and synthetic publication authorization and read-back.
-It must decide the exact content/approval binding, source and target checks,
-and handling for stale or ambiguous publication; this core grants none of
-those privileges. ADR 0005 still governs any future real provider trial.
+evidence, and ID reuse. The discovery commands alone grant no approval or
+dispatch, and the core has no I/O.
+
+## Exact review and synthetic publication
+
+[Issue #47](https://github.com/djb123/agentic-software-factory/issues/47)
+implements assignment 2 in [openSyntheticPublication](../src/discovery/publication.ts).
+It opens the existing discovery owner and returns its usual session handle plus a
+separate **trusted caller-only** review API. The caller supplies an independently
+maintained fixture adapter, exact input and any separately trusted fixture
+baseline. Only the trusted caller holds the review API and fixture writer and
+attests explicit synthetic human decisions. Shape checks, synthetic labels and
+object identities are not real authentication or permission enforcement.
+
+- **Prepare review:** `prepareReview(elapsedMs)` re-reads the current session and
+  the fixture's target, exact issue revision or versioned idea, request and
+  evidence. A successful preview is a deeply frozen owner-held record containing
+  the exact title/body, scope and criterion IDs and changes, draft with cited
+  evidence/decision IDs, decisions, and unchanged historical baseline. The title
+  is verbatim. The body is two-space-indented JSON without a trailing newline:
+  outcome, ordered scope entries (ID, statement), ordered exclusions, and ordered
+  criteria (ID, scope ID, requirement ID, statement). Evidence and decision
+  context are reviewed separately, not published as issue text. Incomplete drafts
+  remain inspectable in the discovery view, not eligible for protected actions.
+- **Approve exactly:** `approveContent(preview, elapsedMs)` is the explicit
+  synthetic human content decision. The owner compares the preview by object
+  identity, not an arbitrary string or version copied from a view. It only
+  accepts the exact immutable record it issued for the current session revision.
+  Copies and records from other owners are not interchangeable. A changed draft,
+  decision, pending or rejected replacement, cancellation or expiry invalidates
+  eligibility. An observed source/evidence mismatch is sticky for that owner;
+  start a fresh session with authoritative inputs, without rebasing the approval.
+- **Authorize publication:** `authorizePublication(preview, approval, elapsedMs)`
+  takes the distinct human decision to create or update. It requires the exact
+  owner-held approval object. The preview fixes target, operation, and for an
+  update, issue identity and expected revision. Neither decision invokes the
+  writer. Only `publish(preview, authorization, elapsedMs)` may write, after
+  checking live discovery eligibility, authority identity and authoritative
+  inputs again. There is at most one current preview, approval and authorization.
+- **Verify or stop:** [the in-memory fixture](../src/discovery/synthetic-issue.ts)
+  checks the expected basis inside its mutation. Its increasing `fixture-rN`
+  revisions change on edits; a concurrent edit yields a conflict without an
+  overwrite. A create allocates no issue ID in discovery; only the fixture's
+  confirmed write receipt identifies the created issue. The owner reads that
+  exact target/ID back and compares revision, title/body and ordered scope and
+  criterion IDs. Only then does it return `{ simulation: true, workItem }` using
+  the existing snapshot shape. Its synthetic approval reference hashes the
+  session ID, target, published source identity/revision and exact issue payload;
+  it identifies the trusted fixture result, not independent proof of authority.
+  `verifyBaseline(preview, elapsedMs)` instead checks the same exact current
+  read-back for a previously approved revision and returns the original snapshot
+  without reapproval or writing.
+
+Publication authority is consumed before the write. A conflict stops the owner
+without mutation. A missing, malformed, thrown, uncertain or mismatched write or
+read-back stops it with `reconciliation-required`: no snapshot, retry, loose
+lookup, second authorization or duplicate create. The human must determine what
+the fixture committed before starting another session. There is no automated
+reconciliation, persistence or coordination across owners. The synchronous
+fixture retains one issue and governing input packet; discovery limits bound
+the input, and derived issue bytes and read-back are metered separately.
+
+[Deterministic tests](../tests/discovery-publication.test.ts) assert independent
+expected bytes and read/write call counts for create, update and unchanged
+baseline; invalidate stale or forged authority; and exercise conditional-write
+conflict, missing or altered read-back, and uncertain committed writes. The
+fixture snapshot is not an assessment, plan authorization or dispatch grant.
+These tests do not validate real service semantics (in particular, GitHub
+compare-and-set) or provider behavior. No CLI/UI, live integration or dependency
+was added. Next, under separate approval: provider-neutral CLI and diagnostics,
+then the minimal local SvelteKit simulation UI. ADR 0005 remains binding.

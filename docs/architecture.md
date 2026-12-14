@@ -217,16 +217,21 @@ implements the [bounded TypeScript core](discovery-core.md) for fixtures only.
 The proposed CLI commands and eventual local UI will share it. Well-defined stories bypass the
 interview; clarification resolves material decisions in dependency order.
 The existing specification skill owns criterion authoring. Discovery can prepare
-a reviewable draft, not authorize publication, planning or dispatch.
+a reviewable draft; its commands and views cannot authorize publication,
+planning or dispatch.
 
-GitHub remains authoritative for approved work items. A separately trusted path
-verifies the exact current source and human-approved content before passing
-an unchanged `WorkItemSnapshot` contract into existing assessment and plan
-authorization boundaries. Draft state, intake decisions and staleness checks
-stay outside the execution DAG. Exact content review and synthetic publication
-are a separate assignment; real model interaction, GitHub access and trusted PR
-delivery have separate prerequisites. ADR 0006 changes sequencing, not security
-controls or authorization.
+Issue #47 adds a [trusted fixture owner](discovery-core.md#exact-review-and-synthetic-publication)
+over that same session. It binds explicit synthetic content approval and a
+distinct one-shot create/update authorization to an immutable preview and checks
+current source and evidence. An exact read-back is required before the fixture
+hands off the unchanged `WorkItemSnapshot` shape, including for an existing
+baseline with no write. Assessment and plan authorization stay separate. Draft
+state, decisions and publication stay outside the execution DAG.
+
+GitHub remains authoritative for real approved work items, but the fixture does
+not access it or establish real conditional-write semantics. Real model
+interaction, GitHub access and trusted PR delivery have separate prerequisites.
+ADR 0006 changes sequencing, not security controls or authorization.
 
 ## Phase 2 interactive skill workspaces
 
@@ -387,9 +392,9 @@ alternative for future selective reevaluation under the triggers above.
 
 1. **Functional Factory:** the synthetic core is complete for the current slice.
    The six initial skills are authored and catalog-backed synthetic selection is
-   tested. The [discovery method and core](discovery-core.md) are fixture-only.
-   Next are separately approved exact-review and publication fixtures, then the
-   provider-neutral CLI and diagnostics against the synthetic core. Add the
+   tested. The [discovery and publication contracts](discovery-core.md) are fixture-only.
+   Next is separately approved provider-neutral CLI and diagnostics against
+   the synthetic core. Add the
    minimal local SvelteKit simulation UI after the CLI. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
    Demonstrate one approved issue as a

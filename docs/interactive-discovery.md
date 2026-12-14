@@ -6,7 +6,9 @@ It starts after the [Issue #42 catalog](foundational-sdlc-skills.md#implemented-
 merged in [PR #43](https://github.com/djb123/agentic-software-factory/pull/43).
 [Accepted ADR 0006](adr/0006-phase-1-lightweight-discovery.md) records the narrow
 sequencing change. [Issue #45](https://github.com/djb123/agentic-software-factory/issues/45)
-authorizes assignment 1 only; see the [implemented method and core](discovery-core.md).
+authorizes assignment 1; see the [implemented method and core](discovery-core.md).
+[Issue #47](https://github.com/djb123/agentic-software-factory/issues/47) adds
+the [fixture-only assignment 2 boundary](discovery-core.md#exact-review-and-synthetic-publication).
 The design does not authorize live access. Issue #21 remains separate.
 
 ## Two entry points, one short workflow
@@ -260,8 +262,8 @@ Approved Obsidian knowledge integration remains Phase 3.
 
 ## Proposed implementation assignments
 
-Only assignment 1 is authorized here, under Issue #45. The remaining assignments
-describe follow-up scope and require separate authorization.
+Issues #45 and #47 cover assignments 1 and 2, respectively. The CLI and
+simulation UI describe follow-up scope and require separate authorization.
 
 ### 1. Original method and bounded synthetic core
 
