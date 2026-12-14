@@ -1,6 +1,6 @@
 # Living architecture specification
 
-Status: shared domain and synthetic execution engine with a separate experimental Codex spike; product direction
+Status: functional simulation CLI, shared domain and synthetic execution engine with a separate experimental Codex spike; product direction
 approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7),
 with Phase 1 interfaces defined by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9),
 lightweight discovery direction accepted in [ADR 0006](adr/0006-phase-1-lightweight-discovery.md),
@@ -170,8 +170,8 @@ replacing its CLI-first, local-first, developer-owned authentication or product
 independence principles. After the functional CLI workflow, Phase 1 delivers a
 minimal local SvelteKit application using Svelte 5, launched by the proposed
 `factory ui` command. The factory must remain fully usable through the CLI alone.
-Neither command nor application exists yet. Under ADR 0005, the initial
-UI can use simulation after the CLI; it need not wait for real provider dispatch.
+The simulation CLI exists; the UI and its launch command do not. Under ADR 0005,
+the initial UI can use simulation after the CLI; it need not wait for real provider dispatch.
 
 The minimal UI scope is:
 
@@ -214,7 +214,7 @@ containment or human approval. UI and UX reviews remain separate disciplines.
 The [Issue #41 design](interactive-discovery.md) brings a short intake, decision
 and draft-review experience forward from richer Phase 2 workspaces. Issue #45
 implements the [bounded TypeScript core](discovery-core.md) for fixtures only.
-The proposed CLI commands and eventual local UI will share it. Well-defined stories bypass the
+The simulation CLI and eventual local UI share this core. Well-defined stories bypass the
 interview; clarification resolves material decisions in dependency order.
 The existing specification skill owns criterion authoring. Discovery can prepare
 a reviewable draft; its commands and views cannot authorize publication,
@@ -227,6 +227,14 @@ current source and evidence. An exact read-back is required before the fixture
 hands off the unchanged `WorkItemSnapshot` shape, including for an existing
 baseline with no write. Assessment and plan authorization stay separate. Draft
 state, decisions and publication stay outside the execution DAG.
+
+Issue #49 adds the [local simulation CLI](factory-cli.md). The terminal and
+bounded JSON replay adapters use one trusted controller holding the existing
+discovery session and publication owner. The adapters translate input and render
+the derived view; the owners retain revision checks, review eligibility and
+publication policy. The fixture code supplies a request, synthetic responses and
+an in-memory issue adapter. Doctor reports only local runtime and simulation
+capabilities. No provider activation, live integration or UI was introduced.
 
 GitHub remains authoritative for real approved work items, but the fixture does
 not access it or establish real conditional-write semantics. Real model
@@ -393,9 +401,9 @@ alternative for future selective reevaluation under the triggers above.
 1. **Functional Factory:** the synthetic core is complete for the current slice.
    The six initial skills are authored and catalog-backed synthetic selection is
    tested. The [discovery and publication contracts](discovery-core.md) are fixture-only.
-   Next is separately approved provider-neutral CLI and diagnostics against
-   the synthetic core. Add the
-   minimal local SvelteKit simulation UI after the CLI. Pursue a separately approved
+   The local simulation CLI and diagnostics are available. Next, separately
+   approve the UI shell, lifecycle and authorization design, then build the
+   minimal local SvelteKit Control Room simulation. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
    Demonstrate one approved issue as a
    tested, independently reviewed PR only after execution and trusted GitHub

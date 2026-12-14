@@ -208,6 +208,9 @@ baseline; invalidate stale or forged authority; and exercise conditional-write
 conflict, missing or altered read-back, and uncertain committed writes. The
 fixture snapshot is not an assessment, plan authorization or dispatch grant.
 These tests do not validate real service semantics (in particular, GitHub
-compare-and-set) or provider behavior. No CLI/UI, live integration or dependency
-was added. Next, under separate approval: provider-neutral CLI and diagnostics,
-then the minimal local SvelteKit simulation UI. ADR 0005 remains binding.
+compare-and-set) or provider behavior. [Issue #49's CLI](factory-cli.md) drives the
+same session and publication owner from a terminal or a bounded replay. The
+CLI shares the built-in discovery fixture with the core tests and uses the same
+issue-content formatter to seed the exact approved fixture; there are no changes
+to owner policy or public exports. The minimal local SvelteKit simulation UI
+remains separately scoped. ADR 0005 remains binding.

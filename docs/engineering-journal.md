@@ -1069,3 +1069,23 @@ This is not evidence of GitHub conditional-write support or provider behavior.
 The next separately approved work is provider-neutral CLI and diagnostics, then
 the minimal local SvelteKit simulation UI. No live integration or execution
 authority was added.
+
+## Issue #49 — Functional Factory simulation CLI
+
+Added a [checkout-local Factory CLI](factory-cli.md) for interactive and
+scripted fixture discovery, refinement, exact review, synthetic publication
+and baseline verification. A trusted controller holds one discovery session
+and the publication handles; terminal and replay presentation do not implement
+their own transitions. The approved fixture uses the publication owner's
+unchanged exact content formatter. Replays preserve expected revisions and
+deterministic time. The terminal supports explicit cancellation, bounded
+input and plain-text presentation with escaped controls.
+
+The executable tests spawn compiled Node entry points with synthetic input;
+controller tests compare normalized actions to direct discovery replay and
+exercise exact authority, stale and blocked reviews, and write reconciliation.
+Doctor checks the current Node runtime and reports simulation capabilities
+without inspecting credentials, invoking tools or reaching services. No new
+dependency, live execution, persistence or UI was added. Next under separate
+approval: UI shell, lifecycle and authorization design, then the minimal
+SvelteKit Control Room simulation.
