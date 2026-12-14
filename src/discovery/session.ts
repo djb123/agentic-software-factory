@@ -179,6 +179,7 @@ export function openDiscoverySession(
       if (draft?.provisionalCriterionIds.length)
         codes.add("provisional-criterion");
       if (draft?.content.criteria.length === 0) codes.add("missing-criteria");
+      if (draft && pending) codes.add("proposal-pending");
       if (proposalProblem) codes.add(proposalProblem);
       if (
         !draft &&
@@ -261,9 +262,11 @@ export function openDiscoverySession(
       }
       const budgetProblem = checkBudget(rawCommand, limits);
       if (budgetProblem || !isCommand(rawCommand)) {
-        if (responseExpected && budgetProblem) {
+        if (responseExpected) {
           return rejectProposal(
-            budgetProblem === "invalid" ? "invalid-proposal" : budgetProblem,
+            budgetProblem === "context-limit"
+              ? budgetProblem
+              : "invalid-proposal",
           );
         }
         return failure(

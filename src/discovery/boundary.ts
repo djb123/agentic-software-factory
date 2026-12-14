@@ -396,14 +396,24 @@ export function proposalResponseExpected(
   value: unknown,
   limits: DiscoveryLimits,
 ): DiscoveryRevision | null {
+  if (typeof value !== "object" || value === null) return null;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return null;
+
+  // Identify a response without trusting the rest of its envelope.
+  const type = Object.getOwnPropertyDescriptor(value, "type");
+  const expected = Object.getOwnPropertyDescriptor(value, "expected");
   if (
-    !hasFields(value, ["type", "expected", "payload"]) ||
-    value.type !== "submit-proposal" ||
-    checkBudget(value.expected, limits) ||
-    !isRevision(value.expected)
+    type?.enumerable !== true ||
+    !Object.hasOwn(type, "value") ||
+    type.value !== "submit-proposal" ||
+    expected?.enumerable !== true ||
+    !Object.hasOwn(expected, "value") ||
+    checkBudget(expected.value, limits) ||
+    !isRevision(expected.value)
   )
     return null;
-  return structuredClone(value.expected);
+  return structuredClone(expected.value);
 }
 
 function isAnswer(value: unknown): value is DiscoveryAnswer {

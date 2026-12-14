@@ -174,8 +174,13 @@ export function discoveryIntake(kind: "issue" | "idea"): DiscoveryIntake {
 // Synthetic output of the specification 1.0.0 handoff; no skill is executed.
 export const draftContent: DraftContent = {
   ...baseline.content,
+  outcome: "Project members can download a CSV copy of the project summary.",
   scope: [
-    { id: "export", statement: "Export the summary to project members." },
+    {
+      id: "export",
+      statement:
+        "Export summary totals as CSV for project members, including empty projects.",
+    },
   ],
   criteria: [
     {
@@ -185,9 +190,16 @@ export const draftContent: DraftContent = {
     },
     {
       ...baseline.content.criteria[1]!,
-      statement: "Project members can download a summary.",
+      statement: "Any project member can download a project summary.",
       evidenceIds: [],
       decisionIds: [access.id],
+    },
+    {
+      ...baseline.content.criteria[2]!,
+      statement:
+        "Downloading the summary for an empty project returns a CSV containing only the header row.",
+      evidenceIds: [],
+      decisionIds: [empty.id],
     },
     {
       id: "AC-4",
@@ -195,7 +207,15 @@ export const draftContent: DraftContent = {
       requirementId: "fields",
       statement: "A member download includes project totals but no names.",
       evidenceIds: [],
-      decisionIds: [fields.id],
+      decisionIds: [access.id, fields.id],
+    },
+    {
+      id: "AC-5",
+      scopeId: "export",
+      requirementId: "filename",
+      statement: "A downloaded project summary is named summary.csv.",
+      evidenceIds: [],
+      decisionIds: [name.id],
     },
   ],
 };

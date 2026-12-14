@@ -144,7 +144,10 @@ describe.each(["idea", "issue"] as const)(
       expect(
         textAnswer(session, name.id, "Keep summary.csv").nextQuestion,
       ).toBeNull();
-      expect(propose(session).review).toBe("incomplete");
+      expect(propose(session)).toMatchObject({
+        review: "incomplete",
+        draft: { provisionalCriterionIds: ["AC-2", "AC-3", "AC-4"] },
+      });
 
       expect(recordOption(session, access.id, "members").nextQuestion?.id).toBe(
         fields.id,
@@ -157,7 +160,47 @@ describe.each(["idea", "issue"] as const)(
       expect(ready).toMatchObject({
         review: "content-review",
         nextQuestion: null,
-        draft: { simulation: true },
+        draft: {
+          simulation: true,
+          provisionalCriterionIds: [],
+          content: {
+            outcome:
+              "Project members can download a CSV copy of the project summary.",
+            scope: [
+              {
+                id: "export",
+                statement:
+                  "Export summary totals as CSV for project members, including empty projects.",
+              },
+            ],
+            criteria: [
+              { id: "AC-1", statement: "Downloading a summary returns CSV." },
+              {
+                id: "AC-2",
+                statement: "Any project member can download a project summary.",
+                decisionIds: [access.id],
+              },
+              {
+                id: "AC-3",
+                requirementId: "empty",
+                statement:
+                  "Downloading the summary for an empty project returns a CSV containing only the header row.",
+                decisionIds: [empty.id],
+              },
+              {
+                id: "AC-4",
+                statement:
+                  "A member download includes project totals but no names.",
+                decisionIds: [access.id, fields.id],
+              },
+              {
+                id: "AC-5",
+                statement: "A downloaded project summary is named summary.csv.",
+                decisionIds: [name.id],
+              },
+            ],
+          },
+        },
       });
       expect(ready.draft).not.toHaveProperty("approvalRef");
       expect(ready.draft).not.toHaveProperty("workItem");
@@ -426,9 +469,9 @@ describe("Specification fixture boundary", () => {
     const first = propose(session, draft);
     expect(first.review).toBe("content-review");
     expect(first.draft?.criterionChanges).toEqual({
-      added: ["AC-4"],
-      changed: ["AC-2"],
-      retired: ["AC-3"],
+      added: ["AC-4", "AC-5"],
+      changed: ["AC-2", "AC-3"],
+      retired: [],
       unchanged: ["AC-1"],
     });
     expect(first.draft?.scopeChanges.changed).toEqual(["export"]);
@@ -442,6 +485,100 @@ describe("Specification fixture boundary", () => {
     expect(session.read(0).draft?.content).toEqual(completeDraft);
     const repeated = propose(session, completeDraft);
     expect(repeated.draft?.revision).toBe(first.draft?.revision);
+  });
+
+  it("explicitly retires a criterion when a legacy export option is out of scope", () => {
+    const legacyCriterion = {
+      id: "AC-6",
+      scopeId: "export",
+      requirementId: "legacy-tsv",
+      statement: "Choosing the legacy TSV option starts a TSV download.",
+    };
+    const trusted = {
+      ...baseline,
+      snapshot: {
+        ...baseline.snapshot,
+        criterionIds: [...baseline.snapshot.criterionIds, legacyCriterion.id],
+      },
+      content: {
+        ...baseline.content,
+        criteria: [...baseline.content.criteria, legacyCriterion],
+      },
+    };
+    const session = open(
+      {
+        ...completeIssue,
+        request:
+          "Remove the legacy TSV option and keep the existing CSV behavior.",
+      },
+      fixtureLimits,
+      trusted,
+    );
+    const ready = propose(session, {
+      ...baseline.content,
+      exclusions: [
+        ...baseline.content.exclusions,
+        "Do not offer a legacy TSV download.",
+      ],
+      criteria: baseline.content.criteria.map((criterion) => ({
+        ...criterion,
+        evidenceIds: [],
+        decisionIds: [],
+      })),
+    });
+    expect(ready.draft?.criterionChanges).toEqual({
+      added: [],
+      changed: [],
+      retired: ["AC-6"],
+      unchanged: ["AC-1", "AC-2", "AC-3"],
+    });
+    expect(ready.baseline).toEqual(trusted);
+  });
+
+  it("keeps the previous draft inspectable but ineligible during a replacement and after rejection", () => {
+    const session = open(completeIssue, fixtureLimits, baseline);
+    const original = propose(session, completeDraft);
+    const replacing = ok(session, {
+      type: "begin-proposal",
+      proposal: { kind: "draft" },
+    });
+    expect(replacing).toMatchObject({
+      draft: original.draft,
+      pending: { kind: "draft" },
+      review: "incomplete",
+      blockers: [{ code: "proposal-pending" }],
+    });
+
+    const content = { ...completeDraft, title: "Download a project summary" };
+    const replaced = ok(session, { type: "submit-proposal", payload: content });
+    expect(replaced).toMatchObject({
+      draft: { content, basis: replacing.expected },
+      pending: null,
+      review: "content-review",
+      blockers: [],
+    });
+    expect(replaced.draft?.revision).not.toBe(original.draft?.revision);
+
+    const retry = ok(session, {
+      type: "begin-proposal",
+      proposal: { kind: "draft" },
+    });
+    const result = session.dispatch(
+      {
+        type: "submit-proposal",
+        expected: retry.expected,
+        payload: { ...content, title: " " },
+      },
+      0,
+    );
+    expectBlocked(result, "invalid-proposal");
+    expect(session.read(0)).toMatchObject({
+      draft: replaced.draft,
+      pending: null,
+      review: "incomplete",
+      blockers: [{ code: "invalid-proposal" }],
+      attemptsUsed: retry.attemptsUsed,
+    });
   });
 
   it("cannot attach approval to an idea, another issue or mismatched content", () => {
@@ -502,7 +639,9 @@ describe("Specification fixture boundary", () => {
     expect(result.draft?.provisionalCriterionIds).toEqual([
       "AC-1",
       "AC-2",
+      "AC-3",
       "AC-4",
+      "AC-5",
     ]);
     expect(
       result.evidence.filter((item) => item.blocking).map((item) => item.id),
@@ -596,6 +735,67 @@ describe("Specification fixture boundary", () => {
       attemptsUsed: 1,
     });
   });
+
+  it.each(["missing payload", "extra field", "accessor payload"] as const)(
+    "terminates an identifiable current attempt with a malformed envelope: %s",
+    (problem) => {
+      const session = open(completeIssue, fixtureLimits, baseline);
+      const original = propose(session, completeDraft);
+      const started = ok(session, {
+        type: "begin-proposal",
+        proposal: { kind: "draft" },
+      });
+      const malformed = (expected: DiscoveryView["expected"]) => {
+        const header = { type: "submit-proposal", expected };
+        if (problem === "missing payload") return header;
+        if (problem === "extra field") {
+          return {
+            ...header,
+            payload: completeDraft,
+            unexpected: "SYNTHETIC-PRIVATE",
+          };
+        }
+        return Object.defineProperty(header, "payload", {
+          enumerable: true,
+          get() {
+            throw new Error("The payload accessor must not run");
+          },
+        });
+      };
+
+      expectBlocked(
+        session.dispatch(malformed(original.expected), 0),
+        "stale-revision",
+      );
+      expect(session.read(0)).toEqual(started);
+
+      const result = session.dispatch(malformed(started.expected), 0);
+      expectBlocked(result, "invalid-proposal");
+      expect(JSON.stringify(result)).not.toContain("SYNTHETIC-PRIVATE");
+      const settled = session.read(0);
+      expect(settled).toMatchObject({
+        attemptsUsed: started.attemptsUsed,
+        expected: { revision: started.expected.revision + 1 },
+        baseline: original.baseline,
+        decisions: original.decisions,
+        draft: original.draft,
+        pending: null,
+        review: "incomplete",
+        blockers: [{ code: "invalid-proposal" }],
+      });
+
+      const response = {
+        type: "submit-proposal",
+        payload: completeDraft,
+      } as const;
+      expectBlocked(
+        session.dispatch({ ...response, expected: started.expected }, 0),
+        "stale-revision",
+      );
+      expectBlocked(send(session, response), "no-proposal");
+      expect(session.read(0)).toEqual(settled);
+    },
+  );
 
   it("cancels terminally and ignores late responses", () => {
     const session = open();

@@ -84,14 +84,19 @@ transcript, replay system or persisted state.
   decisions or evidence, missing criteria or live blockers keep the draft
   incomplete. It is inspectable, not eligible for content review. With no such
   conditions, it is a **candidate** for content review, not approved content.
+  Starting a replacement proposal keeps the previous draft inspectable but
+  blocks content review until a valid response settles the proposal. A rejected
+  response keeps the previous draft and exposes a correction blocker instead.
   An exactly approved, complete source follows `existing-baseline` directly;
   complete unapproved input takes the zero-question `needs-draft` path.
 - Stale actions, malformed commands and invalid decisions do not change material
-  state. A malformed response to a current pending attempt ends that attempt,
-  preserves material state and returns a sanitized correction blocker. A new
-  attempt is explicit. Cancellation is terminal; it drops transient draft and
-  pending response and rejects late actions. At expiry, no further material
-  transition or review eligibility is available, but the owner can still cancel.
+  state. A response with an identifiable `submit-proposal` type and exact current
+  stamp ends its pending attempt even if the envelope or payload is malformed.
+  The core preserves material state and returns a sanitized correction blocker.
+  An older stamp cannot end the current attempt, and a new attempt is explicit.
+  Cancellation is terminal; it drops transient draft and pending response and
+  rejects late actions. At expiry, no further material transition or review
+  eligibility is available, but the owner can still cancel.
 
 ## Limits and trust
 
@@ -127,14 +132,15 @@ interfaces must escape display content and must not log raw evidence or answers.
 The [discovery tests](../tests/discovery.test.ts) replay these two fixture entry
 points without services or provider execution:
 
-| Simulation     | Intake                                              | Decisions and draft                                                                                                                                                                                                     | Revisit                                                                                                                                           |
-| -------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New idea       | `summary-export@v1`, no issue identity              | Discuss export access; defer it; answer filename separately. The first draft is incomplete. Explicit member access, field selection and a free-text empty-export policy make the next draft a content-review candidate. | Reopen access: field/empty decisions require reconsideration; filename survives and the draft is withdrawn.                                       |
-| Existing issue | Fixture issue 42 at `r2`, approved baseline at `r1` | Same decision sequence. The draft review adds AC-4, changes AC-2, retires AC-3 and retains AC-1. The original approval and baseline don't change.                                                                       | Same invalidation; no replacement snapshot is issued. The separate exact `r1` case reviews its existing baseline with zero questions or attempts. |
+| Simulation     | Intake                                              | Decisions and draft                                                                                                                                                                                                   | Revisit                                                                                                                                           |
+| -------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New idea       | `summary-export@v1`, no issue identity              | Discuss and defer access, then choose `summary.csv`. The first draft is incomplete. The final candidate specifies member access, totals without names, a header-only CSV for empty projects, and the chosen filename. | Reopen access: field/empty decisions require reconsideration; filename survives and the draft is withdrawn.                                       |
+| Existing issue | Fixture issue 42 at `r2`, approved baseline at `r1` | Same decisions. AC-2 changes access; AC-3 keeps its identity and changes to header-only. AC-4 adds field coverage and AC-5 adds filename coverage. AC-1 and the baseline are unchanged.                               | Same invalidation; no replacement snapshot is issued. The separate exact `r1` case reviews its existing baseline with zero questions or attempts. |
 
-Tests also cover malformed data, dependency constraints, option refresh, stale
-or cancelled responses, boundary equality and overflow, unresolved evidence,
-and ID reuse. There is no approval or dispatch result, provider, I/O, CLI/UI,
+Tests also cover a separate legacy criterion retirement, pending and rejected
+replacements, malformed envelopes, stale or cancelled responses, dependency
+constraints, option refresh, boundary equality and overflow, unresolved
+evidence, and ID reuse. There is no approval or dispatch result, provider, I/O, CLI/UI,
 persistence or new dependency. The next separately authorized assignment is
 exact content review and synthetic publication authorization and read-back.
 It must decide the exact content/approval binding, source and target checks,
