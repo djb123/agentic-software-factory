@@ -36,3 +36,6 @@ export type {
   SkillInstructionBudget,
   SkillSelection,
 } from "./skills/select-assignment-skills.js";
+export { openDiscoverySession } from "./discovery/session.js";
+export { discoveryLimitCeilings } from "./discovery/contracts.js";
+export type * from "./discovery/contracts.js";

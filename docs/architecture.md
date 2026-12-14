@@ -3,7 +3,7 @@
 Status: shared domain and synthetic execution engine with a separate experimental Codex spike; product direction
 approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7),
 with Phase 1 interfaces defined by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9),
-lightweight discovery direction approved by [Issue #41](https://github.com/djb123/agentic-software-factory/issues/41),
+lightweight discovery direction accepted in [ADR 0006](adr/0006-phase-1-lightweight-discovery.md),
 and supervised execution direction approved by [Issue #33](https://github.com/djb123/agentic-software-factory/issues/33).
 No new live execution is enabled.
 Update this specification as approved issues change the architecture; capture
@@ -212,9 +212,9 @@ containment or human approval. UI and UX reviews remain separate disciplines.
 ## Phase 1 lightweight issue refinement and discovery
 
 The [Issue #41 design](interactive-discovery.md) brings a short intake, decision
-and draft-review experience forward from richer Phase 2 workspaces. Proposed
-`factory refine <issue>` and `factory discover` share a provider-neutral
-TypeScript core with the eventual local UI. Well-defined stories bypass the
+and draft-review experience forward from richer Phase 2 workspaces. Issue #45
+implements the [bounded TypeScript core](discovery-core.md) for fixtures only.
+The proposed CLI commands and eventual local UI will share it. Well-defined stories bypass the
 interview; clarification resolves material decisions in dependency order.
 The existing specification skill owns criterion authoring. Discovery can prepare
 a reviewable draft, not authorize publication, planning or dispatch.
@@ -223,10 +223,10 @@ GitHub remains authoritative for approved work items. A separately trusted path
 verifies the exact current source and human-approved content before passing
 an unchanged `WorkItemSnapshot` contract into existing assessment and plan
 authorization boundaries. Draft state, intake decisions and staleness checks
-stay outside the execution DAG. Initial delivery is fixture-only; real model
-interaction, GitHub access and trusted PR delivery have separate prerequisites.
-[Proposed ADR 0006](adr/0006-phase-1-lightweight-discovery.md) records the
-sequencing amendment for review without changing accepted security controls.
+stay outside the execution DAG. Exact content review and synthetic publication
+are a separate assignment; real model interaction, GitHub access and trusted PR
+delivery have separate prerequisites. ADR 0006 changes sequencing, not security
+controls or authorization.
 
 ## Phase 2 interactive skill workspaces
 
@@ -387,8 +387,8 @@ alternative for future selective reevaluation under the triggers above.
 
 1. **Functional Factory:** the synthetic core is complete for the current slice.
    The six initial skills are authored and catalog-backed synthetic selection is
-   tested. The [Issue #41 refinement design](interactive-discovery.md) proposes
-   separately approved method, core and exact-review fixtures, then the
+   tested. The [discovery method and core](discovery-core.md) are fixture-only.
+   Next are separately approved exact-review and publication fixtures, then the
    provider-neutral CLI and diagnostics against the synthetic core. Add the
    minimal local SvelteKit simulation UI after the CLI. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.

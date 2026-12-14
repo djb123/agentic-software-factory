@@ -42,9 +42,10 @@ registered in a reviewed local index. The synthetic caller checks exact versions
 package bytes and assignment budgets; it does not activate skills in a provider
 or establish their behavioral effectiveness.
 
-**Next:** the [Issue #41 refinement design](docs/interactive-discovery.md) proposes
-a fixture-based discovery core, then the provider-neutral CLI, diagnostics and
-minimal simulation UI. Real supervised execution requires separate acceptance;
+The [bounded discovery core](docs/discovery-core.md) handles new ideas and
+existing issues in simulation. **Next:** exact-review and synthetic publication
+fixtures, then provider-neutral CLI, diagnostics and the minimal simulation UI.
+Real supervised execution requires separate acceptance;
 roadmap entries do not authorize implementation.
 
 ## Architecture direction
@@ -190,8 +191,8 @@ mandatory; the builder's self-review does not replace it.
 ## Roadmap
 
 1. **Functional Factory:** the current synthetic core, skill authoring and catalog
-   selection are complete. Follow the [refinement design](docs/interactive-discovery.md)
-   with separately approved synthetic discovery fixtures, a provider-neutral CLI
+   selection are complete. Follow the [bounded discovery core](docs/discovery-core.md)
+   with separately approved exact-review and publication fixtures, a provider-neutral CLI
    and diagnostics, then the minimal local SvelteKit simulation UI. Separately
    qualify Codex for supervised execution before enabling it. Demonstrate an
    independently reviewed issue-to-PR flow only after execution and trusted GitHub

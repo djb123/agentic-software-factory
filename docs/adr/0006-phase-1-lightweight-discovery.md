@@ -1,9 +1,13 @@
 # 0006 — Lightweight issue refinement and discovery in Phase 1
 
 - Date: 2026-12-13
-- Status: Proposed
+- Status: Accepted
+- Approval: The maintainer explicitly accepted this direction on December 13,
+  2026 in the project conversation and merged [PR #44](https://github.com/djb123/agentic-software-factory/pull/44).
+  [Issue #45](https://github.com/djb123/agentic-software-factory/issues/45)
+  authorizes recording that decision and implementing only the bounded synthetic core.
 - Issue: [#41](https://github.com/djb123/agentic-software-factory/issues/41)
-- Proposed amendment: [ADR 0003](0003-phase-1-local-ui-and-shared-core.md) and [ADR 0005](0005-provider-managed-supervised-execution.md) for interface scope and delivery sequencing only.
+- Amends: [ADR 0003](0003-phase-1-local-ui-and-shared-core.md) and [ADR 0005](0005-provider-managed-supervised-execution.md) for interface scope and delivery sequencing only.
 
 ## Context
 
@@ -23,7 +27,7 @@ requires separate acceptance for real execution.
   from CLI to local simulation UI: delivers a useful path without adding an
   execution workflow or long-lived session infrastructure.
 
-## Proposed decision and rationale
+## Decision and rationale
 
 Choose the third option. After the catalog, define and test the bounded
 [discovery design](../interactive-discovery.md) with fixtures, then surface it
@@ -44,7 +48,8 @@ authorized.
 
 ## Validation and follow-up
 
-The design documents fixture cases and small separately approved assignments.
-Documentation review and repository checks do not prove the proposed runtime
-or integrations. This proposed amendment records no new accepted ADR;
-independent review and an explicit human decision must precede acceptance.
+The [discovery core contract](../discovery-core.md) documents the Issue #45
+fixture cases, limits and remaining work. This acceptance is a sequencing
+decision, not approval to merge that implementation or approval of its future
+integrations. Independent review and explicit human merge approval remain
+separate, as does supervised provider acceptance under ADR 0005.

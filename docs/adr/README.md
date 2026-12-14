@@ -22,7 +22,8 @@ and are recorded in the [living architecture](../architecture.md).
 - [0005 — Provider-managed supervised execution and deferred external containment](0005-provider-managed-supervised-execution.md)
   — Accepted under Issue #33; updates Phase 1 sequencing without enabling real execution or weakening unattended gates.
 - [0006 — Lightweight issue refinement and discovery in Phase 1](0006-phase-1-lightweight-discovery.md)
-  — Proposed under Issue #41; narrows the portion of interactive discovery brought forward, without changing execution authority.
+  — Accepted by the maintainer on December 13, 2026 ([PR #44](https://github.com/djb123/agentic-software-factory/pull/44));
+  acceptance recorded under Issue #45. Narrows the discovery brought forward without changing execution authority.
 
 ## Conventions
 
