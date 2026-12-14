@@ -7,15 +7,14 @@ import type { InteractionResult } from "./controller.js";
 import { fixtures } from "./fixtures.js";
 
 export function welcome(name: string, version: string) {
-  return String.raw`
-      ( )
-       )
-      | |  /| /|
-    __| |_| |/ |__
-   |  [o]  [o]    |---[ ]---[ ]
-   |____[_]_______|   o-----o
+  return `       )    )              ${name.toUpperCase()}
+      ||   ||              v${version}
+   ___||___||___           SIMULATION MODE
+  /____________/|
+ |  []  []  [] | |         Ideas in.
+ |  []  []  __ | /         Quality software out.
+ |_________|__||/
 
-${name} | factory ${version}
 SIMULATION ONLY - local fixtures; no provider, GitHub write, or execution.
 
 Commands

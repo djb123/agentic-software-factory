@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import manifest from "../package.json" with { type: "json" };
 import type { InteractionEvent } from "../src/cli/controller.js";
 import { candidate, event } from "./fixtures/factory-cli.js";
 
@@ -72,9 +73,18 @@ describe("compiled factory executable", () => {
     const welcome = run([]);
     expect(welcome.status).toBe(0);
     expect(welcome.stderr).toBe("");
-    expect(welcome.stdout).toContain("[o]  [o]");
-    expect(welcome.stdout).toContain("Agentic Software Factory | factory");
-    expect(welcome.stdout).toContain("SIMULATION ONLY");
+    expect(welcome.stdout.split("\n").slice(0, 7)).toEqual([
+      "       )    )              AGENTIC SOFTWARE FACTORY",
+      `      ||   ||              v${manifest.version}`,
+      "   ___||___||___           SIMULATION MODE",
+      "  /____________/|",
+      " |  []  []  [] | |         Ideas in.",
+      " |  []  []  __ | /         Quality software out.",
+      " |_________|__||/",
+    ]);
+    expect(welcome.stdout).toContain(
+      "SIMULATION ONLY - local fixtures; no provider, GitHub write, or execution.",
+    );
     expect(welcome.stdout).toContain("factory refine 42@r1");
     expect(welcome.stdout).not.toContain("\x1b");
     expect(run(["--help"]).stdout).toBe(welcome.stdout);
@@ -200,7 +210,7 @@ describe("compiled factory executable", () => {
       for (const value of [
         "\x1b",
         "factory>",
-        "[o]  [o]",
+        "Quality software out.",
         "content-approval",
         "publication-authorization",
       ]) {
