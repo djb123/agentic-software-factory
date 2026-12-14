@@ -191,6 +191,7 @@ describe("compiled factory executable", () => {
         event(6, "approve"),
         event(6, "authorize"),
         event(6, "publish"),
+        event(6, "cancel"), // Must not replace the verified terminal result.
       ]);
       const result = run([...args, "--headless"], input);
       expect(result.status).toBe(0);
@@ -223,10 +224,10 @@ describe("compiled factory executable", () => {
     },
   );
 
-  it("replays a zero-question approved baseline and verifies no new revision", () => {
+  it("stops after verifying a zero-question approved baseline", () => {
     const result = run(
       ["refine", "42@r1", "--headless"],
-      script([event(0, "review"), event(0, "verify")]),
+      script([event(0, "review"), event(0, "verify"), event(0, "cancel")]),
     );
     expect(result.status).toBe(0);
     expect(messages(result.stdout)).toMatchObject([
@@ -241,6 +242,25 @@ describe("compiled factory executable", () => {
       { preview: { operation: "verify" } },
       { snapshot: { source: { id: "42", revision: "r1" } } },
     ]);
+  });
+
+  it("preserves an earlier replay rejection without replacing the verified result", () => {
+    const result = run(
+      ["refine", "42@r1", "--headless"],
+      script([
+        event(1, "review"),
+        event(0, "review"),
+        event(0, "verify"),
+        event(0, "cancel"),
+      ]),
+    );
+    expect(result.status).toBe(1);
+    const rows = messages(result.stdout);
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toMatchObject({ blocker: { code: "stale-revision" } });
+    expect(rows.at(-1)).toMatchObject({
+      snapshot: { source: { revision: "r1" } },
+    });
   });
 
   it("rejects stale revision input without restamping and preserves the deferred blocker", () => {
@@ -292,7 +312,7 @@ describe("compiled factory executable", () => {
           "answer a-access members",
           "answer b-fields summary",
           "say c-empty Header row only",
-          "say d-name export\x1b[31m\u202e.csv",
+          "say d-name export<U+001B>\x1b[31m<U+202E>\u202e.csv",
           "draft",
           "review",
           "approve",
@@ -307,7 +327,12 @@ describe("compiled factory executable", () => {
       expect(result.stdout).toContain("Why: Access changes");
       expect(result.stdout).toContain("assumption: Most summaries are small.");
       expect(result.stdout).toContain("EXACT SYNTHETIC REVIEW");
-      expect(result.stdout).toContain("<U+001B>[31m<U+202E>.csv");
+      expect(result.stdout).toContain(
+        "export<<U+001B><U+001B>[31m<<U+202E><U+202E>.csv",
+      );
+      expect(result.stdout).toContain(
+        '"statement": "Downloaded filename: export<<U+001B>\\u001b[31m<<U+202E><U+202E>.csv"',
+      );
       expect(result.stdout).not.toContain("\x1b");
       expect(result.stdout).not.toContain("\u202e");
       expect(result.stdout).toContain("Verified synthetic snapshot");

@@ -5,7 +5,12 @@ import {
   scenario,
   sessionLimits,
 } from "../src/cli/fixtures.js";
-import { machineResult } from "../src/cli/presentation.js";
+import {
+  machineLine,
+  machineResult,
+  terminalResult,
+} from "../src/cli/presentation.js";
+import { replayEvents } from "../src/cli/replay.js";
 import { openDiscoverySession } from "../src/index.js";
 import { candidate, event } from "./fixtures/factory-cli.js";
 
@@ -165,6 +170,30 @@ describe("Factory interaction controller", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("distinguishes literal markers in terminal review without changing approved bytes", () => {
+    const fixture = scenario("idea");
+    const write = vi.spyOn(fixture.adapter, "write");
+    const controller = openInteraction(fixture);
+    const filename = "export<U+202E>\u202e.csv";
+    for (const step of candidate(filename)) controller.perform(step);
+
+    const result = controller.perform(event(6, "review"));
+    const issue = result.preview?.issue;
+    expect(issue?.body).toContain(`Downloaded filename: ${filename}`);
+    expect(terminalResult(result)).toContain(
+      "Downloaded filename: export<<U+202E><U+202E>.csv",
+    );
+    const json = machineLine(machineResult(result));
+    expect(json).not.toContain("\u202e");
+    expect(JSON.parse(json)).toMatchObject({ preview: { issue } });
+    for (const action of ["approve", "authorize", "publish"]) {
+      expect(controller.perform(event(6, action)).blocker).toBeUndefined();
+    }
+    expect(write).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ issue }),
+    );
+  });
+
   it("requires fresh protected decisions after a stale preview or changed decisions", () => {
     const fixture = scenario("idea");
     const write = vi.spyOn(fixture.adapter, "write");
@@ -298,6 +327,41 @@ describe("Factory interaction controller", () => {
       expect(controller.perform(event(6, "publish")).blocker?.code).toBe(
         "reconciliation-required",
       );
+      expect(write).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["write-conflict", "reconciliation-required"] as const)(
+    "stops replay on %s before another action can replace the terminal result",
+    (code) => {
+      const fixture = scenario("idea");
+      const write = vi.spyOn(fixture.adapter, "write");
+      if (code === "write-conflict") {
+        write.mockReturnValue({ status: "conflict" });
+      } else {
+        vi.spyOn(fixture.adapter, "readIssue").mockReturnValue(null);
+      }
+      const controller = openInteraction(fixture);
+      const perform = vi.fn(controller.perform);
+      const report = vi.fn();
+      const events = [
+        ...candidate(),
+        event(6, "review"),
+        event(6, "approve"),
+        event(6, "authorize"),
+        event(6, "publish"),
+        event(6, "status"),
+        event(6, "cancel"),
+      ];
+
+      expect(replayEvents(events, perform, report)).toBe(1);
+      expect(perform).toHaveBeenCalledTimes(10);
+      expect(report).toHaveBeenCalledTimes(10);
+      expect(report).toHaveBeenLastCalledWith(
+        expect.objectContaining({ blocker: expect.objectContaining({ code }) }),
+        9,
+      );
+      expect(report.mock.lastCall?.[0]).not.toHaveProperty("snapshot");
       expect(write).toHaveBeenCalledTimes(1);
     },
   );

@@ -70,9 +70,11 @@ and a recommendation when the fixture has one. Use the question ID shown:
   `cancel`, Ctrl+C, or EOF ends the interactive session. There is no resume.
 
 Terminal output uses text labels rather than color, even on a color terminal.
-The supplied review bytes are rendered as text, with control characters shown
-as visible codes, never emitted as terminal commands. Nothing is animated or
-repainted.
+In review text, actual controls are shown as visible codes (for example
+`<U+202E>`); a literal `<` is doubled, so the literal text `<U+202E>` renders as
+`<<U+202E>`. The display encoding does not change approved bytes or the exact
+preview decoded from headless JSON. Controls are never emitted as terminal
+commands. Nothing is animated or repainted.
 
 ## Headless replay
 
@@ -188,10 +190,13 @@ the core's revision stamp, focused question, decision statuses and dependencies,
 blockers, review eligibility, proposal state, and draft revision. Results may
 include `discussion`, an exact `preview` or an inspectable `draft` on explicit
 review, `recorded` (the name of the synthetic decision only), a verified
-`snapshot`, or `blocker: {code, nextAction}`. Core rejections use `ok: false`;
-later scripted events can continue against the stated revisions, unless the
-session was cancelled. A status-only script with `"events": []` prints the
-initial view and does not approve or publish anything.
+`snapshot`, or `blocker: {code, nextAction}`. Core rejections use `ok: false`.
+Later scripted events can continue against the stated revisions until
+cancellation, verified publication or baseline verification, a write conflict,
+or a reconciliation-required blocker. That outcome is the final result
+record; remaining events are not applied. Earlier replay rejections still
+produce exit status 1 after verification. A status-only script with
+`"events": []` prints the initial view and does not approve or publish anything.
 
 `factory doctor --json` instead emits one `doctor` record: CLI version, actual
 Node runtime, setup requirements, fixtures and available/unavailable capabilities.
@@ -200,7 +205,7 @@ current runtime and built-in simulation commands.
 
 | Exit | Meaning                                                                                                            |
 | ---: | ------------------------------------------------------------------------------------------------------------------ |
-|    0 | Command or all supplied replay actions succeeded; inspect the view for unresolved work                             |
+|    0 | Command or all applied replay actions succeeded; inspect the view for unresolved work                              |
 |    1 | Rejected replay action, unsupported runtime reported by doctor, expired interactive session, or simulation failure |
 |    2 | Usage, input format, input size or read deadline error                                                             |
 |  130 | Cancelled session or input interruption; no further replay actions apply                                           |

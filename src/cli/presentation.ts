@@ -75,11 +75,14 @@ export function doctorText(report: ReturnType<typeof doctor>) {
 const controls = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
 function safeInline(value: string) {
-  return value.replace(
-    controls,
-    (char) =>
-      `<U+${char.codePointAt(0)?.toString(16).toUpperCase().padStart(4, "0")}>`,
-  );
+  // Reserve a single opening angle bracket for control markers.
+  return value
+    .replaceAll("<", "<<")
+    .replace(
+      controls,
+      (char) =>
+        `<U+${char.codePointAt(0)?.toString(16).toUpperCase().padStart(4, "0")}>`,
+    );
 }
 
 function safeBody(body: string) {
@@ -243,6 +246,7 @@ function exactReview(preview: SyntheticReviewPreview) {
             : undefined;
       return `  ${question.id}: ${status.kind}${selected === undefined ? "" : ` - ${safeInline(selected)}`}`;
     }),
+    "Display: controls use <U+...>; a literal < is doubled. Approved bytes are unchanged.",
     `Title: ${safeInline(preview.issue.title)}`,
     "Body:",
     safeBody(preview.issue.body),

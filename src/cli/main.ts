@@ -26,6 +26,7 @@ import {
   terminalStatus,
   welcome,
 } from "./presentation.js";
+import { replayEvents, sessionExitCode } from "./replay.js";
 
 const { stdin, stdout, stderr } = process;
 const { version } = manifest;
@@ -122,9 +123,7 @@ async function headless(fixture: FixtureId, cancelled: AbortSignal) {
       view: sessionStatus(controller.read(0)),
     }),
   );
-  let exitCode = 0;
-  for (const [index, event] of events.entries()) {
-    const result = controller.perform(event);
+  return replayEvents(events, controller.perform, (result, index) => {
     out(
       machineLine({
         type: "result",
@@ -133,10 +132,7 @@ async function headless(fixture: FixtureId, cancelled: AbortSignal) {
         ...machineResult(result),
       }),
     );
-    if (result.view.review === "cancelled") return 130;
-    if (result.blocker) exitCode = 1;
-  }
-  return exitCode;
+  });
 }
 
 async function interactive(fixture: FixtureId, cancelled: AbortSignal) {
@@ -186,16 +182,11 @@ async function interactive(fixture: FixtureId, cancelled: AbortSignal) {
           result = perform({ type: "respond" });
         }
         render(result);
-        if (view.review === "cancelled") {
-          out("Cancelled simulation.");
-          return 130;
+        const exitCode = sessionExitCode(result);
+        if (exitCode !== undefined) {
+          if (exitCode === 130) out("Cancelled simulation.");
+          return exitCode;
         }
-        if (result.snapshot) return 0;
-        if (
-          result.blocker?.code === "reconciliation-required" ||
-          result.blocker?.code === "write-conflict"
-        )
-          return 1;
         if (!result.preview && !result.discussion && !result.recorded)
           out(terminalStatus(view));
       } else if (line.trim()) {
