@@ -1,11 +1,13 @@
 # Phase 1 interactive discovery and issue refinement
 
-Status: design for review under [Issue #41](https://github.com/djb123/agentic-software-factory/issues/41).
-The roadmap direction is maintainer-approved; this proposal authorizes no
-implementation or live access. It starts after the [Issue #42 catalog](foundational-sdlc-skills.md#implemented-local-catalog-and-selection)
+Status: approved design from [Issue #41](https://github.com/djb123/agentic-software-factory/issues/41)
+and [PR #44](https://github.com/djb123/agentic-software-factory/pull/44).
+It starts after the [Issue #42 catalog](foundational-sdlc-skills.md#implemented-local-catalog-and-selection)
 merged in [PR #43](https://github.com/djb123/agentic-software-factory/pull/43).
-[Proposed ADR 0006](adr/0006-phase-1-lightweight-discovery.md) records the narrow
-sequencing change for human review. Issue #21 remains separate.
+[Accepted ADR 0006](adr/0006-phase-1-lightweight-discovery.md) records the narrow
+sequencing change. [Issue #45](https://github.com/djb123/agentic-software-factory/issues/45)
+authorizes assignment 1 only; see the [implemented method and core](discovery-core.md).
+The design does not authorize live access. Issue #21 remains separate.
 
 ## Two entry points, one short workflow
 
@@ -258,7 +260,8 @@ Approved Obsidian knowledge integration remains Phase 3.
 
 ## Proposed implementation assignments
 
-These are recommendations for separate issues, not filed or approved assignments.
+Only assignment 1 is authorized here, under Issue #45. The remaining assignments
+describe follow-up scope and require separate authorization.
 
 ### 1. Original method and bounded synthetic core
 

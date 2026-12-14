@@ -1036,3 +1036,18 @@ in Phase 2 and records the scope change in [proposed ADR 0006](adr/0006-phase-1-
 No code, skill package, integration, permission or dependency changed. The
 follow-up assignments require separate approval, and the design stops at a
 draft PR for independent review and explicit human merge approval.
+
+## Issue #45 — Bounded synthetic discovery core
+
+Recorded the maintainer's explicit December 13, 2026 acceptance of
+[ADR 0006](adr/0006-phase-1-lightweight-discovery.md) following PR #44. That
+sequencing decision is distinct from implementation review and merge approval
+and does not change ADR 0005 or security policy.
+
+Implemented a single in-memory discovery owner for versioned ideas and exact
+issue revisions, with explicit fixture limits, dependent prompt reconsideration
+and a specification handoff. The [contract and simulation traces](discovery-core.md)
+show the direct-review paths, incomplete drafts, criterion identity changes and
+baseline preservation. The existing specification package, catalog and
+planning/execution contracts are unchanged. Exact content approval and mediated
+synthetic publication/read-back remain the next separately authorized assignment.
