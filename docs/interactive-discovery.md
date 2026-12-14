@@ -11,6 +11,10 @@ authorizes assignment 1; see the [implemented method and core](discovery-core.md
 the [fixture-only assignment 2 boundary](discovery-core.md#exact-review-and-synthetic-publication).
 The design does not authorize live access. Issue #21 remains separate.
 
+[Issue #49](https://github.com/djb123/agentic-software-factory/issues/49)
+implements assignment 3; see the [Factory CLI guide](factory-cli.md) for the
+actual terminal and replay contract. The sketches below remain design context.
+
 ## Two entry points, one short workflow
 
 - **Refine an issue:** start with an exact issue revision and target, plus any
@@ -262,8 +266,8 @@ Approved Obsidian knowledge integration remains Phase 3.
 
 ## Proposed implementation assignments
 
-Issues #45 and #47 cover assignments 1 and 2, respectively. The CLI and
-simulation UI describe follow-up scope and require separate authorization.
+Issues #45, #47 and #49 cover assignments 1–3. The simulation UI is follow-up
+scope and requires separate authorization.
 
 ### 1. Original method and bounded synthetic core
 

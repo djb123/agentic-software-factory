@@ -9,7 +9,11 @@
     "node": ">=24 <25",
     "npm": ">=11 <12"
   },
+  "bin": {
+    "factory": "dist/cli/main.js"
+  },
   "scripts": {
+    "factory": "node dist/cli/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { WorkItemSnapshot } from "../domain/contracts.js";
 import { checkBudget } from "./boundary.js";
 import { discoveryLimitCeilings } from "./contracts.js";
-import type { DiscoveryIntake } from "./contracts.js";
+import type { DiscoveryIntake, SpecificationContent } from "./contracts.js";
 
 export type SyntheticReviewBasis = Pick<
   DiscoveryIntake,
@@ -14,6 +14,36 @@ export interface SyntheticIssueContent {
   readonly body: string;
   readonly scopeIds: readonly string[];
   readonly criterionIds: readonly string[];
+}
+
+/** The exact serialization used for review and for seeding approved fixtures. */
+export function issueContent(
+  content: SpecificationContent,
+): SyntheticIssueContent {
+  const scope = content.scope.map(({ id, statement }) => ({ id, statement }));
+  const criteria = content.criteria.map(
+    ({ id, scopeId, requirementId, statement }) => ({
+      id,
+      scopeId,
+      requirementId,
+      statement,
+    }),
+  );
+  return {
+    title: content.title,
+    body: JSON.stringify(
+      {
+        outcome: content.outcome,
+        scope,
+        exclusions: content.exclusions,
+        criteria,
+      },
+      null,
+      2,
+    ),
+    scopeIds: scope.map(({ id }) => id),
+    criterionIds: criteria.map(({ id }) => id),
+  };
 }
 
 export interface SyntheticIssue extends SyntheticIssueContent {

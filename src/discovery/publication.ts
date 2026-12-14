@@ -7,10 +7,9 @@ import { discoveryLimitCeilings } from "./contracts.js";
 import type { DiscoveryView, SpecificationContent } from "./contracts.js";
 import { openDiscoverySession } from "./session.js";
 import { changesById } from "./specification.js";
-import { syntheticIssueLimits } from "./synthetic-issue.js";
+import { issueContent, syntheticIssueLimits } from "./synthetic-issue.js";
 import type {
   SyntheticIssueAdapter,
-  SyntheticIssueContent,
   SyntheticReviewBasis,
 } from "./synthetic-issue.js";
 
@@ -20,33 +19,6 @@ function freeze<T>(value: T): T {
     Object.freeze(value);
   }
   return value;
-}
-
-function issueContent(content: SpecificationContent): SyntheticIssueContent {
-  const scope = content.scope.map(({ id, statement }) => ({ id, statement }));
-  const criteria = content.criteria.map(
-    ({ id, scopeId, requirementId, statement }) => ({
-      id,
-      scopeId,
-      requirementId,
-      statement,
-    }),
-  );
-  return {
-    title: content.title,
-    body: JSON.stringify(
-      {
-        outcome: content.outcome,
-        scope,
-        exclusions: content.exclusions,
-        criteria,
-      },
-      null,
-      2,
-    ),
-    scopeIds: scope.map(({ id }) => id),
-    criterionIds: criteria.map(({ id }) => id),
-  };
 }
 
 function basisOf({

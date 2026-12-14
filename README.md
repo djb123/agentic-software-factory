@@ -7,8 +7,9 @@ A CLI-first, local-first engineering platform in development: turn approved GitH
 Issues into tested, independently reviewed pull requests using OpenAI Codex and
 deterministic TypeScript orchestration. Humans retain merge authority.
 
-**Status: synthetic planning and execution.** The complete issue-to-PR workflow
-and Factory CLI are not implemented. The shared core simulates bounded assignments,
+**Status: functional simulation CLI.** Explore fixture discovery, refinement,
+exact review and synthetic publication locally. The complete issue-to-PR
+workflow is not implemented. The shared core simulates bounded assignments,
 quality gates and revisions; the separate read-only Codex spike does not enable
 supervised execution. The source repository is public; the npm package remains
 unpublished with `private: true`.
@@ -45,8 +46,9 @@ or establish their behavioral effectiveness.
 The [bounded discovery core](docs/discovery-core.md) handles new ideas and
 existing issues in simulation. The [synthetic publication boundary](docs/discovery-core.md#exact-review-and-synthetic-publication)
 keeps content approval separate from write authorization and hands off only
-verified fixture issues. **Next, subject to separate approval:** provider-neutral
-CLI and diagnostics, then the minimal simulation UI.
+verified fixture issues. The [Factory CLI](docs/factory-cli.md) exposes this flow
+and local readiness diagnostics. **Next, subject to separate approval:** design
+the local UI shell, lifecycle and authorization, then build the minimal Control Room simulation.
 Real supervised execution requires separate acceptance;
 roadmap entries do not authorize implementation.
 
@@ -58,7 +60,7 @@ the factory cannot run an issue end to end.
 
 ```mermaid
 flowchart LR
-    Developer[Developer] --> CLI[Future Factory CLI]
+    Developer[Developer] --> CLI[Factory CLI - simulation today]
     UI[Future Phase 1 local UI] --> Core[Shared TypeScript core]
     CLI --> Core
     Core --> Policy[Deterministic engineering policy]
@@ -101,8 +103,8 @@ richer product planning and interactive skill workspaces.
 
 ## Adoption and getting started
 
-For now, clone the source to inspect, test or contribute to the foundation. There
-is no published npm package, installable Factory CLI or production adoption path.
+Clone the source to try the simulation or contribute. There is no published npm
+package or production adoption path.
 The intended model is a separate local factory checkout working against explicitly
 authorized product repositories, using the developer's accounts rather than a
 shared hosted credential service.
@@ -133,7 +135,24 @@ Normal quality checks need no Codex installation, authentication or live model c
 | `npm run format`       | Apply formatting                              |
 | `npm test`             | Run deterministic tests                       |
 | `npm run build`        | Compile source to ignored `dist/`             |
+| `npm run factory --`   | Run the local simulation CLI after building   |
 | `npm run spike:codex`  | Explicit live model demonstration             |
+
+### Try the local simulation
+
+```sh
+npm run build
+node dist/cli/main.js
+node dist/cli/main.js doctor
+node dist/cli/main.js discover
+node dist/cli/main.js refine 42
+node dist/cli/main.js refine 42@r1
+```
+
+Issue selectors are built-in fixtures, not GitHub lookups. The exact approved
+fixture (`42@r1`) skips the interview: enter `review`, then `verify`. The
+[CLI guide](docs/factory-cli.md) covers headless replay, optional local linking,
+exit codes and what remains unavailable.
 
 ### Optional live experiment
 
@@ -153,18 +172,6 @@ identifier; do not publish raw output. The [spike report](docs/codex-execution-s
 documents the measured run and cleanup limits. This is not supervised factory
 execution or evidence of equivalent direct CLI permissions. No live call is
 needed to contribute.
-
-### Future CLI illustration — not implemented
-
-```text
-factory refine <issue>
-factory discover
-factory run --repo owner/product --issue 123
-factory ui
-```
-
-This is a proposed interaction only. The executable, flags and workflow are not
-available and are not a finalized CLI contract.
 
 ## Quality and safe execution
 
@@ -194,8 +201,9 @@ mandatory; the builder's self-review does not replace it.
 
 1. **Functional Factory:** the current synthetic core, skill authoring and catalog
    selection are complete, including [bounded discovery and synthetic publication](docs/discovery-core.md).
-   Next are the separately approved provider-neutral CLI and diagnostics, then
-   the minimal local SvelteKit simulation UI. Separately
+   The local simulation CLI and diagnostics are available. Next, subject to
+   separate approval, design the local UI shell, lifecycle and authorization,
+   then build the minimal SvelteKit Control Room simulation. Separately
    qualify Codex for supervised execution before enabling it. Demonstrate an
    independently reviewed issue-to-PR flow only after execution and trusted GitHub
    delivery are authorized. Defer external containment infrastructure and
