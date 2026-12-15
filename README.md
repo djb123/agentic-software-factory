@@ -205,13 +205,13 @@ mandatory; the builder's self-review does not replace it.
 
 1. **Functional Factory:** the current synthetic core, skill authoring and catalog
    selection are complete, including [bounded discovery and synthetic publication](docs/discovery-core.md).
-   The local simulation CLI and diagnostics are available. Next, subject to
-   separate approval, design the local UI shell, lifecycle and authorization,
-   then build the minimal SvelteKit Control Room simulation. Separately
-   qualify Codex for supervised execution before enabling it. Demonstrate an
-   independently reviewed issue-to-PR flow only after execution and trusted GitHub
-   delivery are authorized. Defer external containment infrastructure and
-   unattended operation.
+   The local simulation CLI and diagnostics are available. The
+   [local Control Room design](docs/adr/0007-local-control-room-boundary.md) is
+   accepted; implementing the minimal SvelteKit simulation requires a
+   separately approved issue. Qualify Codex for supervised execution before
+   enabling it. Demonstrate an independently reviewed issue-to-PR flow only
+   after execution and trusted GitHub delivery are authorized. Defer external
+   containment infrastructure and unattended operation.
 2. **Multi-Agent Factory:** specialized agents and reusable skills, managed
    worktrees and supervised parallel execution, risk-based routing, bounded revision loops,
    and richer interactive product planning and decision workspaces: per-question

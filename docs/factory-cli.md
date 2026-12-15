@@ -269,8 +269,8 @@ automatic retry, replacement owner, or synthetic snapshot.
 
 The terminal and replay adapters use the same controller and the
 [shared discovery and publication owners](discovery-core.md), with no new
-business rules in either presentation. A separately approved local UI
-shell/lifecycle/authorization design can reuse the same typed commands and
-derived view for the minimal SvelteKit Control Room simulation. No UI scaffold,
-repository setup, live provider, authentication, GitHub publication, planning,
-or execution is implemented here.
+business rules in either presentation. The
+[accepted Control Room design](local-control-room.md) reuses the same typed
+commands and derived view in a future SvelteKit simulation. Implementation
+requires separate approval. No UI scaffold, repository setup, live provider,
+authentication, GitHub publication, planning, or execution is implemented here.

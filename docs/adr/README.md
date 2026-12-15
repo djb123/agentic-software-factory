@@ -25,8 +25,10 @@ and are recorded in the [living architecture](../architecture.md).
   — Accepted by the maintainer on December 13, 2026 ([PR #44](https://github.com/djb123/agentic-software-factory/pull/44));
   acceptance recorded under Issue #45. Narrows the discovery brought forward without changing execution authority.
 - [0007 — Phase 1 local Control Room boundary](0007-local-control-room-boundary.md)
-  — Proposed under Issue #54. Specifies foreground launch, explicit browser
-  pairing and fixture-only UI ownership without authorizing implementation.
+  — Accepted by the maintainer on December 15, 2026 under Issue #54 after final
+  independent architecture and security review. Specifies foreground launch,
+  explicit browser pairing and fixture-only ownership; implementation remains
+  separately gated.
 
 ## Conventions
 

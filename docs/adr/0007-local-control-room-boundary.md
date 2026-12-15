@@ -1,8 +1,12 @@
 # 0007 — Phase 1 local Control Room boundary
 
 - Date: 2026-12-15
-- Status: Proposed
+- Status: Accepted
 - Issue: [#54](https://github.com/djb123/agentic-software-factory/issues/54)
+- PR: [#55](https://github.com/djb123/agentic-software-factory/pull/55)
+- Acceptance: On December 15, 2026, the maintainer explicitly accepted ADR 0007
+  and the Control Room architecture and confirmed that final independent
+  architecture and security review of the clarified design had passed.
 - Extends: [ADR 0003](0003-phase-1-local-ui-and-shared-core.md); constrains its first UI slice to the fixture-only workflow allowed by [ADR 0005](0005-provider-managed-supervised-execution.md) and [ADR 0006](0006-phase-1-lightweight-discovery.md).
 - Specification: [Control Room design](../local-control-room.md) and [threat model](../local-control-room-threat-model.md)
 
@@ -23,7 +27,7 @@ restriction, not authorization.
 | Transport    | SvelteKit form actions provide good native form semantics but would need extra plumbing for tab-local header credentials, versioned snapshots and reconnect. Same-origin JSON commands and snapshot queries fit the existing synchronous fixtures. SSE or WebSockets would add a long-lived connection and reconnect/replay policy without a producer that needs push.                                                                                       |
 | Pairing      | An ambient session cookie makes reload easier but cookies are not isolated by port and add CSRF and loopback cookie-handling concerns. Magic URLs, including fragments, risk disclosure through launch handoff or history. Manual one-time terminal pairing plus a memory-only, non-ambient bearer costs an extra step on load, but avoids both URL credentials and automatic credential attachment.                                                         |
 
-## Proposed decision
+## Accepted decision
 
 Use the local SvelteKit / Svelte 5 web application for Phase 1, as agreed with
 the maintainer. Use the built Node-adapter handler inside the foreground
@@ -59,7 +63,8 @@ rendered content. Restarting the process discards all state. Browser
 authorization proves possession of a local credential, not human identity
 or containment against a local process.
 
-Issue #54 adds only design documents. Local quality gates and exact-head CI
-belong to the delivery PR; they do not validate a server, browser or negative
-security case. Independent architecture/security review and explicit maintainer
-acceptance are required before implementation; human merge approval is separate.
+Issue #54 adds only design documents. The delivery PR records local quality
+gates and exact-head CI; these checks do not validate a server, browser or
+negative security case. Design acceptance is not approval to merge the PR or to
+start implementation. Human merge approval and a separately approved
+implementation issue are still required.

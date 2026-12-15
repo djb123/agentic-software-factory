@@ -1,10 +1,10 @@
-# Phase 1 Control Room: proposed implementation specification
+# Phase 1 Control Room: design and implementation specification
 
 [Issue #54](https://github.com/djb123/agentic-software-factory/issues/54) ·
-[Proposed ADR 0007](adr/0007-local-control-room-boundary.md) ·
+[Accepted ADR 0007](adr/0007-local-control-room-boundary.md) ·
 [Threat model and request policy](local-control-room-threat-model.md)
 
-This is a design against the accepted [guided CLI](factory-cli.md) and
+This is the accepted design against the [guided CLI](factory-cli.md) and
 [discovery/publication core](discovery-core.md), not a server or an implementation
 approval. The first release is useful without any live integration, and the CLI
 continues to work on its own.
@@ -361,12 +361,12 @@ Review-specific acceptance cases:
   or absent result is unavailable, an uncertain outcome never appears
   verified, and a new launch cannot recover the old evidence.
 
-Before implementation, the maintainer must accept the pairing/reload friction,
-support matrix, initial ceilings and foreground lifecycle, and the split between
-shell and discovery. Independent architecture/security review must confirm the
-request gate runs before framework/static handling, tab replacement and expiry
-cannot leak authority, and shutdown, duplicate handling and review have clear
-ownership. Verify supported browser behavior, built-handler routing and launch
-integration in authorized implementation work; if those assumptions do not hold,
-return to review rather than relax the boundary. Existing quality gates are not
-runtime, accessibility or security acceptance for this proposed design.
+The maintainer accepted the design after final independent architecture and
+security review. Implementation still requires a separately approved issue.
+That work must demonstrate that the request gate runs before framework/static
+handling, tab replacement and expiry revoke authority, and shutdown, duplicate
+handling and review follow the specified ownership. Verify browser behavior,
+built-handler routing and launch integration on the supported platforms. If an
+assumption does not hold, return to review rather than relax the boundary.
+Design acceptance and documentation checks do not establish runtime,
+accessibility or security acceptance.

@@ -1110,7 +1110,7 @@ that were not run. Compiled executable tests and actual terminal transcripts
 support separate engineering and human UX reviews; no live capability was
 added.
 
-## Issue #54 — Proposed local Control Room boundary
+## Issue #54 — Local Control Room boundary
 
 Following human UX acceptance of the guided CLI, proposed a fixture-only
 [Control Room design](local-control-room.md) and
@@ -1125,12 +1125,15 @@ direction, including the desktop alternatives considered. The proposed
 implementation slices start with launch/security and a minimal shell, then
 add guided discovery and synthetic verification. No server, dependency,
 provider, integration or security probe was added. Quality-gate evidence
-belongs to the draft PR; independent architecture/security review and explicit
-maintainer acceptance remain pending.
+belongs to the [design PR](https://github.com/djb123/agentic-software-factory/pull/55).
 
 After favorable independent review of the draft, clarified three requirements:
 read-only recovery of already verified evidence, immediate server-side
 revocation with browser revalidation and no remote-erasure claim, and
 unambiguous control-character display without changing approved bytes.
-These are design and future acceptance criteria only; final independent review
-and explicit maintainer acceptance remain pending.
+
+On December 15, 2026, the maintainer confirmed final independent architecture
+and security review passed and explicitly accepted ADR 0007 and the Control
+Room architecture. Only the design was accepted. PR #55 still requires human
+merge approval, and the first implementation slice needs a separately approved
+issue. No implementation began.

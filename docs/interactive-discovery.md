@@ -306,8 +306,9 @@ live writes or implicit execution.
 ### 4. Minimal local Control Room simulation
 
 **Depends on:** functional CLI and the approved SvelteKit direction from
-[ADR 0003](adr/0003-phase-1-local-ui-and-shared-core.md), plus acceptance of the
-[proposed shell and authorization design](local-control-room.md).
+[ADR 0003](adr/0003-phase-1-local-ui-and-shared-core.md), the
+[accepted shell and authorization design](local-control-room.md), and a
+separately approved implementation issue.
 Reuse the shared in-memory core, not a separate state model.
 
 **Acceptance:** replay the same normalized sequence through CLI and UI adapters;

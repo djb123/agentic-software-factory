@@ -1,6 +1,6 @@
 # Phase 1 Control Room threat model
 
-Proposed for [Issue #54](https://github.com/djb123/agentic-software-factory/issues/54);
+Accepted design for [Issue #54](https://github.com/djb123/agentic-software-factory/issues/54);
 see [ADR 0007](adr/0007-local-control-room-boundary.md) and the
 [implementation specification](local-control-room.md). This model protects a
 short-lived synthetic session. It is not a security assessment of an existing
