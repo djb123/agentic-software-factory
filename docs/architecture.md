@@ -205,9 +205,24 @@ and core packaging remain design work for approved implementation issues.
 
 Local server lifecycle (startup, shutdown and ownership), authorization even on a
 local host, sensitive-data filtering/storage/display and duplicate-execution
-prevention across CLI/UI sessions require explicit design and validation before
-implementation. Do not assume localhost, worktrees or shared credentials establish
-containment or human approval. UI and UX reviews remain separate disciplines.
+prevention across CLI/UI sessions require explicit design before implementation
+and validation before adoption. Do not assume localhost, worktrees or shared
+credentials establish containment or human approval. UI and UX reviews remain
+separate disciplines.
+
+### Accepted Control Room boundary — Issue #54
+
+[ADR 0007](adr/0007-local-control-room-boundary.md) specifies a foreground
+`factory ui` launch of a built SvelteKit application, loopback-only HTTP with
+explicit terminal-to-browser pairing, and a server-owned fixture session over
+the existing controller. The browser displays projections and sends intents;
+the exact preview, approval, write authorization and read-back remain with the
+trusted application. The first shell shows actual local readiness and demo
+entry points, not credential checks or live execution. See the
+[implementation slices](local-control-room.md#implementation-slices-and-review-gates)
+and [threat model](local-control-room-threat-model.md). The maintainer accepted
+the design after final independent architecture and security review.
+Implementation requires separate approval, and there is no UI runtime to launch.
 
 ## Phase 1 lightweight issue refinement and discovery
 
@@ -409,9 +424,10 @@ alternative for future selective reevaluation under the triggers above.
 1. **Functional Factory:** the synthetic core is complete for the current slice.
    The six initial skills are authored and catalog-backed synthetic selection is
    tested. The [discovery and publication contracts](discovery-core.md) are fixture-only.
-   The local simulation CLI and diagnostics are available. Next, separately
-   approve the UI shell, lifecycle and authorization design, then build the
-   minimal local SvelteKit Control Room simulation. Pursue a separately approved
+   The local simulation CLI and diagnostics are available. The
+   [Control Room boundary](adr/0007-local-control-room-boundary.md) is accepted;
+   the next separately approved implementation starts with the safe launch and
+   shell slice of the SvelteKit simulation. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
    Demonstrate one approved issue as a
    tested, independently reviewed PR only after execution and trusted GitHub
