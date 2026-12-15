@@ -200,19 +200,11 @@ revision, reconciliation or approval blocks the next protected action.
 
 ## Future interface sketches
 
-CLI first, after the core fixtures. Proposed `factory refine <issue>` and
-`factory discover` select the entry point; `<issue>` is an authorized fixture in
-the first CLI slice. The complete-issue path opens review directly. Controls
-below are illustrative, not a CLI flag contract.
-
-```text
-factory refine 42
-Simulation · owner/product#42 · source r7
-Who may see the project export?
-  Project members — supports collaboration; exposes more data
-  Owners only (recommended) — less exposure; members request a copy
-Answer: [option] [own answer] [discuss] [defer] [review decisions] [cancel]
-```
+The [current CLI](factory-cli.md) demonstrates the design with explicit local
+examples: `factory demo 42` opens the incomplete sample issue, and
+`factory demo 42@r1` skips the interview and goes straight to review.
+`factory discover` is an intake preview, and `factory refine <issue>` does not
+look up issues or open samples.
 
 The eventual local SvelteKit Control Room offers **Refine story** and **New idea**
 under the same local project. Show one material question, expandable reasons

@@ -211,6 +211,13 @@ Body:
 }
 
 Next: type approve if this is the content you want. Approval alone does not write anything.
+Type context to see the evidence and assumptions behind this review.
+Demo> context
+Evidence and assumptions for this specification
+  Known: The summary already calculates project totals. (summary-fixture@v1)
+  Assumption: Most summaries are small.
+  From the request: The request suggests reusing the filename. (request@v1)
+The specification and its approval status are unchanged.
 Demo> approve
 Content approved. Nothing was written.
 Next: type authorize to separately allow the simulated write.
@@ -338,6 +345,13 @@ Body:
 }
 
 Next: type verify to check the existing approved sample. No write.
+Type context to see the evidence and assumptions behind this review.
+Demo> context
+Evidence and assumptions for this specification
+  Known: The summary already calculates project totals. (summary-fixture@v1)
+  Assumption: Most summaries are small.
+  From the request: The request suggests reusing the filename. (request@v1)
+The specification and its approval status are unchanged.
 Demo> verify
 Approved sample verified. Nothing was written.
 ```

@@ -1,4 +1,5 @@
 import type {
+  DiscoveryEvidence,
   DiscoveryView,
   SpecificationChanges,
 } from "../discovery/contracts.js";
@@ -182,18 +183,35 @@ const evidenceLabels = {
   "missing-evidence": "Missing evidence",
 } as const;
 
+function evidenceText({ kind, statement }: DiscoveryEvidence) {
+  return `  ${evidenceLabels[kind]}: ${safeInline(statement)}`;
+}
+
 export function questionContext(
   question: NonNullable<DiscoveryView["nextQuestion"]>,
 ) {
   return [
     `Why: ${safeInline(question.reason)}`,
-    ...question.evidence.map(
-      ({ kind, statement }) =>
-        `  ${evidenceLabels[kind]}: ${safeInline(statement)}`,
-    ),
+    ...question.evidence.map(evidenceText),
     ...(question.evidence.length === 0
       ? ["  No additional evidence for this question."]
       : []),
+  ].join("\n");
+}
+
+export function reviewContext({ basis: { evidence } }: SyntheticReviewPreview) {
+  return [
+    "Evidence and assumptions for this specification",
+    ...(evidence.length
+      ? evidence.map((item) => {
+          const { reference } = item;
+          const source = reference
+            ? ` (${safeInline(`${reference.id}@${reference.version}`)})`
+            : "";
+          return evidenceText(item) + source;
+        })
+      : ["  No governing evidence was recorded for this sample."]),
+    "The specification and its approval status are unchanged.",
   ].join("\n");
 }
 
@@ -418,6 +436,7 @@ function exactReview(preview: SyntheticReviewPreview) {
     preview.operation === "verify"
       ? "Next: type verify to check the existing approved sample. No write."
       : "Next: type approve if this is the content you want. Approval alone does not write anything.",
+    "Type context to see the evidence and assumptions behind this review.",
   ].join("\n");
 }
 

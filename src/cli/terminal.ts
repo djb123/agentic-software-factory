@@ -10,6 +10,7 @@ import {
   decisionMenu,
   guidedPrompt,
   questionContext,
+  reviewContext,
   safeInline,
   terminalCommands,
   terminalResult,
@@ -124,6 +125,8 @@ async function interview(
   const elapsedMs = () => Math.floor(performance.now() - start);
   const controller = openInteraction(scenario(fixture, randomUUID()));
   let view = controller.read(0);
+  // This is only the display copy. Approval and authorization stay in the controller.
+  let reviewed: InteractionResult["preview"];
 
   function perform(action: Action, expectedRevision = view.expected.revision) {
     const result = controller.perform({
@@ -131,6 +134,11 @@ async function interview(
       expectedRevision,
       elapsedMs: elapsedMs(),
     });
+    if (
+      action.type === "review" ||
+      result.view.expected.revision !== view.expected.revision
+    )
+      reviewed = result.preview;
     view = result.view;
     return result;
   }
@@ -197,17 +205,21 @@ async function interview(
           ),
         );
         continue;
-      } else if (line === "context" || line === "help") {
+      } else if (line === "context") {
+        if (shown.nextQuestion) out(questionContext(shown.nextQuestion));
+        else if (reviewed) out(reviewContext(reviewed));
+        else
+          out(
+            "No question or review is open. Type review when the specification is ready.",
+          );
+        continue;
+      } else if (line === "help") {
         out(
-          line === "context"
-            ? shown.nextQuestion
-              ? questionContext(shown.nextQuestion)
-              : "There is no active question. Type status for details."
-            : "Choose a number or write your answer. Use text <answer> for literal numbers or commands.\n" +
-                "context shows evidence; discuss reviews the current question without recording a choice.\n" +
-                "defer sets it aside; revisit reopens a decision; refresh updates a question after earlier answers change.\n" +
-                "status shows technical details. Advanced commands:\n" +
-                terminalCommands,
+          "Choose a number or write your answer. Use text <answer> for literal numbers or commands.\n" +
+            "context shows evidence for the current question or review; discuss explains the current question.\n" +
+            "defer sets it aside; revisit reopens a decision; refresh updates a question after earlier answers change.\n" +
+            "status shows technical details. Advanced commands:\n" +
+            terminalCommands,
         );
         continue;
       }

@@ -489,7 +489,7 @@ describe("compiled factory executable", () => {
   });
 
   it("goes straight to interactive baseline review without a question", () => {
-    const result = run(["demo"], "3\nreview\nverify\n", true);
+    const result = run(["demo"], "3\nreview\ncontext\nverify\n", true);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("No interview needed");
     expect(result.stdout).not.toMatch(
@@ -499,8 +499,86 @@ describe("compiled factory executable", () => {
       "Operation: Verify the approved sample (no write)",
     );
     expect(result.stdout).toContain(
+      "Evidence and assumptions for this specification",
+    );
+    expect(result.stdout).toContain(
       "Approved sample verified. Nothing was written.",
     );
+  });
+
+  it("shows evidence on demand without changing the review revision or approval gates", () => {
+    const result = run(
+      ["demo", "idea"],
+      terminalInput(
+        ...guidedAnswers,
+        "review",
+        "status",
+        "context",
+        "status",
+        "authorize",
+        "approve",
+        "context",
+        "publish",
+        "authorize",
+        "context",
+        "status",
+        "publish",
+      ),
+      true,
+    );
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain(
+      "Type approve to accept the reviewed content first",
+    );
+    expect(result.stderr).toContain(
+      "Type authorize to separately allow the simulated write first",
+    );
+    const [review, context] = result.stdout.split(
+      "Evidence and assumptions for this specification",
+    );
+    expect(review).toContain(
+      "Type context to see the evidence and assumptions behind this review.",
+    );
+    expect(review).not.toContain("Most summaries are small.");
+    expect(context).toContain(
+      "Known: The summary already calculates project totals.",
+    );
+    expect(context).toContain("Assumption: Most summaries are small.");
+    expect(context).toContain(
+      "From the request: The request suggests reusing the filename.",
+    );
+    expect(result.stdout.match(/Revision 6 \| content-review/gu)).toHaveLength(
+      3,
+    );
+    expect(result.stdout.match(/EXACT SYNTHETIC REVIEW/gu)).toHaveLength(1);
+    expect(
+      result.stdout.match(/Evidence and assumptions for this specification/gu),
+    ).toHaveLength(3);
+    expect(result.stdout).not.toContain("Decision reopened.");
+    expect(result.stdout).toContain(
+      "Simulated publication completed and verified",
+    );
+  });
+
+  it("does not show context from a review after a decision changes", () => {
+    const result = run(
+      ["demo", "idea"],
+      terminalInput(
+        ...guidedAnswers,
+        "review",
+        "context",
+        "say d-name revised.csv",
+        "context",
+        "cancel",
+      ),
+      true,
+    );
+    expect(result.status).toBe(130);
+    expect(result.stderr).toBe("");
+    expect(
+      result.stdout.match(/Evidence and assumptions for this specification/gu),
+    ).toHaveLength(1);
+    expect(result.stdout).toContain("No question or review is open.");
   });
 
   it.each([

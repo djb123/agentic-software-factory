@@ -146,15 +146,17 @@ Normal quality checks need no Codex installation, authentication or live model c
 npm run build
 node dist/cli/main.js
 node dist/cli/main.js doctor
-node dist/cli/main.js discover
-node dist/cli/main.js refine 42
-node dist/cli/main.js refine 42@r1
+node dist/cli/main.js demo
 ```
 
-Issue selectors are built-in fixtures, not GitHub lookups. The exact approved
-fixture (`42@r1`) skips the interview: enter `review`, then `verify`. The
-[CLI guide](docs/factory-cli.md) covers headless replay, optional local linking,
-exit codes and what remains unavailable.
+Choose a sample from the menu, or use `demo idea`, `demo 42`, or `demo 42@r1`
+in place of `demo` to open one directly. The approved sample (`demo 42@r1`)
+skips the interview: enter `review`, then `verify` without a write.
+
+Outside the demo, `discover` only previews intake for your own idea, and
+`refine <issue>` reports that live issue lookup is unavailable. Neither opens
+a sample. The [CLI guide](docs/factory-cli.md) covers headless replay, optional
+local linking and exit codes.
 
 ### Optional live experiment
 

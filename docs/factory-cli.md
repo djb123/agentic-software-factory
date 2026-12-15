@@ -74,8 +74,10 @@ no model interprets it. Empty input never chooses an option.
 
 Once the required decisions are answered, type `draft` and then `review`.
 Review shows the exact title and body, the decisions, what changed, the
-operation, and the sample target and source. Incomplete drafts are inspectable
-but blockers must be resolved before approval.
+operation, and the sample target and source. Type `context` from the review
+screen to see the evidence and assumptions behind that exact preview. Viewing
+context does not reopen decisions, change the preview, or record an approval.
+Incomplete drafts are inspectable but blockers must be resolved before approval.
 
 1. Type `approve` if you accept the exact content. Nothing is written.
 2. Type `authorize` to separately allow the simulated write. Nothing is written.
