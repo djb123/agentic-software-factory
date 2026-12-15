@@ -1,8 +1,10 @@
 import type {
+  DiscoveryDecision,
   DiscoveryEvidence,
   DiscoveryView,
   SpecificationChanges,
 } from "../discovery/contracts.js";
+import type { WriteStream } from "node:tty";
 import type { SyntheticReviewPreview } from "../discovery/publication.js";
 import type { InteractionResult } from "./controller.js";
 import { fixtures } from "./fixtures.js";
@@ -145,7 +147,66 @@ export const terminalCommands = [
   "defer <id> [reason]    revisit <id>      refresh <id>",
   "draft   review   approve   authorize   publish   verify",
   "status  help     cancel",
+  "text <answer>   Use literal text for numbers or words that look like commands",
 ].join("\n");
+
+const tones = { nav: 36, success: 32, warning: 33, muted: 2 } as const;
+export type DemoStyle = (tone: keyof typeof tones, text: string) => string;
+const plain: DemoStyle = (_tone, text) => text;
+
+export function demoStyle(stream: WriteStream): DemoStyle {
+  if (
+    !stream.isTTY ||
+    process.env.NO_COLOR !== undefined ||
+    process.env.TERM === "dumb" ||
+    !stream.hasColors?.()
+  )
+    return plain;
+  return (tone, text) => `\x1b[${tones[tone]}m${text}\x1b[0m`;
+}
+
+export function guidedHelp(
+  view: DiscoveryView,
+  preview: InteractionResult["preview"],
+  style: DemoStyle,
+) {
+  const sections = [
+    "",
+    style(
+      "nav",
+      view.nextQuestion
+        ? "Understand the question:"
+        : "Understand the specification:",
+    ),
+    view.nextQuestion
+      ? "  context    See the evidence and assumptions.\n  discuss    Talk through the question, then see the choices again."
+      : "  review     See the exact title, body, and changes.\n  context    See the evidence and assumptions after opening review.",
+    "",
+    style("nav", "Manage your decisions:"),
+    "  defer      Set the current question aside.\n  revisit    Reopen an answered or deferred decision.\n  refresh    Update a question affected by an earlier answer.",
+    "",
+    style("nav", "Other commands:"),
+    "  status     Show technical details.\n  cancel     End the demo.",
+    ...(view.nextQuestion
+      ? ["", "At Answer>, enter a choice number or write your own answer."]
+      : []),
+  ];
+  if (preview || view.review === "needs-draft") {
+    const next =
+      preview?.operation === "verify"
+        ? "  verify     Check the exact existing sample without writing."
+        : preview
+          ? "  approve    Accept the exact reviewed content.\n  authorize  Separately allow the simulated write.\n  publish    Simulate the write and verify the result."
+          : "  draft      Prepare a sample specification, then type review.";
+    sections.push("", style("nav", "Review and publication:"), next);
+  }
+  return [
+    ...sections,
+    "",
+    style("nav", "help advanced") + "  Show technical command syntax.",
+    "",
+  ].join("\n");
+}
 
 function questionText(question: NonNullable<DiscoveryView["nextQuestion"]>) {
   return [
@@ -164,7 +225,6 @@ function questionText(question: NonNullable<DiscoveryView["nextQuestion"]>) {
           `Suggested: ${question.recommendation.optionId} - ${safeInline(question.recommendation.rationale)}`,
         ]
       : []),
-    `Reply with ${question.options.length ? `answer ${question.id} <option> or ` : ""}say ${question.id} <text>.`,
   ];
 }
 
@@ -183,32 +243,55 @@ const evidenceLabels = {
   "missing-evidence": "Missing evidence",
 } as const;
 
-function evidenceText({ kind, statement }: DiscoveryEvidence) {
-  return `  ${evidenceLabels[kind]}: ${safeInline(statement)}`;
+function evidenceText(
+  { kind, statement }: DiscoveryEvidence,
+  style: DemoStyle,
+) {
+  const label = evidenceLabels[kind] + ":";
+  const caution =
+    kind === "assumption" || kind === "conflict" || kind === "missing-evidence";
+  return `  ${style(caution ? "warning" : "nav", label)} ${safeInline(statement)}`;
 }
 
 export function questionContext(
   question: NonNullable<DiscoveryView["nextQuestion"]>,
+  style: DemoStyle = plain,
 ) {
+  const known = question.evidence.filter(
+    ({ kind }) => kind === "observed-fact",
+  );
+  const assumptions = question.evidence.filter(
+    ({ kind }) => kind === "assumption",
+  );
+  const other = question.evidence.filter(
+    ({ kind }) => kind !== "observed-fact" && kind !== "assumption",
+  );
+  const groups = [known, assumptions, other].filter((group) => group.length);
   return [
-    `Why: ${safeInline(question.reason)}`,
-    ...question.evidence.map(evidenceText),
-    ...(question.evidence.length === 0
-      ? ["  No additional evidence for this question."]
-      : []),
-  ].join("\n");
+    style("muted", `Why: ${safeInline(question.reason)}`),
+    ...(groups.length
+      ? groups.map((group) =>
+          group.map((item) => evidenceText(item, style)).join("\n"),
+        )
+      : [style("muted", "  No additional evidence for this question.")]),
+  ].join("\n\n");
 }
 
-export function reviewContext({ basis: { evidence } }: SyntheticReviewPreview) {
+export function reviewContext(
+  { basis: { evidence } }: SyntheticReviewPreview,
+  style: DemoStyle,
+) {
   return [
-    "Evidence and assumptions for this specification",
+    style("nav", "Evidence and assumptions for this specification"),
     ...(evidence.length
       ? evidence.map((item) => {
           const { reference } = item;
           const source = reference
             ? ` (${safeInline(`${reference.id}@${reference.version}`)})`
             : "";
-          return evidenceText(item) + source;
+          return (
+            evidenceText(item, style) + (source ? style("muted", source) : "")
+          );
         })
       : ["  No governing evidence was recorded for this sample."]),
     "The specification and its approval status are unchanged.",
@@ -257,7 +340,7 @@ export function blockerText({
   return blockerMessages[code] ?? nextAction;
 }
 
-export function guidedPrompt(view: DiscoveryView) {
+export function guidedPrompt(view: DiscoveryView, style: DemoStyle) {
   const { nextQuestion, decisions } = view;
   const material = decisions.filter(({ question }) => question.blocking);
   const answered = material.filter(
@@ -277,22 +360,55 @@ export function guidedPrompt(view: DiscoveryView) {
   ];
   if (nextQuestion) {
     const { prompt, reason, options, recommendation } = nextQuestion;
+    // Use the focused question's position in the current decision list, not the
+    // count answered. Dependencies can return the interview to an earlier item.
+    const position =
+      decisions.findIndex(({ question }) => question.id === nextQuestion.id) +
+      1;
+    const heading = "DISCOVERY DEMO";
+    const rule = "-".repeat(52);
+    const marker = `Question ${position} of ${decisions.length}`.padStart(
+      rule.length - heading.length,
+    );
+    const choices = options.map(({ id, label, tradeoff }, index) => {
+      const recommended = recommendation?.optionId === id;
+      return [
+        `${style("nav", `[${index + 1}]`)} ${safeInline(label)}${recommended ? style("success", " (recommended)") : ""}`,
+        style("muted", `    ${safeInline(tradeoff)}`),
+        ...(recommended
+          ? [style("success", `    ${safeInline(recommendation.rationale)}`)]
+          : []),
+      ].join("\n");
+    });
     return [
-      `\n${answered} of ${material.length} required decisions answered`,
-      ...notes,
-      safeInline(prompt),
-      `Why: ${safeInline(reason)}`,
-      ...options.map(
-        ({ id, label, tradeoff }, index) =>
-          `  ${index + 1}. ${safeInline(label)}${recommendation?.optionId === id ? " (recommended)" : ""} — ${safeInline(tradeoff)}`,
-      ),
-      ...(recommendation
-        ? [`  Recommendation: ${safeInline(recommendation.rationale)}`]
+      "",
+      style("nav", heading + marker),
+      style("muted", rule),
+      "",
+      ...(notes.length || answered !== position - 1
+        ? [
+            style(
+              "muted",
+              `${answered} of ${material.length} required decisions answered`,
+            ),
+            ...notes.map((note) => style("warning", note)),
+            "",
+          ]
         : []),
+      safeInline(prompt),
+      "",
+      style("muted", safeInline(reason)),
+      "",
       options.length
-        ? "Enter a number or write your own answer."
-        : "Write your answer.",
-      "More: context · discuss · defer · revisit · help · cancel",
+        ? [
+            ...choices,
+            `${style("nav", `[${options.length + 1}]`)} Provide my own answer`,
+          ].join("\n\n")
+        : style("muted", "Write your answer in your own words."),
+      "",
+      style("muted", rule),
+      style("nav", "context · discuss · defer · revisit · help · cancel"),
+      "",
     ].join("\n");
   }
   switch (view.review) {
@@ -312,21 +428,27 @@ export function guidedPrompt(view: DiscoveryView) {
               code !== "deferred-decision" && code !== "needs-reconsideration",
           )
           .map(blockerText),
-      ].join("\n");
+      ]
+        .map((text) => (text ? style("warning", text) : ""))
+        .join("\n");
   }
 }
 
 export function decisionMenu(
   title: string,
   decisions: DiscoveryView["decisions"],
+  style: DemoStyle,
 ) {
   return [
-    title,
+    "",
+    style("nav", title),
+    "",
     ...decisions.map(
       ({ question, status }, index) =>
-        `  ${index + 1}. ${safeInline(question.prompt)}${status.kind === "deferred" ? " (deferred)" : ""}`,
+        `  ${style("nav", `[${index + 1}]`)} ${safeInline(question.prompt)}${status.kind === "deferred" ? style("warning", " (deferred)") : ""}`,
     ),
     "Enter a number, or type back to return.",
+    "",
   ].join("\n");
 }
 
@@ -387,7 +509,15 @@ function reviewChanges(
   ];
 }
 
-function exactReview(preview: SyntheticReviewPreview) {
+export function answerLabel({ question, status }: DiscoveryDecision) {
+  if (status.kind !== "answered") return undefined;
+  const { answer } = status;
+  return answer.kind === "text"
+    ? answer.text
+    : question.options.find(({ id }) => id === answer.optionId)?.label;
+}
+
+function exactReview(preview: SyntheticReviewPreview, style: DemoStyle) {
   const previous = preview.baseline?.content;
   const content = preview.draft?.content ?? previous;
   const operation = {
@@ -397,7 +527,7 @@ function exactReview(preview: SyntheticReviewPreview) {
   }[preview.operation];
   return [
     "",
-    "EXACT SYNTHETIC REVIEW",
+    style("nav", "EXACT SYNTHETIC REVIEW"),
     `Operation: ${operation}`,
     `Target and source: ${safeInline(originText(preview.expected))}`,
     ...(preview.baseline && preview.operation === "update"
@@ -419,14 +549,10 @@ function exactReview(preview: SyntheticReviewPreview) {
       content?.criteria ?? [],
     ),
     ...(preview.decisions.length ? ["Decisions:"] : []),
-    ...preview.decisions.map(({ question, status }) => {
-      const answer = status.kind === "answered" ? status.answer : null;
-      const selected =
-        answer?.kind === "text"
-          ? answer.text
-          : question.options.find(({ id }) => id === answer?.optionId)?.label;
-      return `  ${safeInline(question.prompt)} — ${safeInline(selected ?? "Not answered")}`;
-    }),
+    ...preview.decisions.map(
+      (decision) =>
+        `  ${safeInline(decision.question.prompt)} — ${safeInline(answerLabel(decision) ?? "Not answered")}`,
+    ),
     "",
     "Exact issue content (controls appear as <U+...>; a literal < is doubled):",
     `Title: ${safeInline(preview.issue.title)}`,
@@ -440,14 +566,23 @@ function exactReview(preview: SyntheticReviewPreview) {
   ].join("\n");
 }
 
-export function terminalResult(result: InteractionResult) {
-  if (result.preview) return exactReview(result.preview);
+export function terminalResult(
+  result: InteractionResult,
+  style: DemoStyle = plain,
+) {
+  if (result.preview) return exactReview(result.preview, style);
   if (result.discussion)
-    return `Discuss: ${safeInline(result.discussion.prompt)}\n${questionContext(result.discussion)}\nNo decision was recorded.`;
+    return `\n${style("nav", "Discuss:")} ${safeInline(result.discussion.prompt)}\n\n${questionContext(result.discussion, style)}\n\n${style("muted", "No decision was recorded.")}`;
   if (result.recorded === "content")
-    return "Content approved. Nothing was written.\nNext: type authorize to separately allow the simulated write.";
+    return (
+      style("success", "Content approved. Nothing was written.") +
+      "\nNext: type authorize to separately allow the simulated write."
+    );
   if (result.recorded === "publication")
-    return "Simulated write authorized. Nothing was written.\nNext: type publish to simulate publication and check what was written.";
+    return (
+      style("success", "Simulated write authorized. Nothing was written.") +
+      "\nNext: type publish to simulate publication and check what was written."
+    );
   const draft = result.inspectDraft ? result.view.draft : null;
   if (draft)
     return [

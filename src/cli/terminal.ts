@@ -6,8 +6,11 @@ import { fixtures, scenario, sessionLimits } from "./fixtures.js";
 import type { FixtureId } from "./fixtures.js";
 import { parseLine, readLines } from "./input.js";
 import {
+  answerLabel,
   blockerText,
   decisionMenu,
+  demoStyle,
+  guidedHelp,
   guidedPrompt,
   questionContext,
   reviewContext,
@@ -16,14 +19,16 @@ import {
   terminalResult,
   terminalStatus,
 } from "./presentation.js";
+import type { DemoStyle } from "./presentation.js";
 import { sessionExitCode } from "./replay.js";
 
 function out(text: string) {
   process.stdout.write(text + "\n");
 }
 
-function prompt(label: string) {
-  process.stdout.write(label + "> ");
+function prompt(label: string, style?: DemoStyle) {
+  const marker = label + ">";
+  process.stdout.write((style ? style("nav", marker) : marker) + " ");
 }
 
 export async function intakePreview(cancelled: AbortSignal) {
@@ -69,11 +74,17 @@ const sampleNames = {
   "42@r1": "Approved baseline",
 } as const;
 
-const demoMenu = [
-  "Factory demo — Choose a local example",
-  ...fixtures.map((id, index) => `  ${index + 1}. ${sampleNames[id]}`),
-  "  4. Exit",
-].join("\n");
+function demoMenu(style: DemoStyle) {
+  return [
+    style("nav", "DISCOVERY DEMO — Choose a local example"),
+    "",
+    ...fixtures.map(
+      (id, index) => `  ${style("nav", `${index + 1}.`)} ${sampleNames[id]}`,
+    ),
+    `  ${style("nav", "4.")} Exit`,
+    "",
+  ].join("\n");
+}
 
 function numberChoice(text: string) {
   return /^[0-9]+$/u.test(text) ? Number(text) - 1 : null;
@@ -101,7 +112,7 @@ function questionAction(line: string, view: DiscoveryView): Action | null {
   // Preserve the advanced command namespace. Use "text …" for literal answers
   // that look like commands or choice numbers.
   if (
-    /^(answer|say|defer|discuss|revisit|refresh|review|draft|respond|approve|authorize|publish|verify|status|cancel|help|context|text)(\s|$)/u.test(
+    /^(answer|say|defer|discuss|revisit|refresh|review|draft|respond|approve|authorize|publish|verify|status|cancel|back|help|context|text)(\s|$)/u.test(
       line,
     )
   ) {
@@ -121,12 +132,14 @@ async function interview(
   cancelled: AbortSignal,
   deadline: AbortSignal,
   start: number,
+  style: DemoStyle,
 ) {
   const elapsedMs = () => Math.floor(performance.now() - start);
   const controller = openInteraction(scenario(fixture, randomUUID()));
   let view = controller.read(0);
   // This is only the display copy. Approval and authorization stay in the controller.
   let reviewed: InteractionResult["preview"];
+  const warningStyle = demoStyle(process.stderr);
 
   function perform(action: Action, expectedRevision = view.expected.revision) {
     const result = controller.perform({
@@ -146,30 +159,67 @@ async function interview(
   // A numbered response is interpreted only against the last rendered view.
   let menu:
     { kind: "revisit" | "refresh"; choices: typeof view.decisions } | undefined;
+  let customAnswer: { questionId: string; revision: number } | undefined;
   out(
-    `\nDemo — ${sampleNames[fixture]}\n${safeInline(view.request)}\nThis sample stays local. Nothing here changes a real issue.`,
+    `\n${style("nav", `Demo — ${sampleNames[fixture]}`)}\n\n${safeInline(view.request)}\n${style("muted", "This sample stays local. Nothing here changes a real issue.")}`,
   );
-  out(guidedPrompt(view));
+  out(guidedPrompt(view, style));
 
   try {
     while (!cancelled.aborted && !deadline.aborted) {
-      prompt(menu ? "Decision" : "Demo");
+      prompt(menu ? "Decision" : view.nextQuestion ? "Answer" : "Demo", style);
       const input = await lines.next();
       if (input.done || cancelled.aborted || deadline.aborted) break;
       const line = input.value.trim();
       const shown = view;
+      let expectedRevision = shown.expected.revision;
       let action = parseLine(line);
 
-      if (menu && line !== "cancel") {
+      if (
+        customAnswer &&
+        line !== "cancel" &&
+        line !== "help" &&
+        line !== "help advanced"
+      ) {
+        if (line === "back") {
+          customAnswer = undefined;
+          out(guidedPrompt(shown, style));
+          continue;
+        }
+        if (!line) {
+          out(
+            style(
+              "warning",
+              "No answer recorded. Write your answer, or type back or cancel.",
+            ),
+          );
+          continue;
+        }
+        const { questionId, revision } = customAnswer;
+        expectedRevision = revision;
+        action = {
+          type: "answer",
+          questionId,
+          answer: {
+            kind: "text",
+            text: line.match(/^text\s+(.+)$/su)?.[1] ?? line,
+          },
+        };
+      } else if (menu && line !== "cancel") {
         if (line === "back") {
           menu = undefined;
-          out(guidedPrompt(shown));
+          out(guidedPrompt(shown, style));
           continue;
         }
         const number = numberChoice(line);
         const selected = number === null ? undefined : menu.choices[number];
         if (!selected) {
-          out("Choose a displayed decision number, or type back or cancel.");
+          out(
+            style(
+              "warning",
+              "Choose a displayed decision number, or type back or cancel.",
+            ),
+          );
           continue;
         }
         const questionId = selected.question.id;
@@ -202,24 +252,34 @@ async function interview(
               ? "Which decision would you like to revisit?"
               : "Which question should be refreshed? Start with earlier decisions.",
             choices,
+            style,
           ),
         );
         continue;
       } else if (line === "context") {
-        if (shown.nextQuestion) out(questionContext(shown.nextQuestion));
-        else if (reviewed) out(reviewContext(reviewed));
+        if (shown.nextQuestion) out(questionContext(shown.nextQuestion, style));
+        else if (reviewed) out(reviewContext(reviewed, style));
         else
           out(
             "No question or review is open. Type review when the specification is ready.",
           );
         continue;
       } else if (line === "help") {
+        out(guidedHelp(shown, reviewed, style));
+        continue;
+      } else if (line === "help advanced") {
+        out(`\n${style("nav", "Advanced commands")}\n\n${terminalCommands}\n`);
+        continue;
+      } else if (
+        shown.nextQuestion?.options.length &&
+        numberChoice(line) === shown.nextQuestion.options.length
+      ) {
+        customAnswer = {
+          questionId: shown.nextQuestion.id,
+          revision: expectedRevision,
+        };
         out(
-          "Choose a number or write your answer. Use text <answer> for literal numbers or commands.\n" +
-            "context shows evidence for the current question or review; discuss explains the current question.\n" +
-            "defer sets it aside; revisit reopens a decision; refresh updates a question after earlier answers change.\n" +
-            "status shows technical details. Advanced commands:\n" +
-            terminalCommands,
+          `\nWrite your own answer.\n${style("nav", "back · return to choices     cancel · end the demo")}\n`,
         );
         continue;
       }
@@ -227,24 +287,31 @@ async function interview(
       action ??= questionAction(line, shown);
       if (!action) {
         out(
-          !line
-            ? "Nothing selected. Enter a choice or command; there is no default."
-            : numberChoice(line) !== null
-              ? "That number isn't a choice here. Use a displayed option or type help."
-              : "That input isn't a command here. Type help for the available actions.",
+          style(
+            "warning",
+            !line
+              ? "Nothing selected. Enter a choice or command; there is no default."
+              : numberChoice(line) !== null
+                ? "That number isn't a choice here. Use a displayed option or type help."
+                : "That input isn't a command here. Type help for the available actions.",
+          ),
         );
         continue;
       }
 
-      let result = perform(action, shown.expected.revision);
+      let result = perform(action, expectedRevision);
       if (action.type === "begin-proposal" && !result.blocker)
         result = perform({ type: "respond" });
       if (result.blocker) {
-        process.stderr.write(blockerText(result.blocker) + "\n");
+        process.stderr.write(
+          warningStyle("warning", blockerText(result.blocker)) + "\n",
+        );
       } else {
-        acknowledge(action, result);
+        acknowledge(action, result, style);
       }
-      const detail = terminalResult(result);
+      if (!result.blocker || view.expected.revision !== shown.expected.revision)
+        customAnswer = undefined;
+      const detail = terminalResult(result, style);
       if (detail) out(detail);
       const exitCode = sessionExitCode(result);
       if (exitCode !== undefined) return exitCode;
@@ -252,9 +319,10 @@ async function interview(
       if (action.type === "status") out(terminalStatus(view));
       else if (
         view.expected.revision !== shown.expected.revision ||
-        result.inspectDraft
+        result.inspectDraft ||
+        result.discussion
       )
-        out(guidedPrompt(view));
+        out(guidedPrompt(view, style));
     }
   } catch (cause) {
     if (!cancelled.aborted && !deadline.aborted) throw cause;
@@ -269,21 +337,34 @@ async function interview(
   return 1;
 }
 
-function acknowledge(action: Action, result: InteractionResult) {
+function acknowledge(
+  action: Action,
+  result: InteractionResult,
+  style: DemoStyle,
+) {
   if (result.snapshot) {
     out(
-      action.type === "verify"
-        ? "Approved sample verified. Nothing was written."
-        : "Simulated publication completed and verified. No real issue was changed.",
+      style(
+        "success",
+        action.type === "verify"
+          ? "Approved sample verified. Nothing was written."
+          : "Simulated publication completed and verified. No real issue was changed.",
+      ),
     );
     return;
   }
   switch (action.type) {
-    case "answer":
-      out("Decision recorded.");
+    case "answer": {
+      const decision = result.view.decisions.find(
+        ({ question }) => question.id === action.questionId,
+      );
+      const selected = decision && answerLabel(decision);
+      if (selected !== undefined)
+        out(style("success", `Selected: ${safeInline(selected)}`));
       break;
+    }
     case "defer":
-      out("Decision set aside. It isn't answered.");
+      out(style("warning", "Decision set aside. It isn't answered."));
       break;
     case "revisit":
       out("Decision reopened. Choose a new answer when it comes up.");
@@ -302,6 +383,7 @@ export async function runDemo(
   fixture: FixtureId | undefined,
   cancelled: AbortSignal,
 ) {
+  const style = demoStyle(process.stdout);
   // The menu and interview share one reader so lines and input limits are never reset.
   const timeout = new AbortController();
   const timer = setTimeout(
@@ -312,9 +394,9 @@ export async function runDemo(
   const lines = readLines(process.stdin, signal);
   try {
     if (!fixture) {
-      out(demoMenu);
+      out(demoMenu(style));
       while (!signal.aborted) {
-        prompt("Choose");
+        prompt("Choose", style);
         const input = await lines.next();
         if (input.done || signal.aborted) break;
         const choice = input.value.trim();
@@ -323,13 +405,25 @@ export async function runDemo(
         if (index === fixtures.length) return 0;
         fixture = fixtures[index ?? -1];
         if (fixture) break;
-        out("Choose 1, 2, 3, or 4. Nothing is selected by default.");
+        out(
+          style(
+            "warning",
+            "Choose 1, 2, 3, or 4. Nothing is selected by default.",
+          ),
+        );
       }
     }
     if (fixture && !signal.aborted) {
       const start = performance.now();
       timer.refresh();
-      return await interview(fixture, lines, cancelled, timeout.signal, start);
+      return await interview(
+        fixture,
+        lines,
+        cancelled,
+        timeout.signal,
+        start,
+        style,
+      );
     }
   } catch (cause) {
     if (!signal.aborted) throw cause;

@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import manifest from "../package.json" with { type: "json" };
 import { openInteraction } from "../src/cli/controller.js";
@@ -54,6 +55,7 @@ function run(
   input: string | Buffer = "",
   tty = false,
   preload?: string,
+  env: NodeJS.ProcessEnv = childEnv,
 ) {
   const result = spawnSync(
     process.execPath,
@@ -63,7 +65,7 @@ function run(
       entry,
       ...args,
     ],
-    { cwd: scratch, input, env: childEnv, encoding: "utf8", timeout: 5000 },
+    { cwd: scratch, input, env, encoding: "utf8", timeout: 5000 },
   );
   if (result.error) throw result.error;
   return result;
@@ -84,6 +86,15 @@ const guidedAnswers = ["2", "1", "Header row only", "summary.csv", "draft"];
 
 function terminalInput(...lines: string[]) {
   return lines.join("\n") + "\n";
+}
+
+function colorCapability(hasColors: boolean) {
+  return (
+    "data:text/javascript," +
+    encodeURIComponent(
+      `Object.defineProperty(process.stdout, "hasColors", { value: () => ${hasColors} });`,
+    )
+  );
 }
 
 // Exercise failures through the compiled CLI with the real controller, replacing
@@ -600,11 +611,11 @@ describe("compiled factory executable", () => {
       );
       expect(result.status).toBe(130);
       expect(result.stderr).toBe("");
-      expect(result.stdout).toContain("1. Owners only (recommended)");
-      expect(result.stdout).toContain("2. All project members");
+      expect(result.stdout).toContain("[1] Owners only (recommended)");
+      expect(result.stdout).toContain("[2] All project members");
       expect(result.stdout).toContain("Nothing selected");
       expect(result.stdout).toContain("That number isn't a choice");
-      expect(result.stdout.match(/Decision recorded/gu)).toHaveLength(4);
+      expect(result.stdout.match(/Selected:/gu)).toHaveLength(4);
       const [guided, reviewed] = result.stdout.split("EXACT SYNTHETIC REVIEW");
       expect(guided).not.toMatch(
         /a-access|Revision|unresolved-decision|Most summaries are small/u,
@@ -627,6 +638,165 @@ describe("compiled factory executable", () => {
       }
     },
   );
+
+  it("renders one-based questions with readable options, supporting details, and answer prompts", () => {
+    const result = run(
+      ["demo", "idea"],
+      terminalInput("1", "1", "Header row only", "summary.csv", "cancel"),
+      true,
+    );
+    expect(result.status).toBe(130);
+    expect(result.stdout).toContain(
+      [
+        "DISCOVERY DEMO                       Question 1 of 4",
+        "----------------------------------------------------",
+        "",
+        "Who may export the project summary?",
+        "",
+        "Access changes who can download project data.",
+        "",
+        "[1] Owners only (recommended)",
+        "    Limits disclosure; members need to request a copy.",
+        "    Keep the existing access boundary.",
+        "",
+        "[2] All project members",
+        "    Supports collaboration; more users can copy data.",
+        "",
+        "[3] Provide my own answer",
+      ].join("\n"),
+    );
+    expect(result.stdout.match(/Question [1-4] of 4/gu)).toEqual([
+      "Question 1 of 4",
+      "Question 2 of 4",
+      "Question 3 of 4",
+      "Question 4 of 4",
+    ]);
+    expect(result.stdout).toContain(
+      "\ncontext · discuss · defer · revisit · help · cancel\n\nAnswer>",
+    );
+    expect(result.stdout).toContain("Write your answer in your own words.");
+    expect(result.stdout).toContain("Selected: Owners only");
+    expect(result.stdout).toContain("Selected: Header row only");
+    expect(result.stdout).toContain("Selected: summary.csv");
+  });
+
+  it("opens the custom prompt without recording, allows returning, and escapes the eventual answer", () => {
+    const result = run(
+      ["demo", "idea"],
+      terminalInput(
+        "3",
+        "",
+        "back",
+        "status",
+        "3",
+        "Consultants <team> \x1b[31m\u202e",
+        "cancel",
+      ),
+      true,
+    );
+    expect(result.status).toBe(130);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.match(/Write your own answer\./gu)).toHaveLength(2);
+    expect(result.stdout).toContain("No answer recorded");
+    expect(result.stdout).toContain("Revision 0 | incomplete");
+    expect(result.stdout.match(/Selected:/gu)).toHaveLength(1);
+    expect(result.stdout).toContain(
+      "Selected: Consultants <<team> <U+001B>[31m<U+202E>",
+    );
+    expect(result.stdout).not.toContain("\x1b");
+    expect(result.stdout).not.toContain("\u202e");
+    expect(result.stdout).toMatch(
+      /Selected: Consultants[^\n]+[\s\S]+Question 2 of 4/u,
+    );
+    const direct = run(
+      ["demo", "idea"],
+      terminalInput("Consultants only", "cancel"),
+      true,
+    );
+    expect(direct.stdout).toContain("Selected: Consultants only");
+    expect(direct.stdout).not.toContain("Write your own answer.");
+  });
+
+  it.each([{ input: "cancel\n" }, { input: "Unterminated answer" }])(
+    "does not record a custom answer on cancellation or EOF ($input)",
+    ({ input }) => {
+      const result = run(["demo", "idea"], "3\n" + input, true);
+      expect(result.status).toBe(130);
+      expect(result.stdout).toContain("Write your own answer.");
+      expect(result.stdout).not.toMatch(/Selected:|Question 2 of 4/u);
+    },
+  );
+
+  it("separates discussion evidence and redisplays the choices without recording a decision", () => {
+    const result = run(
+      ["demo", "idea"],
+      terminalInput("discuss", "1", "cancel"),
+      true,
+    );
+    expect(result.status).toBe(130);
+    expect(result.stdout).toContain(
+      "Discuss: Who may export the project summary?\n\n" +
+        "Why: Access changes who can download project data.\n\n" +
+        "  Known: The summary already calculates project totals.\n\n" +
+        "  Assumption: Most summaries are small.",
+    );
+    expect(result.stdout).toMatch(
+      /No decision was recorded\.[\s\S]+Question 1 of 4[\s\S]+\[1\] Owners only \(recommended\)[\s\S]+Answer> Selected: Owners only/u,
+    );
+    expect(result.stdout.match(/Selected:/gu)).toHaveLength(1);
+  });
+
+  it("adds only presentation color when supported, and respects NO_COLOR and unsupported terminals", () => {
+    const args = ["demo", "idea"];
+    const input = terminalInput(
+      "context",
+      "1",
+      "1",
+      "Header row only",
+      "summary.csv",
+      "draft",
+      "review",
+      "cancel",
+    );
+    const env = { ...childEnv, NO_COLOR: undefined, TERM: "xterm" };
+    const capable = colorCapability(true);
+    const color = run(args, input, true, capable, env);
+    expect(color.status).toBe(130);
+    expect(color.stdout).toContain("\x1b[36mDISCOVERY DEMO");
+    expect(color.stdout).toContain("\x1b[36m[1]\x1b[0m Owners only");
+    expect(color.stdout).toContain("\x1b[32m (recommended)");
+    expect(color.stdout).toContain("\x1b[32mSelected: Owners only");
+    expect(color.stdout).toContain("\x1b[33mAssumption:");
+    expect(color.stdout).toContain("\x1b[2m    Limits disclosure");
+    expect(color.stdout).toContain("Title: Project export\nBody:\n{");
+    for (const result of [
+      run(args, input, true, capable, { ...env, NO_COLOR: "" }),
+      run(args, input, true, capable, { ...env, TERM: "dumb" }),
+      run(args, input, true, colorCapability(false), env),
+    ]) {
+      expect(result.status).toBe(130);
+      expect(result.stdout).toBe(stripVTControlCharacters(color.stdout));
+      expect(result.stderr).toBe("");
+    }
+
+    const forced = { ...env, FORCE_COLOR: "3" };
+    const unavailable = run(args, input, false, capable, forced);
+    expect(unavailable.status).toBe(2);
+    expect(unavailable.stderr).not.toContain("\x1b");
+    const replay = run(
+      ["demo", "idea", "--headless"],
+      script(),
+      false,
+      capable,
+      forced,
+    );
+    expect(replay.status).toBe(0);
+    expect(replay.stdout).toBe(
+      run(["demo", "idea", "--headless"], script()).stdout,
+    );
+    const doctor = run(["doctor", "--json"], "", false, capable, forced);
+    expect(doctor.stdout).toBe(run(["doctor", "--json"]).stdout);
+  });
 
   it("uses contextual evidence, deferral, numbered revisit and refresh without restoring old answers", () => {
     const result = run(
@@ -677,7 +847,13 @@ describe("compiled factory executable", () => {
     expect(result.stdout).toContain(
       "Which summary fields may all members download?",
     );
-    expect(result.stdout).toContain("1. Totals only (recommended)");
+    expect(result.stdout).toContain("[1] Totals only (recommended)");
+    expect(result.stdout).toMatch(
+      /Decision set aside\.[\s\S]+Question 4 of 4[\s\S]+0 of 4 required decisions answered/u,
+    );
+    expect(result.stdout).toMatch(
+      /Question refreshed\.[\s\S]+Question 2 of 4[\s\S]+Which summary fields may all members download/u,
+    );
     expect(
       result.stdout.match(/No previous answer was restored/gu),
     ).toHaveLength(2);
@@ -693,7 +869,9 @@ describe("compiled factory executable", () => {
       terminalInput(
         ...guidedAnswers,
         "approve",
+        "help",
         "review",
+        "help",
         "",
         "yes",
         "authorize",
@@ -715,6 +893,18 @@ describe("compiled factory executable", () => {
     );
     expect(result.stderr).toContain(
       "Type authorize to separately allow the simulated write first",
+    );
+    expect(result.stdout).toContain(
+      "  review     See the exact title, body, and changes.",
+    );
+    expect(result.stdout).toContain(
+      "  approve    Accept the exact reviewed content.",
+    );
+    expect(result.stdout).toContain(
+      "  authorize  Separately allow the simulated write.",
+    );
+    expect(result.stdout).toContain(
+      "  publish    Simulate the write and verify the result.",
     );
     expect(result.stdout.match(/Nothing selected/gu)).toHaveLength(2);
     expect(result.stdout).toMatch(
@@ -766,14 +956,32 @@ describe("compiled factory executable", () => {
   it("keeps technical details available on request and cancels explicitly", () => {
     const result = run(
       ["demo", "idea"],
-      terminalInput("status", "help", "cancel", "2"),
+      terminalInput("status", "help", "help advanced", "cancel", "2"),
       true,
     );
     expect(result.status).toBe(130);
     expect(result.stdout).toContain("Revision 0 | incomplete");
     expect(result.stdout).toContain("Question [a-access]");
-    expect(result.stdout).toContain("answer <id> <option>");
-    expect(result.stdout).not.toContain("Decision recorded");
+    const [grouped, advanced] = result.stdout.split("Advanced commands\n\n");
+    expect(grouped).toContain(
+      [
+        "Understand the question:",
+        "  context    See the evidence and assumptions.",
+        "  discuss    Talk through the question, then see the choices again.",
+        "",
+        "Manage your decisions:",
+        "  defer      Set the current question aside.",
+        "  revisit    Reopen an answered or deferred decision.",
+        "  refresh    Update a question affected by an earlier answer.",
+        "",
+        "Other commands:",
+        "  status     Show technical details.",
+        "  cancel     End the demo.",
+      ].join("\n"),
+    );
+    expect(grouped).not.toContain("answer <id> <option>");
+    expect(advanced).toContain("answer <id> <option>");
+    expect(result.stdout).not.toContain("Selected:");
   });
 
   it.each([["discover"], ["demo"]])(
@@ -806,9 +1014,9 @@ describe("compiled factory executable", () => {
         );
         let stdout = "";
         child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
-          const wasWaiting = stdout.includes("Demo>");
+          const wasWaiting = stdout.includes("Answer>");
           stdout += chunk;
-          if (!wasWaiting && stdout.includes("Demo>")) child.kill("SIGINT");
+          if (!wasWaiting && stdout.includes("Answer>")) child.kill("SIGINT");
         });
         child.on("error", reject);
         child.on("close", (code) => resolve({ code, stdout }));

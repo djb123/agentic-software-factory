@@ -55,19 +55,24 @@ menu, the interview and review, and the no-write verification path.
 |    3 | `factory demo 42@r1` | Review and verify the existing baseline without a write |
 |    4 | —                    | Exit without opening a sample                           |
 
-Each question shows its reason, options and tradeoffs. Enter an option number
-or write your own answer. For a literal number or text that starts like a
-command, use `text <answer>`. Free text becomes literal sample criterion text;
-no model interprets it. Empty input never chooses an option.
+At `Answer>`, enter an option number or write your own answer directly. Choose
+**Provide my own answer** to open a free-text prompt without recording a
+decision. Type `back` to return to the choices, or `cancel` to end the demo.
+For a literal number or text that starts like a command, use `text <answer>`.
+Free text becomes literal sample criterion text; no model interprets it. Empty
+input never chooses an option. The question number marks its position in the
+decision list, not the number of decisions completed.
 
 - `context` shows the current question's evidence and assumptions. `discuss`
-  walks through the same context without recording a choice. `defer` sets it
-  aside without answering. Use `revisit` and select a decision to reopen it.
+  walks through the evidence and redisplays the choices without recording an
+  answer. `defer` sets the question aside without answering. Use `revisit` and
+  select a decision to reopen it.
 - Reopening or changing an earlier answer may invalidate related answers, so
   progress can go backward. Answer the earlier question, then use `refresh`
   and select a question that needs a fresh look. A refresh never restores the
   old answer. `back` leaves the decision list without making changes.
-- `status` reveals technical details. `help` lists advanced commands such as
+- `help` groups commands by purpose. `status` reveals technical details.
+  `help advanced` lists syntax such as
   `answer a-access members`, `say c-empty Header row only`,
   `defer a-access Need a team decision`, `revisit a-access` and
   `refresh b-fields`. `cancel`, Ctrl+C or EOF ends the session.
@@ -87,11 +92,13 @@ Incomplete drafts are inspectable but blockers must be resolved before approval.
 For an existing approved baseline, type `review`, then `verify` instead. No new
 approval or write is needed. Neither path changes a real issue.
 
-Terminal output uses text labels rather than color, even on a color terminal.
-In review text, actual controls are shown as visible codes (for example
+The demo uses optional ANSI accents on supported terminals. Set `NO_COLOR=1`
+to turn them off. Plain text uses the same labels and layout, and machine
+output has no ANSI styling. In displayed answers and review text, controls are
+shown as visible codes (for example
 `<U+202E>`); a literal `<` is doubled, so the literal text `<U+202E>` renders as
 `<<U+202E>`. The display encoding does not change approved bytes or the exact
-preview decoded from headless JSON. Controls are never emitted as terminal
+preview decoded from headless JSON. Input text is never emitted as terminal
 commands. Nothing is animated or repainted.
 
 ## Headless replay
