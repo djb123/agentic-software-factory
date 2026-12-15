@@ -51,10 +51,13 @@ where relevant, not simulated as operational controls. This narrows what
 remove the longer-term requirements or change any prior approval boundary.
 
 Tab closure does not stop the server. Reloading or transferring control to a
-new tab requires terminal re-pairing; the server can retain the same bounded
-fixture until expiry. Restarting the process discards all state. Browser
-authorization proves possession of a local credential, not human identity or
-containment against a local process.
+new tab requires terminal re-pairing. A paired document can read previously
+verified evidence from the bounded terminal slot without repeating verification.
+Revocation is immediate at the server; the browser revalidates on focus and
+clears private state on detected revocation. The server cannot erase already
+rendered content. Restarting the process discards all state. Browser
+authorization proves possession of a local credential, not human identity
+or containment against a local process.
 
 Issue #54 adds only design documents. Local quality gates and exact-head CI
 belong to the delivery PR; they do not validate a server, browser or negative

@@ -1127,3 +1127,10 @@ add guided discovery and synthetic verification. No server, dependency,
 provider, integration or security probe was added. Quality-gate evidence
 belongs to the draft PR; independent architecture/security review and explicit
 maintainer acceptance remain pending.
+
+After favorable independent review of the draft, clarified three requirements:
+read-only recovery of already verified evidence, immediate server-side
+revocation with browser revalidation and no remote-erasure claim, and
+unambiguous control-character display without changing approved bytes.
+These are design and future acceptance criteria only; final independent review
+and explicit maintainer acceptance remain pending.

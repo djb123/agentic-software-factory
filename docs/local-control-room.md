@@ -32,10 +32,26 @@ decisions; revisiting can move that count backward. Complete baseline examples
 skip the interview. Stale state refreshes with an explanation and preserves the
 user's unsent text in memory if still useful, but never resubmits it.
 
+### Exact review presentation
+
 Review presents the sample target, source revision and operation, exact title
 and body, evidence and assumptions, and added/changed/retired criteria and scope
-against the trusted baseline. Show the owner's exact payload as inert text, with
-visible control character treatment and no edit field, rich HTML or live link.
+against the trusted baseline. Render the owner's title and serialized body as
+inert text: no edit field, rich HTML, active links, or parse-and-reserialize step.
+Use the [CLI display convention](factory-cli.md#try-a-guided-example): double
+every literal `<` before marking control, format (including bidi) and Unicode
+line/paragraph separator characters as visible `<U+XXXX>` code points. For
+example, an actual U+202E is shown as `<U+202E>`, but literal text
+`<U+202E>` is shown as `<<U+202E>`. Preserve LF only as layout in the
+multiline body; render it visibly in inline fields. Preserve existing JSON
+escapes in the serialized body; do not interpret backslash sequences as
+characters. Label the display encoding in the review context and make the
+distinction available without relying on spoken punctuation alone (for
+example, “control U+202E” vs. “literal marker U+202E”).
+Encoding is presentation-only: never normalize, regenerate or submit those
+display strings as approved content. The owner-held preview and its bytes
+remain the basis for approval, publication and read-back.
+
 Display incomplete drafts separately as not eligible for approval. Each stage
 has one explicit next action: **Approve exact content**, **Authorize simulated
 write**, then **Simulate publish and verify**; for a preapproved unchanged
@@ -127,13 +143,19 @@ surface and must not mount an alternate privileged path.
    instructions. A successful opener exit is not proof of navigation or pairing.
 3. Pair by explicitly entering the terminal code in the shell. The terminal
    can explicitly issue a replacement code (document a short line command);
-   issuance revokes the previous bearer and unused code before a new code is
-   shown. Re-pairing keeps the same unexpired fixture, read-only recent
-   outcomes and server-recorded decisions. Exact review is reopened on the new
-   document before it can send a protected next step. Tabs/reloads do not
-   silently attach: one paired document at a time; pairing a replacement
-   demotes the old document. Closing a tab, browser, or network connection
-   neither cancels a demo nor shuts down the launcher.
+   issuance immediately revokes the previous bearer and display sequence
+   server-side and invalidates any unused code before showing a new one. The
+   server cannot erase material it already sent or a tab already rendered.
+   On focus or return to visibility, hide private views and disable their
+   actions until a read of the protected state succeeds. On detected revocation
+   or expiry, clear the bearer and all private UI state (including review,
+   draft input and recovery details), ignore late replies for that credential,
+   and return to pairing. If the check cannot reach the server, keep private
+   views and actions unavailable without claiming revocation. Re-pairing
+   keeps the same unexpired fixture, [bounded terminal evidence](#recovering-verified-evidence)
+   and server-recorded decisions. Exact review is reopened on the new document
+   before it can send a protected next step. Closing a tab, browser, or network
+   connection neither cancels a demo nor shuts down the launcher.
 4. Ctrl+C, SIGINT, SIGTERM, supported terminal hangup, fatal startup/runtime error,
    or lifetime expiry enters a single idempotent stop path. Refuse new work
    and revoke credentials, stop accepting sockets, cancel uncommitted work,
@@ -199,7 +221,7 @@ All values below are proposed wire fields, not core API changes:
 | Message             | Shape and meaning                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pair                | `POST /api/v1/pair` with `{ code }`; returns `{ bearer, expiresInMs }` once.                                                                                                                                                                                                                                                                                                                                                                              |
-| Read state          | `GET /api/v1/state` returns `{ schemaVersion: 1, simulation: true, version, readiness, current, previous, activity, receipts }`. `current` is null or has session ID, fixture ID, core revision, projected decisions, pending proposal status, blockers, review stage and next action. `previous` is one terminal summary, not a history database.                                                                                                        |
+| Read state          | `GET /api/v1/state` returns `{ schemaVersion: 1, simulation: true, version, readiness, current, previous, activity, receipts }`. `current` is null or has session ID, fixture ID, core revision, projected decisions, pending proposal status, blockers, review stage and next action. `previous` is one terminal summary with optional stored verified evidence, not a history database.                                                                 |
 | Command             | `POST /api/v1/commands` with `{ requestId, expectedVersion, sessionId, expectedRevision, action }`. IDs are bounded opaque selectors, not authority. For `start-demo`, the session fields are both null and the only argument is an allowed fixture ID. Other actions require the current non-null session ID and observed core revision. Protected actions also carry the observed display sequence in `action`. Versions are nonnegative safe integers. |
 | Result and activity | `{ receipt, state, detail? }`. A receipt contains request ID, resulting version, outcome and optional stable blocker code. Activity is a bounded collection of `{ version, sessionId, kind, code? }` produced on actual transitions; no log of user text. Detail is only for explicit discuss/review or the fresh verified evidence result. It is projected, never the raw controller return value.                                                       |
 
@@ -253,7 +275,8 @@ document may explicitly reopen a review, not reconstruct bytes from a summary.
   bounded settlement; leave the ambiguous action disabled. Never auto-retry
   approval, authorization, write or read-back. For a proven non-applied
   ordinary action, require explicit fresh input against the displayed state.
-  Re-pair after reload and inspect state before enabling the next action.
+  Re-pair after reload and inspect state before enabling the next action. For a
+  verified result whose response was lost, read the preserved evidence below.
 - Cancel, expire, successful publish/verify, write conflict, source change, or
   unknown write/read-back stops that session. Starting a demo never replaces an
   active owner: first explicitly cancel and observe the terminal state. Keep
@@ -267,7 +290,7 @@ document may explicitly reopen a review, not reconstruct bytes from a summary.
   read-back is a terminal verification failure, never a new approval or write.
   No reconciliation tooling is included. Future live cross-process locking
   and durable reconciliation need separate design and acceptance.
-- `400` bad shape, `401` missing/expired pairing, `403` origin/admission
+- `400` bad shape, `401` missing/expired/revoked pairing, `403` origin/admission
   rejection, `404/405` unknown route/method, `409` stale state, mismatched
   ID or guarded state, `410` obsolete session, `413/415` body limit/media,
   `429` capacity, `503` stopping. Use a typed stable code and next action in
@@ -276,6 +299,31 @@ document may explicitly reopen a review, not reconstruct bytes from a summary.
   promoting evidence. Unexpected failures are generic; if one occurs after
   publication admission, classify conservatively as uncertain, not safely
   retryable.
+
+### Recovering verified evidence
+
+Use the existing authenticated `GET /api/v1/state` after a lost reply or
+successful re-pairing. No new route, replay command, or persistent history.
+When the owner returns a verified publication or baseline snapshot, record
+its detached evidence projection in the existing `previous` terminal slot
+as part of the same synchronous settlement as the terminal outcome and
+receipt, before sending the command response. The projection identifies the
+session and request, distinguishes publication from baseline verification,
+and includes the verified fixture target, source ID and revision, and scope and
+criterion IDs from the owner result. It excludes owner handles, approval
+references, raw title/body, answers and credentials.
+
+Keep only the latest terminal slot in launch memory, with at most 16 KiB of
+serialized verified evidence within the existing response budget. Replace
+it on the next terminal outcome (including cancellation or failure); discard
+it at launch expiry or shutdown. A new active demo does not erase it until
+that demo reaches a terminal outcome. If the evidence is absent, overwritten
+or over budget, report it unavailable rather than truncate it or reconstruct
+it from the summary or receipt. Keep an uncertain outcome visibly uncertain.
+Identify recovered evidence by its recorded session and request so the latest
+result cannot be mistaken for a different action. Recovery returns the stored
+projection only: it cannot call the writer, re-read the fixture, re-run
+verification, change a receipt or grant any authority.
 
 ## Implementation slices and review gates
 
@@ -286,6 +334,32 @@ These are proposed successor issues, not work authorized by Issue #54.
 | 1. Safe launch + minimal shell    | On supported Node/npm and a clean checkout, explicit build then foreground launch opens only the ready numeric loopback origin. Missing or wrong build, bind failure, manual browser-open fallback, Ctrl+C and each supported signal, stalled clients, crash/repeat launch, tab close and reload behave as specified. Test denied non-loopback access, Host/Origin/CSRF/rebinding and cross-origin read cases, asset/server-bundle separation, expired/replayed pairing, absent credentials, bounds and secret non-leakage. Pairing and authorization must pass before discovery routes ship. Setup and honest empty states are navigable by keyboard and screen reader.                                                  | Discovery controls, live credentials, remote/development service, daemon, installer or desktop packaging.                                                  |
 | 2. Discovery and exact review     | Replay shared normalized cases through direct core, headless CLI and UI transport; compare revisions, decisions, blockers, exact preview bytes and terminal evidence, normalizing only per-launch IDs/time and presentation. Cover create, update, zero-question baseline, discuss/defer/revisit and invalidation, stale concurrent actions and expired/cancelled sessions. Real-intent entry points never open sample data. The browser bundle cannot construct or import authority.                                                                                                                                                                                                                                     | Live intake, agents, persistent sessions, separate browser business rules.                                                                                 |
 | 3. Finish simulation and evidence | Compare the same three paths through verify/publication. Instrument writer count: zero at review, approval, authorization, baseline verification and conflicts rejected before mutation; one at most per admitted create/update; no retry on ambiguous committed write or mismatched read-back. Exercise same/different IDs, same revision with different approval stages, expiry/revocation and response loss/reload, and isolated simultaneous UI/CLI demos. Separate UI review (contrast, layout, focus, status, reduced motion) and human UX acceptance (pair, choose a sample, understand blockers, distinguish approval/write, recover and stop without coaching). Record actual evidence and limits independently. | Live GitHub, provider authorization, plan/dispatch/merge controls, richer planning, animated factory, durable knowledge/history or multi-project activity. |
+
+Review-specific acceptance cases:
+
+- **Slice 1 — Revocation:** Leave the old tab inactive while the terminal
+  issues a new code. Its old bearer is denied immediately for reads and
+  commands, before the replacement is paired. On focus the old tab must
+  revalidate before showing private views or enabling actions; once rejection
+  is detected it clears private data and ignores a late reply for the old
+  credential. An offline recheck leaves private views and actions unavailable.
+  Do not claim the server erased pixels in the inactive tab.
+- **Slice 2 — Exact display:** Exercise actual ESC and bidi format characters
+  next to literal marker-like text (including `<U+001B>`, `<U+202E>` and
+  literal backslash escapes). The browser must expose the two cases distinctly
+  in both visible and accessible text, without active controls or markup.
+  Compare unmodified preview and authorized payload bytes with the core and
+  decoded headless CLI output. Keep the existing
+  [CLI interactive escaping regressions](../tests/factory-cli.test.ts)
+  passing unchanged.
+- **Slice 3 — Evidence recovery:** Drop the terminal response after successful
+  create/update read-back and after successful baseline verification. Both
+  the original paired browser and a newly paired document can read the same
+  stored evidence while it remains available. Assert no change to writer,
+  fixture-read or verification call counts during any recovery read. Deny
+  unauthenticated, revoked and wrong-origin reads; an overwritten, oversized
+  or absent result is unavailable, an uncertain outcome never appears
+  verified, and a new launch cannot recover the old evidence.
 
 Before implementation, the maintainer must accept the pairing/reload friction,
 support matrix, initial ceilings and foreground lifecycle, and the split between

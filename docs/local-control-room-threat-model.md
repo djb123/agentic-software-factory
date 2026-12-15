@@ -55,7 +55,13 @@ commands, live targets or real publication permissions enter this design.
   record, raw failure/stack, or provider/repository environment data in
   diagnostics. Sanitized stable codes, phase and bound port suffice.
 - Terminal reissue, shutdown, bearer expiry or process exit invalidate the
-  previous credential and issued display sequence. New document, reload or a
+  previous credential and issued display sequence immediately server-side.
+  That stops further use; it does not erase information already delivered or
+  rendered in an inactive tab. On focus or return to visibility, revalidate
+  with the protected state query before revealing private views or allowing
+  actions. On detected revocation or expiry, clear private UI state and the
+  bearer and ignore late responses for it. A failed connection leaves views
+  and actions unavailable, not presumed revoked. New document, reload or a
   restored back/forward document needs explicit terminal re-pairing; drop
   credentials and private projections on page departure and render restored
   documents unpaired. Do not rely on page events to revoke the server bearer;
@@ -103,8 +109,18 @@ and `X-Content-Type-Options: nosniff`. Disallow framing with
 `Cache-Control: no-store`; only known content-addressed public assets may
 cache. Set correct media types and no permissive CORS. No external network
 requests from the app. Render all fixture/user text via escaped text bindings
-and disclose exact text only on explicit review. Confirm these controls on
+and disclose exact text only on explicit review. Distinguish actual control
+characters from literal escape-like text using the
+[exact review presentation rules](local-control-room.md#exact-review-presentation);
+HTML escaping alone does not make bidi or other invisible controls safe to
+review. Confirm these controls on
 built adapter output, not just the source or the dev server.
+
+Verified terminal evidence uses only the same authenticated, noncacheable state
+query. The one launch-local terminal slot exposes the bounded stored projection
+only; it never invokes a writer, verification or a new fixture read. Missing
+evidence is unavailable, not inferred from a receipt. See
+[recovery and retention](local-control-room.md#recovering-verified-evidence).
 
 ## Starter limits and required evidence
 
