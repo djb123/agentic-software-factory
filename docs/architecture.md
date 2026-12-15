@@ -209,6 +209,20 @@ prevention across CLI/UI sessions require explicit design and validation before
 implementation. Do not assume localhost, worktrees or shared credentials establish
 containment or human approval. UI and UX reviews remain separate disciplines.
 
+### Proposed Control Room boundary — Issue #54
+
+[ADR 0007](adr/0007-local-control-room-boundary.md) proposes a foreground
+`factory ui` launch of a built SvelteKit application, loopback-only HTTP with
+explicit terminal-to-browser pairing, and a server-owned fixture session over
+the existing controller. The browser displays projections and sends intents;
+the exact preview, approval, write authorization and read-back remain with the
+trusted application. The first shell shows actual local readiness and demo
+entry points, not credential checks or live execution. See the
+[implementation slices](local-control-room.md#implementation-slices-and-review-gates)
+and [threat model](local-control-room-threat-model.md). The design is pending
+independent architecture/security review and explicit maintainer acceptance;
+there is no UI runtime to launch yet.
+
 ## Phase 1 lightweight issue refinement and discovery
 
 The [Issue #41 design](interactive-discovery.md) brings a short intake, decision

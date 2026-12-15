@@ -1109,3 +1109,21 @@ enforce every transition. Doctor separates unavailable features from checks
 that were not run. Compiled executable tests and actual terminal transcripts
 support separate engineering and human UX reviews; no live capability was
 added.
+
+## Issue #54 — Proposed local Control Room boundary
+
+Following human UX acceptance of the guided CLI, proposed a fixture-only
+[Control Room design](local-control-room.md) and
+[threat model](local-control-room-threat-model.md). The foreground launcher
+owns a loopback listener and explicitly pairs a browser document; the shared
+controller still owns exact review and synthetic publication authority.
+Separating launch credentials from workflow authority avoids treating a
+browser session, local address or visible button as an approval.
+
+[ADR 0007](adr/0007-local-control-room-boundary.md) records the local SvelteKit
+direction, including the desktop alternatives considered. The proposed
+implementation slices start with launch/security and a minimal shell, then
+add guided discovery and synthetic verification. No server, dependency,
+provider, integration or security probe was added. Quality-gate evidence
+belongs to the draft PR; independent architecture/security review and explicit
+maintainer acceptance remain pending.
