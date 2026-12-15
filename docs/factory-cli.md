@@ -58,15 +58,18 @@ menu, the interview and review, and the no-write verification path.
 At `Answer>`, enter an option number or write your own answer directly. Choose
 **Provide my own answer** to open a free-text prompt without recording a
 decision. Type `back` to return to the choices, or `cancel` to end the demo.
+In the custom-answer prompt, `help` and `help advanced` show only how to enter
+text or leave the prompt.
 For a literal number or text that starts like a command, use `text <answer>`.
 Free text becomes literal sample criterion text; no model interprets it. Empty
 input never chooses an option. The question number marks its position in the
 decision list, not the number of decisions completed.
 
 - `context` shows the current question's evidence and assumptions. `discuss`
-  walks through the evidence and redisplays the choices without recording an
-  answer. `defer` sets the question aside without answering. Use `revisit` and
-  select a decision to reopen it.
+  shows the fixture explanation and redisplays the choices without recording
+  an answer. Interactive AI discussion is not enabled in simulation mode.
+  `defer` sets the question aside without answering. Use `revisit` and select
+  a decision to reopen it.
 - Reopening or changing an earlier answer may invalidate related answers, so
   progress can go backward. Answer the earlier question, then use `refresh`
   and select a question that needs a fresh look. A refresh never restores the

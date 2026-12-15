@@ -330,7 +330,7 @@ Answer> help
 
 Understand the question:
   context    See the evidence and assumptions.
-  discuss    Talk through the question, then see the choices again.
+  discuss    Show the fixture explanation and choices (no AI discussion).
 
 Manage your decisions:
   defer      Set the current question aside.
@@ -348,6 +348,8 @@ help advanced  Show technical command syntax.
 Answer> discuss
 
 Discuss: Who may export the project summary?
+
+Interactive AI discussion is not enabled in simulation mode.
 
 Why: Access changes who can download project data.
 
@@ -427,6 +429,16 @@ Answer> 3
 
 Write your own answer.
 back · return to choices     cancel · end the demo
+
+Answer> help
+
+Custom answer help
+
+Type your answer and press Enter to record it as text.
+To answer with a reserved word, prefix it with text. For example: text cancel
+
+  back      Return to the choices without recording an answer.
+  cancel    End the demo without recording an answer.
 
 Answer> Project leads with export access
 Selected: Project leads with export access

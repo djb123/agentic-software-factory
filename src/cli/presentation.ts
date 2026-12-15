@@ -179,7 +179,7 @@ export function guidedHelp(
         : "Understand the specification:",
     ),
     view.nextQuestion
-      ? "  context    See the evidence and assumptions.\n  discuss    Talk through the question, then see the choices again."
+      ? "  context    See the evidence and assumptions.\n  discuss    Show the fixture explanation and choices (no AI discussion)."
       : "  review     See the exact title, body, and changes.\n  context    See the evidence and assumptions after opening review.",
     "",
     style("nav", "Manage your decisions:"),
@@ -572,7 +572,16 @@ export function terminalResult(
 ) {
   if (result.preview) return exactReview(result.preview, style);
   if (result.discussion)
-    return `\n${style("nav", "Discuss:")} ${safeInline(result.discussion.prompt)}\n\n${questionContext(result.discussion, style)}\n\n${style("muted", "No decision was recorded.")}`;
+    return [
+      "",
+      `${style("nav", "Discuss:")} ${safeInline(result.discussion.prompt)}`,
+      "",
+      "Interactive AI discussion is not enabled in simulation mode.",
+      "",
+      questionContext(result.discussion, style),
+      "",
+      style("muted", "No decision was recorded."),
+    ].join("\n");
   if (result.recorded === "content")
     return (
       style("success", "Content approved. Nothing was written.") +

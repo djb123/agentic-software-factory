@@ -175,12 +175,23 @@ async function interview(
       let expectedRevision = shown.expected.revision;
       let action = parseLine(line);
 
-      if (
-        customAnswer &&
-        line !== "cancel" &&
-        line !== "help" &&
-        line !== "help advanced"
-      ) {
+      if (customAnswer && line !== "cancel") {
+        if (line === "help" || line === "help advanced") {
+          out(
+            [
+              "",
+              style("nav", "Custom answer help"),
+              "",
+              "Type your answer and press Enter to record it as text.",
+              "To answer with a reserved word, prefix it with text. For example: text cancel",
+              "",
+              "  back      Return to the choices without recording an answer.",
+              "  cancel    End the demo without recording an answer.",
+              "",
+            ].join("\n"),
+          );
+          continue;
+        }
         if (line === "back") {
           customAnswer = undefined;
           out(guidedPrompt(shown, style));

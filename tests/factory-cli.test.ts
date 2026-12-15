@@ -727,7 +727,7 @@ describe("compiled factory executable", () => {
     },
   );
 
-  it("separates discussion evidence and redisplays the choices without recording a decision", () => {
+  it("explains that AI discussion is unavailable, shows fixture evidence, and returns to the choices", () => {
     const result = run(
       ["demo", "idea"],
       terminalInput("discuss", "1", "cancel"),
@@ -736,6 +736,7 @@ describe("compiled factory executable", () => {
     expect(result.status).toBe(130);
     expect(result.stdout).toContain(
       "Discuss: Who may export the project summary?\n\n" +
+        "Interactive AI discussion is not enabled in simulation mode.\n\n" +
         "Why: Access changes who can download project data.\n\n" +
         "  Known: The summary already calculates project totals.\n\n" +
         "  Assumption: Most summaries are small.",
@@ -745,6 +746,47 @@ describe("compiled factory executable", () => {
     );
     expect(result.stdout.match(/Selected:/gu)).toHaveLength(1);
   });
+
+  it.each(["help", "help advanced"])(
+    "keeps %s contextual at the custom-answer prompt",
+    (command) => {
+      const result = run(
+        ["demo", "idea"],
+        terminalInput(
+          "3",
+          command,
+          "back",
+          "status",
+          "3",
+          "text cancel",
+          "cancel",
+        ),
+        true,
+      );
+      expect(result.status).toBe(130);
+      expect(result.stderr).toBe("");
+      const help = result.stdout
+        .split("Custom answer help")[1]
+        ?.split("Answer>")[0];
+      expect(help).toContain(
+        "Type your answer and press Enter to record it as text.",
+      );
+      expect(help).toContain("For example: text cancel");
+      expect(help).toContain(
+        "back      Return to the choices without recording an answer.",
+      );
+      expect(help).toContain(
+        "cancel    End the demo without recording an answer.",
+      );
+      expect(help).not.toMatch(
+        /context|discuss|defer|revisit|refresh|status|publish|<id>/u,
+      );
+      expect(result.stdout).toContain("Revision 0 | incomplete");
+      expect(result.stdout.match(/Selected:/gu)).toHaveLength(1);
+      expect(result.stdout).toContain("Selected: cancel");
+      expect(result.stdout).toContain("Question 2 of 4");
+    },
+  );
 
   it("adds only presentation color when supported, and respects NO_COLOR and unsupported terminals", () => {
     const args = ["demo", "idea"];
@@ -967,7 +1009,7 @@ describe("compiled factory executable", () => {
       [
         "Understand the question:",
         "  context    See the evidence and assumptions.",
-        "  discuss    Talk through the question, then see the choices again.",
+        "  discuss    Show the fixture explanation and choices (no AI discussion).",
         "",
         "Manage your decisions:",
         "  defer      Set the current question aside.",
