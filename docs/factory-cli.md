@@ -1,10 +1,8 @@
-# Factory CLI: local simulation
+# Factory CLI: guided local demo
 
-Issue [#49](https://github.com/djb123/agentic-software-factory/issues/49) delivers
-a **functional simulation CLI, not an operational agent factory**. It interviews
-against built-in fixtures, generates a fixture draft, and exercises exact review
-and synthetic publication. No access to GitHub, providers, repositories or
-credentials is required or attempted.
+The Factory CLI lets you try the discovery and review workflow with local
+examples. It is **not an operational agent factory**: it does not analyze your
+ideas, look up issues, contact providers, publish to GitHub, or execute work.
 
 ## Build and run
 
@@ -30,61 +28,95 @@ ln -s ../../dist/cli/main.js .local/bin/factory
 PATH="$PWD/.local/bin:$PATH" factory --help
 ```
 
-## Interactive session
+## Bring your own idea or issue
 
 ```sh
-node dist/cli/main.js discover
-node dist/cli/main.js refine 42
-node dist/cli/main.js refine 42@r1
+factory discover
+factory refine owner/repo#123
 ```
 
-| Command                | Built-in source                                                   | First step                                             |
-| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
-| `factory discover`     | Incomplete new idea, `summary-export@v1`                          | Clarify who can export the project summary             |
-| `factory refine 42`    | Incomplete synthetic issue at `r2`, with historical approved `r1` | Clarify the same choices; compare against the baseline |
-| `factory refine 42@r1` | Exact complete approved synthetic revision `r1`                   | `review`, then `verify`; no question or write          |
+`discover` asks “What would you like to build?” in a terminal. Submitting a
+nonblank line concludes the preview: the CLI does not process it as a
+specification, save it, send it, or substitute a sample. A blank line just asks
+again. `refine <issue>` reports that live access is unavailable and does not
+look up the argument, even when it matches a demo selector. Both direct you to
+`factory demo` rather than opening an example for you.
 
-These IDs are local fixture selectors, not GitHub issue numbers. The question
-display includes its reason, evidence or assumptions, options with tradeoffs,
-and a recommendation when the fixture has one. Use the question ID shown:
+## Try a guided example
 
-- `answer a-access members` chooses an option; `say c-empty Header row only`
-  records free text. No suggested option is selected for you.
-- `discuss a-access` reopens its explanation without recording a choice.
-  `defer a-access Need a team decision` leaves a blocker; `revisit a-access` reopens
-  the decision. If changing an answer invalidates other questions, resolve the
-  prerequisites, then `refresh b-fields` or `refresh c-empty` when shown as
-  needing reconsideration. A refresh does not restore an old answer.
-- `draft` produces a fixture proposal. In a normal interview choose access
-  and fields, then provide empty-project behavior and filename. Free text is
-  inserted as literal fixture criterion text, not interpreted by a model.
-  Incomplete drafts can be inspected with `review`, but not approved.
-- `review` displays the exact issue title and body, status, decisions, scope
-  and criteria changes, operation and source identity. For a candidate,
-  `approve` records synthetic content approval, `authorize` records separate
-  synthetic write authorization, and `publish` explicitly simulates the write
-  and verifies exact read-back. Neither approval command writes. For the exact
-  baseline, use `verify` instead: the existing approved revision is read back
-  without new approval or a write.
-- `status` shows current progress and blockers; `help` lists the controls.
-  `cancel`, Ctrl+C, or EOF ends the interactive session. There is no resume.
+Run `factory demo` in a terminal and choose a number, or select a sample
+directly. [Actual terminal transcripts](factory-cli-transcripts.md) show the
+menu, the interview and review, and the no-write verification path.
 
-Terminal output uses text labels rather than color, even on a color terminal.
-In review text, actual controls are shown as visible codes (for example
+| Menu | Direct command       | What to expect                                          |
+| ---: | -------------------- | ------------------------------------------------------- |
+|    1 | `factory demo idea`  | Turn a sample CSV idea into a new issue                 |
+|    2 | `factory demo 42`    | Refine a sample issue and compare to its prior baseline |
+|    3 | `factory demo 42@r1` | Review and verify the existing baseline without a write |
+|    4 | —                    | Exit without opening a sample                           |
+
+At `Answer>`, enter an option number or write your own answer directly. Choose
+**Provide my own answer** to open a free-text prompt without recording a
+decision. Type `back` to return to the choices, or `cancel` to end the demo.
+In the custom-answer prompt, `help` and `help advanced` show only how to enter
+text or leave the prompt.
+For a literal number or text that starts like a command, use `text <answer>`.
+Free text becomes literal sample criterion text; no model interprets it. Empty
+input never chooses an option. The question number marks its position in the
+decision list, not the number of decisions completed.
+
+- `context` shows the current question's evidence and assumptions. `discuss`
+  shows the fixture explanation and redisplays the choices without recording
+  an answer. Interactive AI discussion is not enabled in simulation mode.
+  `defer` sets the question aside without answering. Use `revisit` and select
+  a decision to reopen it.
+- Reopening or changing an earlier answer may invalidate related answers, so
+  progress can go backward. Answer the earlier question, then use `refresh`
+  and select a question that needs a fresh look. A refresh never restores the
+  old answer. `back` leaves the decision list without making changes.
+- `help` groups commands by purpose. `status` reveals technical details.
+  `help advanced` lists syntax such as
+  `answer a-access members`, `say c-empty Header row only`,
+  `defer a-access Need a team decision`, `revisit a-access` and
+  `refresh b-fields`. `cancel`, Ctrl+C or EOF ends the session.
+
+Once the required decisions are answered, type `draft` and then `review`.
+Review shows the exact title and body, the decisions, what changed, the
+operation, and the sample target and source. Type `context` from the review
+screen to see the evidence and assumptions behind that exact preview. Viewing
+context does not reopen decisions, change the preview, or record an approval.
+Incomplete drafts are inspectable but blockers must be resolved before approval.
+
+1. Type `approve` if you accept the exact content. Nothing is written.
+2. Type `authorize` to separately allow the simulated write. Nothing is written.
+3. Type `publish` to simulate the write and check that the result matches what
+   you approved.
+
+For an existing approved baseline, type `review`, then `verify` instead. No new
+approval or write is needed. Neither path changes a real issue.
+
+The demo uses optional ANSI accents on supported terminals. Set `NO_COLOR=1`
+to turn them off. Plain text uses the same labels and layout, and machine
+output has no ANSI styling. In displayed answers and review text, controls are
+shown as visible codes (for example
 `<U+202E>`); a literal `<` is doubled, so the literal text `<U+202E>` renders as
 `<<U+202E>`. The display encoding does not change approved bytes or the exact
-preview decoded from headless JSON. Controls are never emitted as terminal
+preview decoded from headless JSON. Input text is never emitted as terminal
 commands. Nothing is animated or repainted.
 
 ## Headless replay
 
-Add `--headless` to a discovery or refinement invocation and pipe or redirect
-one UTF-8 JSON document to stdin. The interactive path requires a terminal on
-both input and output; ordinary piped input is not treated as commands. This
-example verifies the approved baseline:
+Use `factory demo <idea|42|42@r1> --headless` and pipe or redirect one UTF-8 JSON
+document to stdin. The guided path requires a terminal on both input and output;
+ordinary piped input is not treated as interactive input. For compatibility only,
+`factory discover --headless`, `factory refine 42 --headless` and
+`factory refine 42@r1 --headless` are simulation-only aliases for the same
+three samples. They do not use the real-intent entry points.
+
+This example verifies the approved baseline:
 
 ```sh
-node dist/cli/main.js refine 42@r1 --headless <<'JSON'
+node dist/cli/main.js demo 42@r1 --headless <<'JSON'
 {
   "schemaVersion": 1,
   "events": [
@@ -95,8 +127,8 @@ node dist/cli/main.js refine 42@r1 --headless <<'JSON'
 JSON
 ```
 
-To replay the creation path, use `discover` with the following document.
-Use exactly the same document with `refine 42` for an update instead:
+To replay the creation path, use `demo idea --headless` with the following
+document. Use the same document with `demo 42 --headless` for an update instead:
 
 ```json
 {
@@ -208,6 +240,7 @@ current runtime and built-in simulation commands.
 |    0 | Command or all applied replay actions succeeded; inspect the view for unresolved work                              |
 |    1 | Rejected replay action, unsupported runtime reported by doctor, expired interactive session, or simulation failure |
 |    2 | Usage, input format, input size or read deadline error                                                             |
+|    3 | Real workflow unavailable: idea intake preview submitted, or live issue refinement requested                       |
 |  130 | Cancelled session or input interruption; no further replay actions apply                                           |
 
 Usage/input errors go to stderr without submitted values and produce no replay

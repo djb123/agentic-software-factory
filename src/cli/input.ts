@@ -100,7 +100,11 @@ export function parseLine(line: string) {
         : null;
     case "say":
       return value
-        ? { type: "answer", questionId, answer: { kind: "text", text: value } }
+        ? {
+            type: "answer" as const,
+            questionId,
+            answer: { kind: "text", text: value },
+          }
         : null;
     case "defer":
       return questionId

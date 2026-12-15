@@ -7,8 +7,10 @@ A CLI-first, local-first engineering platform in development: turn approved GitH
 Issues into tested, independently reviewed pull requests using OpenAI Codex and
 deterministic TypeScript orchestration. Humans retain merge authority.
 
-**Status: functional simulation CLI.** Explore fixture discovery, refinement,
-exact review and synthetic publication locally. The complete issue-to-PR
+**Status: guided local demo.** Run `factory demo` to try discovery, refinement,
+exact review and simulated publication. `factory discover` previews idea intake
+without analysis or storage; `factory refine <issue>` does not look up live issues.
+The complete issue-to-PR
 workflow is not implemented. The shared core simulates bounded assignments,
 quality gates and revisions; the separate read-only Codex spike does not enable
 supervised execution. The source repository is public; the npm package remains
@@ -47,7 +49,7 @@ The [bounded discovery core](docs/discovery-core.md) handles new ideas and
 existing issues in simulation. The [synthetic publication boundary](docs/discovery-core.md#exact-review-and-synthetic-publication)
 keeps content approval separate from write authorization and hands off only
 verified fixture issues. The [Factory CLI](docs/factory-cli.md) exposes this flow
-and local readiness diagnostics. **Next, subject to separate approval:** design
+through a guided menu and reports local readiness with `factory doctor`. **Next, subject to separate approval:** design
 the local UI shell, lifecycle and authorization, then build the minimal Control Room simulation.
 Real supervised execution requires separate acceptance;
 roadmap entries do not authorize implementation.
@@ -144,15 +146,17 @@ Normal quality checks need no Codex installation, authentication or live model c
 npm run build
 node dist/cli/main.js
 node dist/cli/main.js doctor
-node dist/cli/main.js discover
-node dist/cli/main.js refine 42
-node dist/cli/main.js refine 42@r1
+node dist/cli/main.js demo
 ```
 
-Issue selectors are built-in fixtures, not GitHub lookups. The exact approved
-fixture (`42@r1`) skips the interview: enter `review`, then `verify`. The
-[CLI guide](docs/factory-cli.md) covers headless replay, optional local linking,
-exit codes and what remains unavailable.
+Choose a sample from the menu, or use `demo idea`, `demo 42`, or `demo 42@r1`
+in place of `demo` to open one directly. The approved sample (`demo 42@r1`)
+skips the interview: enter `review`, then `verify` without a write.
+
+Outside the demo, `discover` only previews intake for your own idea, and
+`refine <issue>` reports that live issue lookup is unavailable. Neither opens
+a sample. The [CLI guide](docs/factory-cli.md) covers headless replay, optional
+local linking and exit codes.
 
 ### Optional live experiment
 

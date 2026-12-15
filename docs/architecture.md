@@ -228,13 +228,21 @@ hands off the unchanged `WorkItemSnapshot` shape, including for an existing
 baseline with no write. Assessment and plan authorization stay separate. Draft
 state, decisions and publication stay outside the execution DAG.
 
-Issue #49 adds the [local simulation CLI](factory-cli.md). The terminal and
-bounded JSON replay adapters use one trusted controller holding the existing
-discovery session and publication owner. The adapters translate input and render
-the derived view; the owners retain revision checks, review eligibility and
-publication policy. The fixture code supplies a request, synthetic responses and
-an in-memory issue adapter. Doctor reports only local runtime and simulation
-capabilities. No provider activation, live integration or UI was introduced.
+The [Factory CLI](factory-cli.md) separates real intent from local examples.
+`discover` offers a bounded idea intake preview without analyzing or retaining
+the input; `refine` reports that live issue access is unavailable. Neither opens
+a discovery session. `demo` explicitly selects a sample and guides the user
+through the current question or next review step. It binds numbered choices to
+the rendered view and revision. Legacy discovery/refinement fixture selectors
+are accepted only for headless replay.
+
+The terminal and bounded JSON replay adapters use one trusted controller holding
+the existing discovery session and publication owner. The adapters translate
+input and render the derived view; the owners retain revision checks, review
+eligibility and publication policy. Demo fixtures supply requests, synthetic
+responses and an in-memory issue adapter. Doctor reports only local runtime and
+simulation capabilities. No provider activation, live integration or UI was
+introduced.
 
 GitHub remains authoritative for real approved work items, but the fixture does
 not access it or establish real conditional-write semantics. Real model
