@@ -7,7 +7,8 @@ import type { InteractionResult } from "./controller.js";
 import { fixtures } from "./fixtures.js";
 
 export function welcome(name: string, version: string) {
-  return `       )    )              ${name.toUpperCase()}
+  return `
+       )    )              ${name.toUpperCase()}
       ||   ||              v${version}
    ___||___||___           SIMULATION MODE
   /____________/|
@@ -18,15 +19,14 @@ export function welcome(name: string, version: string) {
 SIMULATION ONLY - local fixtures; no provider, GitHub write, or execution.
 
 Commands
-  factory discover                Explore a new CSV export idea
-  factory refine 42               Refine an incomplete fixture issue
-  factory refine 42@r1            Review an exact approved fixture (no questions)
-  factory doctor [--json]         Check local simulation readiness
+  factory discover                Preview the first step for your own idea
+  factory refine <issue>          Start from an existing issue (live access unavailable)
+  factory demo                    Try a guided example
+  factory doctor [--json]         Check local readiness
   factory --help | --version      Show help or version
 
-Discover/refine: use a terminal, or pass a version 1 JSON script on stdin with --headless.
-See docs/factory-cli.md for examples.
-`.trimEnd();
+For scripted examples, see docs/factory-cli.md.
+`;
 }
 
 export function doctor(version: string, runtime: string) {
@@ -60,20 +60,29 @@ export function doctor(version: string, runtime: string) {
 export function doctorText(report: ReturnType<typeof doctor>) {
   const { runtime } = report;
   return [
-    `Factory ${report.version} doctor | SIMULATION ONLY`,
-    `Node ${runtime.node}: ${runtime.compatible ? "compatible" : "unsupported; use 24 LTS"} (requires ${runtime.requiredNode})`,
-    `npm: ${runtime.npm} (requires ${runtime.requiredNpm})`,
-    `Available: ${report.available.join(", ")}`,
-    `Fixtures: ${report.fixtures.join(", ")}`,
-    ...Object.entries(report.unavailable).map(
-      ([item, status]) => `${item}: ${status}`,
-    ),
+    `Factory ${report.version} — Local readiness`,
+    "",
+    "Runtime",
+    runtime.compatible
+      ? `  Ready: Node ${runtime.node} (24 LTS)`
+      : `  Needs attention: Node ${runtime.node}; use Node 24 LTS. Run nvm use if you use nvm.`,
+    "  Not checked: npm (11.x is required for setup)",
+    "",
+    "Available locally",
+    "  Guided discovery and refinement examples, specification review,",
+    "  simulated publishing and verification, and scripted replay.",
+    "  Start with factory demo.",
+    "",
+    "Not available",
+    "  Live idea analysis, issue lookup, publishing, or execution.",
+    "  The local UI is not implemented.",
+    "  Providers and GitHub were not contacted; credentials were not checked.",
   ].join("\n");
 }
 
 const controls = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
-function safeInline(value: string) {
+export function safeInline(value: string) {
   // Reserve a single opening angle bracket for control markers.
   return value
     .replaceAll("<", "<<")
@@ -165,8 +174,142 @@ function originText(expected: DiscoveryView["expected"]) {
     : `${targetId} | ${origin.source.system} issue ${origin.source.id}@${origin.source.revision}`;
 }
 
-export function terminalHeader(view: DiscoveryView) {
-  return `SIMULATION ONLY | ${originText(view.expected)}\n${safeInline(view.request)}\nBuilt-in prompts and proposals are fixtures, not real specification work.\nType help for commands; cancel or Ctrl+C to stop.`;
+const evidenceLabels = {
+  "source-claim": "From the request",
+  "observed-fact": "Known",
+  assumption: "Assumption",
+  conflict: "Conflict",
+  "missing-evidence": "Missing evidence",
+} as const;
+
+export function questionContext(
+  question: NonNullable<DiscoveryView["nextQuestion"]>,
+) {
+  return [
+    `Why: ${safeInline(question.reason)}`,
+    ...question.evidence.map(
+      ({ kind, statement }) =>
+        `  ${evidenceLabels[kind]}: ${safeInline(statement)}`,
+    ),
+    ...(question.evidence.length === 0
+      ? ["  No additional evidence for this question."]
+      : []),
+  ].join("\n");
+}
+
+const blockerMessages: Readonly<Record<string, string>> = {
+  "invalid-command":
+    "That input could not be used. Check the choices or type help.",
+  "stale-revision":
+    "The question changed. Read the current choices before trying again.",
+  "context-limit":
+    "The text or session is too large. Try a shorter answer; nothing was truncated.",
+  "unavailable-question":
+    "That decision isn't ready. Resolve or refresh earlier decisions first.",
+  "unresolved-decision":
+    "Answer the required questions before approving a specification.",
+  "deferred-decision":
+    "A required decision was deferred. Type revisit to reopen it.",
+  "needs-reconsideration":
+    "Earlier choices changed. Type refresh when the preceding decisions are answered.",
+  "review-unavailable":
+    "There is no specification ready to review. Follow the next step in the demo.",
+  "preview-mismatch":
+    "Type review to see the current specification before continuing.",
+  "content-approval-required":
+    "Type approve to accept the reviewed content first.",
+  "publication-authorization-required":
+    "Type authorize to separately allow the simulated write first.",
+  "wrong-operation":
+    "Use the next step shown in the review. An existing baseline can only be verified.",
+  "write-conflict":
+    "The sample changed before publication. Nothing was written. This demo has ended.",
+  "reconciliation-required":
+    "The simulated write could not be confirmed. Stop for human reconciliation; do not retry.",
+  "time-limit": "This demo has reached its time limit.",
+};
+
+export function blockerText({
+  code,
+  nextAction,
+}: {
+  code: string;
+  nextAction: string;
+}) {
+  return blockerMessages[code] ?? nextAction;
+}
+
+export function guidedPrompt(view: DiscoveryView) {
+  const { nextQuestion, decisions } = view;
+  const material = decisions.filter(({ question }) => question.blocking);
+  const answered = material.filter(
+    ({ status }) => status.kind === "answered",
+  ).length;
+  const deferred = material.some(({ status }) => status.kind === "deferred");
+  const reopened = material.some(({ status }) => status.kind === "reconsider");
+  const notes = [
+    ...(deferred
+      ? ["A required decision is deferred. Type revisit to return to it."]
+      : []),
+    ...(reopened
+      ? [
+          "Earlier choices changed. Related answers need a fresh look; use refresh after answering the earlier questions.",
+        ]
+      : []),
+  ];
+  if (nextQuestion) {
+    const { prompt, reason, options, recommendation } = nextQuestion;
+    return [
+      `\n${answered} of ${material.length} required decisions answered`,
+      ...notes,
+      safeInline(prompt),
+      `Why: ${safeInline(reason)}`,
+      ...options.map(
+        ({ id, label, tradeoff }, index) =>
+          `  ${index + 1}. ${safeInline(label)}${recommendation?.optionId === id ? " (recommended)" : ""} — ${safeInline(tradeoff)}`,
+      ),
+      ...(recommendation
+        ? [`  Recommendation: ${safeInline(recommendation.rationale)}`]
+        : []),
+      options.length
+        ? "Enter a number or write your own answer."
+        : "Write your answer.",
+      "More: context · discuss · defer · revisit · help · cancel",
+    ].join("\n");
+  }
+  switch (view.review) {
+    case "existing-baseline":
+      return "\nNo interview needed. Type review to see the approved sample before verifying it (no write).";
+    case "needs-draft":
+      return `\nAll ${material.length} required decisions answered. Type draft to prepare a sample specification.`;
+    case "content-review":
+      return "\nThe specification is ready. Type review to read the exact proposed content.";
+    default:
+      return [
+        "",
+        ...notes,
+        ...view.blockers
+          .filter(
+            ({ code }) =>
+              code !== "deferred-decision" && code !== "needs-reconsideration",
+          )
+          .map(blockerText),
+      ].join("\n");
+  }
+}
+
+export function decisionMenu(
+  title: string,
+  decisions: DiscoveryView["decisions"],
+) {
+  return [
+    title,
+    ...decisions.map(
+      ({ question, status }, index) =>
+        `  ${index + 1}. ${safeInline(question.prompt)}${status.kind === "deferred" ? " (deferred)" : ""}`,
+    ),
+    "Enter a number, or type back to return.",
+  ].join("\n");
 }
 
 export function terminalStatus(view: DiscoveryView) {
@@ -177,6 +320,7 @@ export function terminalStatus(view: DiscoveryView) {
   );
   return [
     `\nRevision ${view.expected.revision} | ${view.review}`,
+    safeInline(originText(view.expected)),
     ...(decisionStates.length
       ? [`Decisions: ${decisionStates.join("; ")}`]
       : []),
@@ -205,69 +349,90 @@ function diffText(label: string, changes: SpecificationChanges) {
     .join("; ")}`;
 }
 
+function reviewChanges(
+  label: string,
+  changes: SpecificationChanges,
+  previous: readonly { id: string; statement: string }[],
+  current: readonly { id: string; statement: string }[],
+) {
+  const { added, changed, retired, unchanged } = changes;
+  const statement = (items: typeof previous, id: string) =>
+    safeInline(items.find((item) => item.id === id)?.statement ?? "");
+  return [
+    `${label}: ${added.length} added, ${changed.length} changed, ${retired.length} removed, ${unchanged.length} unchanged`,
+    ...added.map((id) => `  Added: ${statement(current, id)}`),
+    ...changed.map(
+      (id) =>
+        `  Changed: ${statement(previous, id)} → ${statement(current, id)}`,
+    ),
+    ...retired.map((id) => `  Removed: ${statement(previous, id)}`),
+  ];
+}
+
 function exactReview(preview: SyntheticReviewPreview) {
   const previous = preview.baseline?.content;
-  const changedScope = [
-    ...preview.scopeChanges.changed,
-    ...preview.scopeChanges.retired,
-  ];
-  const changedCriteria = [
-    ...preview.criterionChanges.changed,
-    ...preview.criterionChanges.retired,
-  ];
-  const previousStatements = [
-    ...(previous?.scope.filter(({ id }) => changedScope.includes(id)) ?? []),
-    ...(previous?.criteria.filter(({ id }) => changedCriteria.includes(id)) ??
-      []),
-  ];
+  const content = preview.draft?.content ?? previous;
+  const operation = {
+    create: "Create a sample issue",
+    update: "Update the sample issue",
+    verify: "Verify the approved sample (no write)",
+  }[preview.operation];
   return [
-    `EXACT SYNTHETIC REVIEW | ${preview.operation} | ${originText(preview.expected)}`,
-    `Revision: ${preview.expected.revision} | unresolved blockers: none`,
-    ...(preview.baseline
+    "",
+    "EXACT SYNTHETIC REVIEW",
+    `Operation: ${operation}`,
+    `Target and source: ${safeInline(originText(preview.expected))}`,
+    ...(preview.baseline && preview.operation === "update"
       ? [
-          `Approved baseline: ${preview.baseline.snapshot.source.id}@${preview.baseline.snapshot.source.revision}`,
+          `Compared with approved baseline: ${preview.baseline.snapshot.source.id}@${preview.baseline.snapshot.source.revision}`,
         ]
       : []),
-    diffText("Scope", preview.scopeChanges),
-    diffText("Criteria", preview.criterionChanges),
-    ...previousStatements.map(
-      ({ id, statement }) => `  Before [${id}]: ${safeInline(statement)}`,
+    "Blockers: none",
+    ...reviewChanges(
+      "Scope",
+      preview.scopeChanges,
+      previous?.scope ?? [],
+      content?.scope ?? [],
     ),
-    preview.decisions.length ? "Decisions:" : "Decisions: none",
+    ...reviewChanges(
+      "Acceptance criteria",
+      preview.criterionChanges,
+      previous?.criteria ?? [],
+      content?.criteria ?? [],
+    ),
+    ...(preview.decisions.length ? ["Decisions:"] : []),
     ...preview.decisions.map(({ question, status }) => {
+      const answer = status.kind === "answered" ? status.answer : null;
       const selected =
-        status.kind === "answered"
-          ? status.answer.kind === "text"
-            ? status.answer.text
-            : status.answer.optionId
-          : status.kind === "deferred"
-            ? status.reason
-            : undefined;
-      return `  ${question.id}: ${status.kind}${selected === undefined ? "" : ` - ${safeInline(selected)}`}`;
+        answer?.kind === "text"
+          ? answer.text
+          : question.options.find(({ id }) => id === answer?.optionId)?.label;
+      return `  ${safeInline(question.prompt)} — ${safeInline(selected ?? "Not answered")}`;
     }),
-    "Display: controls use <U+...>; a literal < is doubled. Approved bytes are unchanged.",
+    "",
+    "Exact issue content (controls appear as <U+...>; a literal < is doubled):",
     `Title: ${safeInline(preview.issue.title)}`,
     "Body:",
     safeBody(preview.issue.body),
+    "",
     preview.operation === "verify"
-      ? "Type verify to check the exact existing fixture. No write."
-      : "Type approve to approve these bytes, authorize to separately authorize the operation, then publish to simulate it. No live actions.",
+      ? "Next: type verify to check the existing approved sample. No write."
+      : "Next: type approve if this is the content you want. Approval alone does not write anything.",
   ].join("\n");
 }
 
 export function terminalResult(result: InteractionResult) {
   if (result.preview) return exactReview(result.preview);
-  if (result.discussion) return questionText(result.discussion).join("\n");
+  if (result.discussion)
+    return `Discuss: ${safeInline(result.discussion.prompt)}\n${questionContext(result.discussion)}\nNo decision was recorded.`;
   if (result.recorded === "content")
-    return "Synthetic content approval recorded. No write. Type authorize for separate publication authorization.";
+    return "Content approved. Nothing was written.\nNext: type authorize to separately allow the simulated write.";
   if (result.recorded === "publication")
-    return "Synthetic publication authorization recorded. No write. Type publish to simulate and verify.";
-  if (result.snapshot)
-    return `Verified synthetic snapshot (no dispatch):\n${JSON.stringify(result.snapshot, null, 2)}`;
+    return "Simulated write authorized. Nothing was written.\nNext: type publish to simulate publication and check what was written.";
   const draft = result.inspectDraft ? result.view.draft : null;
   if (draft)
     return [
-      "INSPECTABLE FIXTURE DRAFT (not eligible for approval)",
+      "SAMPLE DRAFT (not eligible for approval)",
       diffText("Scope", draft.scopeChanges),
       diffText("Criteria", draft.criterionChanges),
       `Provisional criteria: ${draft.provisionalCriterionIds.join(", ") || "none"}`,

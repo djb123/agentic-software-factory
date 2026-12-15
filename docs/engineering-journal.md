@@ -1089,3 +1089,23 @@ without inspecting credentials, invoking tools or reaching services. No new
 dependency, live execution, persistence or UI was added. Next under separate
 approval: UI shell, lifecycle and authorization design, then the minimal
 SvelteKit Control Room simulation.
+
+## Issue #52 — Guided CLI experience and explicit demo mode
+
+Maintainer terminal testing showed that asking fixture questions under a real
+intake command blurred the line between examples and live work. The
+[Factory CLI](factory-cli.md) now previews idea intake without analyzing or
+keeping it, reports unavailable live refinement, and starts sample interviews
+only through an explicit demo menu or selector. The legacy headless aliases
+still play the same deterministic fixtures.
+
+The guided view shows the focused question, tradeoffs and optional context.
+Progress counts currently answered required decisions, so it can move backward
+when a choice is reopened. Numbered input translates to the shown question and
+revision; refresh doesn’t restore an old answer. Exact review shows what would
+change and keeps approval, write authorization and simulated publication
+separate. The trusted controller, discovery owner, and publication owner still
+enforce every transition. Doctor separates unavailable features from checks
+that were not run. Compiled executable tests and actual terminal transcripts
+support separate engineering and human UX reviews; no live capability was
+added.

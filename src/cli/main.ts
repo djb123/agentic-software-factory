@@ -1,32 +1,21 @@
 #!/usr/bin/env node
-import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import manifest from "../../package.json" with { type: "json" };
 import { factoryName } from "../index.js";
 import { openInteraction } from "./controller.js";
-import type { InteractionResult } from "./controller.js";
-import { fixtures, scenario, sessionLimits } from "./fixtures.js";
+import { fixtures, scenario } from "./fixtures.js";
 import type { FixtureId } from "./fixtures.js";
-import {
-  InputError,
-  inputTimeoutMs,
-  parseLine,
-  readLines,
-  readScript,
-} from "./input.js";
+import { InputError, inputTimeoutMs, readScript } from "./input.js";
 import {
   doctor,
   doctorText,
   machineLine,
   machineResult,
   sessionStatus,
-  terminalCommands,
-  terminalHeader,
-  terminalResult,
-  terminalStatus,
   welcome,
 } from "./presentation.js";
-import { replayEvents, sessionExitCode } from "./replay.js";
+import { replayEvents } from "./replay.js";
+import { intakePreview, runDemo } from "./terminal.js";
 
 const { stdin, stdout, stderr } = process;
 const { version } = manifest;
@@ -45,7 +34,7 @@ function parseInvocation(args: string[]) {
       json: { type: "boolean" },
     },
   });
-  const [command, issue] = positionals;
+  const [command, selector] = positionals;
   const flags = tokens.filter(({ kind }) => kind === "option");
   if (positionals.length === 0 && flags.length === 0)
     return { kind: "help" } as const;
@@ -62,23 +51,29 @@ function parseInvocation(args: string[]) {
   }
   if (flags.length === Number(Boolean(values.headless))) {
     if (command === "discover" && positionals.length === 1) {
-      return {
-        kind: "session",
-        fixture: "idea",
-        headless: Boolean(values.headless),
-      } as const;
+      return values.headless
+        ? ({ kind: "replay", fixture: "idea" } as const)
+        : ({ kind: "discover" } as const);
     }
     if (command === "refine" && positionals.length === 2) {
-      const fixture = fixtures.find((id) => id !== "idea" && id === issue);
+      if (!values.headless) return { kind: "refine" } as const;
+      const fixture = fixtures.find((id) => id !== "idea" && id === selector);
       if (!fixture)
         throw new UsageError(
-          "Unsupported fixture issue. Use 42 or 42@r1; no live lookup is available.",
+          "This legacy replay only accepts the samples 42 and 42@r1. No live lookup is available.",
         );
-      return {
-        kind: "session",
-        fixture,
-        headless: Boolean(values.headless),
-      } as const;
+      return { kind: "replay", fixture } as const;
+    }
+    if (command === "demo" && positionals.length <= 2) {
+      const fixture = fixtures.find((id) => id === selector);
+      if (values.headless) {
+        if (!fixture)
+          throw new UsageError("Choose a demo for replay: idea, 42, or 42@r1.");
+        return { kind: "replay", fixture } as const;
+      }
+      if (selector === undefined || fixture)
+        return { kind: "demo", fixture } as const;
+      throw new UsageError("Unknown sample. Run factory demo to see the menu.");
     }
   }
   throw new UsageError(
@@ -135,77 +130,6 @@ async function headless(fixture: FixtureId, cancelled: AbortSignal) {
   });
 }
 
-async function interactive(fixture: FixtureId, cancelled: AbortSignal) {
-  if (!stdin.isTTY || !stdout.isTTY) {
-    throw new UsageError(
-      "Interactive discovery needs a terminal. Use --headless with a JSON script on stdin.",
-    );
-  }
-
-  const start = performance.now();
-  const elapsedMs = () => Math.floor(performance.now() - start);
-  const deadline = AbortSignal.timeout(sessionLimits.maxDurationMs + 1);
-  const controller = openInteraction(scenario(fixture, randomUUID()));
-  let view = controller.read(0);
-
-  function perform(action: unknown): InteractionResult {
-    const result = controller.perform({
-      expectedRevision: view.expected.revision,
-      elapsedMs: elapsedMs(),
-      action,
-    });
-    view = result.view;
-    return result;
-  }
-
-  function render(result: InteractionResult) {
-    if (result.blocker)
-      error(`${result.blocker.code}: ${result.blocker.nextAction}`);
-    const content = terminalResult(result);
-    if (content) out(content);
-  }
-
-  out(terminalHeader(view));
-  out(terminalStatus(view));
-  stdout.write("\nfactory> ");
-  try {
-    for await (const line of readLines(
-      stdin,
-      AbortSignal.any([deadline, cancelled]),
-    )) {
-      const action = parseLine(line);
-      if (line.trim() === "help") {
-        out(terminalCommands);
-      } else if (action) {
-        let result = perform(action);
-        if (action.type === "begin-proposal" && !result.blocker) {
-          result = perform({ type: "respond" });
-        }
-        render(result);
-        const exitCode = sessionExitCode(result);
-        if (exitCode !== undefined) {
-          if (exitCode === 130) out("Cancelled simulation.");
-          return exitCode;
-        }
-        if (!result.preview && !result.discussion && !result.recorded)
-          out(terminalStatus(view));
-      } else if (line.trim()) {
-        error("Invalid input. Type help for command syntax.");
-      }
-      stdout.write("\nfactory> ");
-    }
-  } catch (cause) {
-    if (deadline.aborted && !cancelled.aborted) {
-      error("Session time limit reached. Start a fresh simulation.");
-      return 1;
-    }
-    if (!cancelled.aborted) throw cause;
-  }
-  perform({ type: "cancel" });
-  out("\nCancelled simulation (input closed or interrupted).");
-  return 130;
-}
-
 async function main(args: string[]) {
   let invocation;
   try {
@@ -236,14 +160,28 @@ async function main(args: string[]) {
     );
     return report.runtime.compatible ? 0 : 1;
   }
+  if (invocation.kind === "refine") {
+    out(
+      "Live issue access is not enabled. No issue was looked up or changed.\nTry factory demo to refine a sample issue.",
+    );
+    return 3;
+  }
 
   const cancellation = new AbortController();
   const interrupt = () => cancellation.abort();
   process.once("SIGINT", interrupt);
   try {
-    return invocation.headless
-      ? await headless(invocation.fixture, cancellation.signal)
-      : await interactive(invocation.fixture, cancellation.signal);
+    if (invocation.kind === "replay")
+      return await headless(invocation.fixture, cancellation.signal);
+    if (!stdin.isTTY || !stdout.isTTY)
+      throw new UsageError(
+        invocation.kind === "discover"
+          ? "The idea preview needs a terminal. For scripted examples, use factory demo idea --headless with JSON on stdin."
+          : "The demo menu and guided sessions need a terminal. Use --headless with a demo selector and a JSON script on stdin.",
+      );
+    return invocation.kind === "discover"
+      ? await intakePreview(cancellation.signal)
+      : await runDemo(invocation.fixture, cancellation.signal);
   } catch (cause) {
     if (cause instanceof UsageError || cause instanceof InputError) {
       error(cause.message);
