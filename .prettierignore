@@ -8,3 +8,5 @@ coverage/
 artifacts/
 logs/
 package-lock.json
+
+control-room/vendor/simar-ui/

@@ -174,8 +174,8 @@ describe("compiled factory executable", () => {
           npm: "not checked",
         }),
         fixtures: ["idea", "42", "42@r1"],
+        ui: expect.stringContaining("checked on factory ui launch"),
         unavailable: expect.objectContaining({
-          ui: "not implemented",
           execution: "not enabled",
         }),
       }),
@@ -198,7 +198,7 @@ describe("compiled factory executable", () => {
   });
 
   it.each([
-    ["ui"],
+    ["ui", "--headless"],
     ["refine"],
     ["refine", "999-\x1b[31mprivate", "--headless"],
     ["demo", "--headless"],

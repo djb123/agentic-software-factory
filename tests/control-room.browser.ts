@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import type { Page } from "playwright-core";
+import { root, start } from "./fixtures/control-room-launch.ts";
+
+async function pair(page: Page, code: string) {
+  try {
+    await page.getByLabel("Pairing code", { exact: true }).fill(code);
+  } catch {
+    throw new Error("Could not enter the synthetic terminal pairing code");
+  }
+  await page.getByRole("button", { name: "Pair this browser" }).click();
+  await page
+    .getByRole("heading", { name: "Control Room", exact: true })
+    .waitFor();
+}
+
+void test(
+  "production browser shell, local resource policy, focus and pairing recovery",
+  { timeout: 40_000 },
+  async () => {
+    const launch = start();
+    const screenshots = new URL(".cache/control-room-evidence/", root);
+    await mkdir(screenshots, { recursive: true });
+    const browser = await chromium
+      .launch({
+        env: { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C" },
+      })
+      .catch(async (error: unknown) => {
+        launch.child.stdin.end();
+        await launch.closed;
+        throw error;
+      });
+    try {
+      const origin = await launch.address();
+      const context = await browser.newContext({
+        viewport: { width: 320, height: 720 },
+        reducedMotion: "reduce",
+      });
+      context.setDefaultTimeout(7000);
+      const requests: string[] = [];
+      const errors: string[] = [];
+      context.on("request", (request) =>
+        requests.push(new URL(request.url()).origin),
+      );
+      await context.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (event) =>
+          console.error(
+            event.violatedDirective,
+            (event.target as Element | null)?.nodeName,
+            event.lineNumber,
+            event.sourceFile,
+          ),
+        );
+      });
+      const page = await context.newPage();
+      page.on("pageerror", () => errors.push("pageerror"));
+      page.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          !message.text().startsWith("Failed to load resource")
+        )
+          errors.push(
+            message.text().replace(/\b[A-Za-z0-9_-]{30,}\b/gu, "[redacted]"),
+          );
+      });
+
+      await page.goto(origin);
+      await page.getByRole("button", { name: "Pair this browser" }).waitFor();
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.locator(":focus").textContent(),
+        "Skip to content",
+      );
+      await page.keyboard.press("Enter");
+      assert.equal(await page.locator(":focus").getAttribute("id"), "main");
+      const input = page.getByLabel("Pairing code", { exact: true });
+      await input.fill("example");
+      const reveal = page.getByLabel("Show code");
+      await reveal.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await input.getAttribute("type"), "text");
+      await page.keyboard.press("Space");
+      assert.equal(await input.getAttribute("type"), "password");
+      await input.fill("");
+      assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+        true,
+      );
+      await page.screenshot({
+        caret: "initial",
+        path: fileURLToPath(new URL("pairing.png", screenshots)),
+      });
+
+      await pair(page, await launch.code());
+      assert.equal(await page.locator(":focus").textContent(), "Control Room");
+      assert.equal(
+        await page.getByText("No sample running.").isVisible(),
+        true,
+      );
+      await page.getByRole("button", { name: "Setup & readiness" }).click();
+      assert.equal(
+        await page.locator(":focus").textContent(),
+        "Setup & readiness",
+      );
+      assert.equal(
+        await page.getByText("Unchecked", { exact: true }).isVisible(),
+        true,
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+        true,
+      );
+      await page.setViewportSize({ width: 1160, height: 850 });
+      await page.screenshot({
+        caret: "initial",
+        path: fileURLToPath(new URL("readiness.png", screenshots)),
+      });
+
+      await context.setOffline(true);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page
+        .getByText("Private details are hidden.", { exact: false })
+        .waitFor();
+      assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.equal(
+        await page
+          .getByRole("heading", { name: "Pair the Control Room" })
+          .count(),
+        0,
+      );
+      await context.setOffline(false);
+      await page.getByRole("button", { name: "Check again" }).click();
+      await page.getByText("Local readiness").waitFor();
+
+      // Delay a previously authorized read, revoke in the terminal, then allow
+      // a new read to reject the old document before releasing the earlier reply.
+      let received: (() => void) | undefined;
+      let release: (() => void) | undefined;
+      const authorizedResponse = new Promise<void>((resolve) => {
+        received = resolve;
+      });
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        "**/api/v1/state",
+        async (route) => {
+          const response = await route.fetch();
+          received?.();
+          await hold;
+          await route.fulfill({ response }).catch(() => {});
+        },
+        { times: 1 },
+      );
+      try {
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await authorizedResponse;
+        assert.equal(await page.getByText("Local readiness").count(), 0);
+        launch.child.stdin.write("pair\n");
+        await launch.code(1);
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await page.getByText("Pairing ended.", { exact: false }).waitFor();
+      } finally {
+        release?.();
+      }
+      await page
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(await page.getByText("Local readiness").count(), 0);
+
+      const replacement = await context.newPage();
+      await replacement.goto(origin);
+      await pair(replacement, await launch.code(1));
+      await replacement.reload();
+      await replacement
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(await replacement.getByText("Local readiness").count(), 0);
+      const back = await context.newPage();
+      await back.goto(origin);
+      launch.child.stdin.write("pair\n");
+      await pair(back, await launch.code(2));
+      await back.goto("about:blank");
+      await back.goBack();
+      await back
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(await back.getByText("Local readiness").count(), 0);
+      await context.close();
+      assert.equal((await fetch(origin)).status, 200); // Tab close is not shutdown.
+      assert.ok(requests.length > 5);
+      assert.equal(
+        requests.every((seen) => seen === origin),
+        true,
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      launch.child.stdin.write("\x03");
+      launch.child.stdin.end();
+      await launch.closed;
+    }
+  },
+);

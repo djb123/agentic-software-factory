@@ -49,6 +49,8 @@ function parseInvocation(args: string[]) {
   ) {
     return { kind: "doctor", json: Boolean(values.json) } as const;
   }
+  if (command === "ui" && positionals.length === 1 && flags.length === 0)
+    return { kind: "ui" } as const;
   if (flags.length === Number(Boolean(values.headless))) {
     if (command === "discover" && positionals.length === 1) {
       return values.headless
@@ -159,6 +161,10 @@ async function main(args: string[]) {
         : doctorText(report),
     );
     return report.runtime.compatible ? 0 : 1;
+  }
+  if (invocation.kind === "ui") {
+    const { launchControlRoom } = await import("../control-room/launch.js");
+    return launchControlRoom();
   }
   if (invocation.kind === "refine") {
     out(

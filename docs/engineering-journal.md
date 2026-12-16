@@ -1137,3 +1137,21 @@ and security review passed and explicitly accepted ADR 0007 and the Control
 Room architecture. Only the design was accepted. PR #55 still requires human
 merge approval, and the first implementation slice needs a separately approved
 issue. No implementation began.
+
+## 2026-12-15 — Issue #56: first local Control Room slice
+
+The approved runtime is one foreground CLI process over the production
+SvelteKit Node adapter. The browser has a public pairing shell and two narrow
+JSON routes, not a second workflow engine or any authority over the existing
+CLI demos. A launch seal couples the compiled CLI and web output, and the
+outer Node gate admits only the exact numeric loopback authority and
+content-addressed client assets.
+
+The public npm registry returned 404 for Simar UI, including 1.2.1. The
+maintainer approved the unchanged compiled CSS from upstream
+`4d6bcb5cba9d93a25c271b17b6ce5e1182e14cc4` in this slice only. Provenance,
+checksum, notices and the npm migration criteria are recorded
+[with the vendor copy](../control-room/vendor/simar-ui/README.md). Native HTML
+and Svelte own every interaction; no Simar JavaScript or external resources
+are used. See the [Slice 1 notes](control-room-slice-1.md) for evidence and
+review limits.

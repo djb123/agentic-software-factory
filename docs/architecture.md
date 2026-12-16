@@ -1,6 +1,6 @@
 # Living architecture specification
 
-Status: functional simulation CLI, shared domain and synthetic execution engine with a separate experimental Codex spike; product direction
+Status: functional simulation CLI, shared domain and synthetic execution engine with a separate experimental Codex spike and a local Control Room launch shell; product direction
 approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7),
 with Phase 1 interfaces defined by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9),
 lightweight discovery direction accepted in [ADR 0006](adr/0006-phase-1-lightweight-discovery.md),
@@ -170,7 +170,7 @@ replacing its CLI-first, local-first, developer-owned authentication or product
 independence principles. After the functional CLI workflow, Phase 1 delivers a
 minimal local SvelteKit application using Svelte 5, launched by the proposed
 `factory ui` command. The factory must remain fully usable through the CLI alone.
-The simulation CLI exists; the UI and its launch command do not. Under ADR 0005,
+The simulation CLI and the first safe-launch Control Room shell exist. Under ADR 0005,
 the initial UI can use simulation after the CLI; it need not wait for real provider dispatch.
 
 The minimal UI scope is:
@@ -222,7 +222,10 @@ entry points, not credential checks or live execution. See the
 [implementation slices](local-control-room.md#implementation-slices-and-review-gates)
 and [threat model](local-control-room-threat-model.md). The maintainer accepted
 the design after final independent architecture and security review.
-Implementation requires separate approval, and there is no UI runtime to launch.
+[Issue #56](https://github.com/djb123/agentic-software-factory/issues/56) implements
+only the first slice: foreground launch, terminal pairing, setup/readiness and
+empty states. No browser workflow commands or fixture owner are present. See
+the [Slice 1 implementation and verification notes](control-room-slice-1.md).
 
 ## Phase 1 lightweight issue refinement and discovery
 
@@ -426,8 +429,8 @@ alternative for future selective reevaluation under the triggers above.
    tested. The [discovery and publication contracts](discovery-core.md) are fixture-only.
    The local simulation CLI and diagnostics are available. The
    [Control Room boundary](adr/0007-local-control-room-boundary.md) is accepted;
-   the next separately approved implementation starts with the safe launch and
-   shell slice of the SvelteKit simulation. Pursue a separately approved
+   the safe-launch and shell slice has been implemented for review. Browser
+   fixture workflows require later slices. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
    Demonstrate one approved issue as a
    tested, independently reviewed PR only after execution and trusted GitHub
