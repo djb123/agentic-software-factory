@@ -5,7 +5,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import type { RequestOptions } from "node:http";
 import { connect } from "node:net";
-import { networkInterfaces } from "node:os";
+import { constants, networkInterfaces } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -280,6 +280,7 @@ describe.skipIf(process.platform === "win32")(
     it("closes the listener on actual terminal hangup", async () => {
       const launch = start();
       const origin = await launch.address();
+      expect(await launch.opener()).toBe("200");
       expect((await call(origin, "/")).status).toBe(200);
       launch.child.kill("SIGUSR1");
       expect((await launch.closed)[0]).toBe(129);
@@ -291,11 +292,12 @@ describe.skipIf(process.platform === "win32")(
     it("releases the listener after abrupt process loss and starts with fresh authority", async () => {
       const launch = start();
       const origin = await launch.address();
+      expect(await launch.opener()).toBe("200");
       const accepted = await pair(origin, await launch.code());
       expect(accepted.status).toBe(200);
       const { bearer } = JSON.parse(accepted.text) as { bearer: string };
       process.kill(await launch.pid(), "SIGKILL");
-      expect((await launch.closed)[0]).toBe(137);
+      expect((await launch.closed)[0]).toBe(256 - constants.signals.SIGKILL);
       await expect(call(origin, "/")).rejects.toMatchObject({
         code: "ECONNREFUSED",
       });
@@ -339,6 +341,7 @@ describe.skipIf(process.platform === "win32")(
       `,
       );
       const origin = await launch.address();
+      expect(await launch.opener()).toBe("200");
       launch.child.stdin.write("\x03");
       expect((await launch.closed)[0]).toBe(130);
       expect(launch.diagnostics()).toContain("test-terminal-stream-destroyed");

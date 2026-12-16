@@ -8,8 +8,9 @@ import sys
 
 
 def exit_status(status):
-    code = os.waitstatus_to_exitcode(status)
-    return code if code >= 0 else 128 - code
+    # Preserve the distinction between an explicit exit (e.g. 129) and a
+    # signal death (-1, seen as 255 in the relay's eight-bit exit status).
+    return os.waitstatus_to_exitcode(status)
 
 
 def run_background(argv):
