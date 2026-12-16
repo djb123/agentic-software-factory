@@ -15,6 +15,8 @@
   ] as const;
   type Section = (typeof sections)[number];
   const pairedMessage = "Browser paired.";
+  const offlineMessage =
+    "The local launcher could not be reached. Private details are hidden.";
 
   let section: Section = $state("Control Room");
   let code = $state("");
@@ -25,9 +27,11 @@
   let projection: ControlRoomState | undefined = $state();
   let message = $state("");
   let offline = $state(false);
+  let checking = $state(false);
   let sessionExpired = $state(false);
   let heading: HTMLHeadingElement | undefined = $state();
   let codeInput: HTMLInputElement | undefined = $state();
+  let retryButton: HTMLButtonElement | undefined = $state();
 
   // The credential lives only in the closure of this document. It never goes
   // into SvelteKit load data, browser storage, navigation state, or a URL.
@@ -43,6 +47,7 @@
     generation++;
     inFlight?.abort();
     inFlight = undefined;
+    checking = false;
   }
 
   function forget() {
@@ -64,9 +69,11 @@
 
   function expireIfDue() {
     if (expiresAt === undefined || performance.now() < expiresAt) return false;
+    const previousFocus = document.activeElement;
     forget();
     sessionExpired = true;
     message = "This browser’s pairing expired.";
+    if (previousFocus) void restoreHeading(generation, previousFocus);
     return true;
   }
 
@@ -81,6 +88,17 @@
   async function focusHeading() {
     await tick();
     heading?.focus();
+  }
+
+  async function restoreHeading(when: number, removed?: Element) {
+    await tick();
+    if (
+      when === generation &&
+      inForeground() &&
+      document.activeElement === document.body &&
+      !removed?.isConnected
+    )
+      heading?.focus();
   }
 
   function request(path: string, options: RequestInit) {
@@ -107,8 +125,8 @@
     const abort = new AbortController();
     inFlight = abort;
     projection = undefined;
-    if (offline || message === pairedMessage) message = "";
-    offline = false;
+    checking = true;
+    if (message === offlineMessage || message === pairedMessage) message = "";
     try {
       const response = await request("/api/v1/state", {
         headers: { Authorization: `Bearer ${activeBearer}` },
@@ -117,29 +135,36 @@
       if (receivedFor !== generation || expireIfDue() || !inForeground())
         return;
       if (response.status === 401) {
+        const previousFocus = document.activeElement;
         forget();
         message =
           "The launcher no longer accepts this pairing. If a new code was issued in the terminal, it replaced this pairing.";
-        await focusHeading();
+        if (previousFocus) await restoreHeading(generation, previousFocus);
         return;
       }
       if (!response.ok) throw new Error();
       const result = (await response.json()) as ControlRoomState;
       if (receivedFor !== generation || expireIfDue() || !inForeground())
         return;
+      const focusWasOnRetry = document.activeElement === retryButton;
+      const initial = firstRead;
       projection = result;
-      if (firstRead) {
-        firstRead = false;
-        message = pairedMessage;
-        await focusHeading();
-      }
+      offline = false;
+      firstRead = false;
+      if (initial) message = pairedMessage;
+      if (initial || focusWasOnRetry) await restoreHeading(receivedFor);
     } catch {
       if (receivedFor !== generation || expireIfDue() || !inForeground())
         return;
       offline = true;
-      message =
-        "The local launcher could not be reached. Private details are hidden.";
+      message = offlineMessage;
+    } finally {
+      if (receivedFor === generation) checking = false;
     }
+  }
+
+  function retryState() {
+    if (!checking) void readState();
   }
 
   async function pair(event: SubmitEvent) {
@@ -251,7 +276,9 @@
   });
 
   async function changeSection(next: Section) {
-    if (!projection || next === section) return;
+    // Section names are public. Navigating them cannot reveal a projection
+    // or issue a protected request while the pairing is being checked.
+    if (!connected || next === section) return;
     section = next;
     await focusHeading();
   }
@@ -281,13 +308,13 @@
       <p>Ideas in. Quality software out.</p>
     </div>
   </div>
-  {#if projection}
+  {#if connected}
     <span class="mode"><span aria-hidden="true">●</span> Local simulation</span>
   {/if}
 </header>
 
-<div class:paired={projection} class="frame">
-  {#if projection}
+<div class:paired={connected} class="frame">
+  {#if connected}
     <nav aria-label="Control Room">
       {#each sections as item (item)}
         <button
@@ -301,7 +328,7 @@
     </nav>
   {/if}
 
-  <main id="main" tabindex="-1" class:gate={!projection}>
+  <main id="main" tabindex="-1" class:gate={!connected}>
     <p class="status" class:ok={message === pairedMessage} role="status">
       {message}
     </p>
@@ -354,27 +381,31 @@
         {/if}
         <noscript><p>Enable JavaScript to pair this browser.</p></noscript>
       </section>
-    {:else if !projection}
-      <section class="panel pairing">
-        <h1 tabindex="-1" bind:this={heading}>Check the local connection</h1>
-        {#if offline}
-          <button
-            class="key key--accent primary"
-            type="button"
-            onclick={() => void readState()}
-          >
-            Check again
-          </button>
-          <p class="hint">
-            If the launcher stopped, start <kbd>factory ui</kbd> again in your terminal.
-          </p>
-        {:else}
-          <p>Checking browser pairing…</p>
-        {/if}
-      </section>
     {:else}
       <h1 tabindex="-1" bind:this={heading}>{section}</h1>
-      {#if section === "Control Room"}
+      {#if !projection}
+        <section class="panel pairing details">
+          {#if checking}
+            <p>Checking browser pairing…</p>
+          {:else if !offline}
+            <p>Private details are hidden while this page is inactive.</p>
+          {/if}
+          {#if offline}
+            <button
+              class="key key--accent primary"
+              type="button"
+              aria-disabled={checking ? "true" : undefined}
+              bind:this={retryButton}
+              onclick={retryState}
+            >
+              Check again
+            </button>
+            <p class="hint">
+              If the launcher stopped, start <kbd>factory ui</kbd> again in your terminal.
+            </p>
+          {/if}
+        </section>
+      {:else if section === "Control Room"}
         <p class="intro">This launch is ready. No work is running.</p>
         <ol class="assembly" aria-label="Work in this launch">
           <li class="panel">

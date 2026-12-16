@@ -216,7 +216,7 @@ nav button[aria-current] {
   border-radius: 0.3rem;
   font-weight: 750;
 }
-.pairing .primary:disabled {
+.pairing .primary:is(:disabled, [aria-disabled="true"]) {
   --k-top: #3d4b49;
   --k-bottom: #303b3a;
   border-color: #718581;
@@ -230,7 +230,7 @@ nav button[aria-current] {
     color: ButtonText;
     border-color: ButtonText;
   }
-  .pairing .primary:disabled {
+  .pairing .primary:is(:disabled, [aria-disabled="true"]) {
     color: GrayText;
     border-color: GrayText;
   }

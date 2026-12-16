@@ -1170,3 +1170,9 @@ disposal unconditional. Browser tests exercised hidden-pane pairing, retry
 focus and forced colors; isolated runtime tests covered the previously missing
 non-loopback, PTY hangup, abrupt restart and helper-exit observations.
 No time limit or Slice 1 authority changed.
+
+The accessibility follow-up kept the paired public shell and section heading
+mounted during revalidation without retaining private details. Keyboard retry
+stays focused unless the control is removed after success, and a late reply
+does not override focus the operator moved. The native readiness description
+list is unchanged. Session warnings and extensions remain separate in Issue #58.

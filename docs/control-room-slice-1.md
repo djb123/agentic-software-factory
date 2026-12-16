@@ -173,3 +173,18 @@ These are UX proposals, not changes to ADR 0007 or authorization.
   colors on the primary button in forced-colors mode. Reissue and all
   server-side time limits are unchanged. Human desktop/browser and
   assistive-technology acceptance remain separate.
+
+### Keyboard context during revalidation
+
+Once paired, the public shell, navigation landmark and selected heading stay
+mounted while the document hides private details. Switching sections at this
+point changes only the heading; details return only after a successful
+foreground read. A rejected or expired pairing still returns to the pairing
+form. The readiness terms and values keep their native description list markup.
+
+**Check again** keeps focus while pending or after another connection failure.
+On success it returns focus to the current section heading only if focus was
+still on the removed retry button. If the operator moved focus or chose another
+section, the response does not move it again. The production Chromium test
+exercises these transitions; native macOS VoiceOver acceptance remains a
+human check.

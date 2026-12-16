@@ -17,9 +17,16 @@ async function submitCode(page: Page, code: string) {
 
 async function pair(page: Page, code: string) {
   await submitCode(page, code);
-  await page
-    .getByRole("heading", { name: "Control Room", exact: true })
-    .waitFor();
+  await page.getByText("No sample running.").waitFor();
+}
+
+async function waitForHeadingFocus(page: Page, name: string) {
+  await page.waitForFunction(
+    (text) =>
+      document.activeElement?.tagName === "H1" &&
+      document.activeElement.textContent?.trim() === text,
+    name,
+  );
 }
 
 async function setHidden(page: Page, hidden: boolean) {
@@ -157,36 +164,59 @@ void test(
         { times: 1 },
       );
       await submitCode(page, await launch.code());
-      await page.getByText("Checking browser pairing…").waitFor();
+      const inactive = page.getByText(
+        "Private details are hidden while this page is inactive.",
+      );
+      await inactive.waitFor();
       assert.equal(stateReads, 0);
+      const shellNav = page.getByRole("navigation", { name: "Control Room" });
+      assert.equal(await shellNav.isVisible(), true);
+      assert.equal(await page.getByText("No sample running.").count(), 0);
       await setHidden(page, false);
-      await page
-        .getByRole("heading", { name: "Control Room", exact: true })
-        .waitFor();
-      assert.equal(await page.locator(":focus").textContent(), "Control Room");
+      await page.getByText("No sample running.").waitFor();
+      await waitForHeadingFocus(page, "Control Room");
+
+      const discovery = shellNav.getByRole("button", { name: "Discovery" });
+      await discovery.click();
+      const discoveryHeading = await page
+        .getByRole("heading", { name: "Discovery", exact: true })
+        .elementHandle();
+      await discovery.focus();
+      await setHidden(page, true);
+      await inactive.waitFor();
       assert.equal(
-        await page.getByText("No sample running.").isVisible(),
+        await discoveryHeading.evaluate((node) => node.isConnected),
         true,
       );
-      await page.getByRole("button", { name: "Discovery" }).click();
-      await setHidden(page, true);
-      await page.getByText("Checking browser pairing…").waitFor();
+      assert.equal(await discovery.getAttribute("aria-current"), "page");
+      assert.equal(
+        await discovery.evaluate((node) => node === document.activeElement),
+        true,
+      );
+      assert.equal(await page.getByText("Local examples").count(), 0);
       assert.equal(
         await page.getByText("Browser paired.", { exact: true }).count(),
         0,
       );
       await page.clock.fastForward(120_001);
       await setHidden(page, false);
-      await page
-        .getByRole("heading", { name: "Discovery", exact: true })
-        .waitFor();
-      await page.getByRole("button", { name: "Setup & readiness" }).click();
+      await page.getByText("Local examples").waitFor();
       assert.equal(
-        await page.locator(":focus").textContent(),
-        "Setup & readiness",
+        await discovery.evaluate((node) => node === document.activeElement),
+        true,
       );
+      await page.getByRole("button", { name: "Setup & readiness" }).click();
+      await waitForHeadingFocus(page, "Setup & readiness");
+      const credentials = page
+        .locator("dl > div > dt")
+        .filter({ hasText: "Credentials" });
+      assert.equal(await credentials.count(), 1);
+      assert.equal(await credentials.getAttribute("role"), null);
       assert.equal(
-        await page.getByText("Unchecked", { exact: true }).isVisible(),
+        await page
+          .locator("dl > div > dt + dd")
+          .filter({ hasText: "Unchecked" })
+          .isVisible(),
         true,
       );
       assert.equal(
@@ -211,8 +241,66 @@ void test(
           .count(),
         0,
       );
+      const retry = page.getByRole("button", { name: "Check again" });
+      const failedRetry = page.waitForEvent(
+        "requestfailed",
+        (request) => new URL(request.url()).pathname === "/api/v1/state",
+      );
+      await retry.press("Enter");
+      await failedRetry;
+      await page
+        .getByText("Private details are hidden.", { exact: false })
+        .waitFor();
+      assert.equal(
+        await retry.evaluate((node) => node === document.activeElement),
+        true,
+      );
+
       await context.setOffline(false);
-      await page.getByRole("button", { name: "Check again" }).click();
+      await retry.press("Enter");
+      await page.getByText("Local readiness").waitFor();
+      await waitForHeadingFocus(page, "Setup & readiness");
+
+      await context.setOffline(true);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await retry.waitFor();
+      await context.setOffline(false);
+      let finishRetry: (() => void) | undefined;
+      const pendingRetry = new Promise<void>((resolve) => {
+        finishRetry = resolve;
+      });
+      await page.route(
+        "**/api/v1/state",
+        async (route) => {
+          await pendingRetry;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      try {
+        const request = page.waitForRequest(
+          (read) => new URL(read.url()).pathname === "/api/v1/state",
+        );
+        await retry.press("Enter");
+        await request;
+        assert.equal(await retry.getAttribute("aria-disabled"), "true");
+        assert.equal(
+          await retry.evaluate((node) => node === document.activeElement),
+          true,
+        );
+        await discovery.press("Enter");
+        await waitForHeadingFocus(page, "Discovery");
+        assert.equal(await page.getByText("Local examples").count(), 0);
+        const activity = shellNav.getByRole("button", { name: "Activity" });
+        await activity.focus();
+      } finally {
+        finishRetry?.();
+      }
+      await page.getByText("Local examples").waitFor();
+      assert.equal(await page.locator(":focus").textContent(), "Activity");
+      await shellNav
+        .getByRole("button", { name: "Setup & readiness" })
+        .press("Enter");
       await page.getByText("Local readiness").waitFor();
 
       // Delay a previously authorized read, revoke in the terminal, then allow
@@ -254,6 +342,8 @@ void test(
         .getByRole("heading", { name: "Pair the Control Room" })
         .waitFor();
       assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.equal(await shellNav.count(), 0);
+      await waitForHeadingFocus(page, "Pair the Control Room");
 
       const replacement = await context.newPage();
       await replacement.goto(origin);
