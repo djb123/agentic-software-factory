@@ -163,8 +163,15 @@ async function main(args: string[]) {
     return report.runtime.compatible ? 0 : 1;
   }
   if (invocation.kind === "ui") {
-    const { launchControlRoom } = await import("../control-room/launch.js");
-    return launchControlRoom();
+    try {
+      const { launchControlRoom } = await import("../control-room/launch.js");
+      return await launchControlRoom();
+    } catch {
+      stderr.write(
+        "Factory Control Room: Could not start the launcher. Run npm run build and retry from a private terminal.\n",
+      );
+      return 1;
+    }
   }
   if (invocation.kind === "refine") {
     out(

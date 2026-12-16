@@ -177,7 +177,7 @@ describe.skipIf(process.platform === "win32")(
       const missing = start(installation);
       expect((await missing.closed)[0]).toBe(1);
       expect(missing.diagnostics()).toContain("npm run build");
-      expect(missing.terminal()).toBe("");
+      expect(missing.terminal() === "").toBe(true);
 
       const valid = JSON.parse(
         await readFile(new URL("launch.json", buildDir), "utf8"),
@@ -189,7 +189,15 @@ describe.skipIf(process.platform === "win32")(
       const stale = start(installation);
       expect((await stale.closed)[0]).toBe(1);
       expect(stale.diagnostics()).toContain("missing or stale");
-      expect(stale.terminal()).toBe("");
+      expect(stale.terminal() === "").toBe(true);
+
+      await rm(new URL("dist/control-room/launch.js", checkout));
+      const incomplete = start(installation);
+      expect((await incomplete.closed)[0]).toBe(1);
+      expect(incomplete.diagnostics()).toBe(
+        "Factory Control Room: Could not start the launcher. Run npm run build and retry from a private terminal.\n",
+      );
+      expect(incomplete.terminal() === "").toBe(true);
     }, 12_000);
 
     it("reports a bind failure without opening, issuing a code or exposing the raw failure", async () => {
@@ -205,7 +213,7 @@ describe.skipIf(process.platform === "win32")(
         "Could not bind the loopback listener",
       );
       expect(launch.diagnostics()).not.toContain("test-bind-detail");
-      expect(launch.terminal()).toBe("");
+      expect(launch.terminal() === "").toBe(true);
     });
 
     it("pairs only after the built shell is ready and revokes immediately on terminal reissue", async () => {
@@ -213,7 +221,9 @@ describe.skipIf(process.platform === "win32")(
       const origin = await launch.address();
       const code = await launch.code();
       expect(await launch.opener()).toBe("200");
-      expect(launch.terminal()).toContain("open that address manually");
+      expect(launch.terminal().includes("open that address manually")).toBe(
+        true,
+      );
       const head = await call(origin, "/", { method: "HEAD" });
       expect(head.status).toBe(200);
       expect(head.text).toBe("");

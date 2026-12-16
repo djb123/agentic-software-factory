@@ -37,9 +37,13 @@ const shell = await readFile(new URL(shellPath, directory), "utf8");
 if (!shell.includes('id="pair-heading"') || !paths.includes("handler.js"))
   throw new Error("Built Control Room page or handler is missing");
 
-const scripts = [...shell.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
-if (scripts.length !== 1 || !scripts[0][1])
-  throw new Error("Unexpected inline bootstrap in the built Control Room");
+// Consume the pinned compiler's CSP hash instead of parsing inline script tags.
+const bootstrap =
+  /<meta http-equiv="content-security-policy" content="script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'">/u.exec(
+    shell,
+  )?.[1];
+if (!bootstrap)
+  throw new Error("Missing SvelteKit bootstrap hash in the built Control Room");
 
 const assets = paths.filter((path) =>
   path.startsWith("client/_app/immutable/"),
@@ -58,7 +62,7 @@ const build = {
   id: randomUUID(),
   files,
   assets: assets.map((path) => path.slice("client".length)),
-  bootstrap: createHash("sha256").update(scripts[0][1]).digest("base64"),
+  bootstrap,
 };
 const manifest = JSON.stringify(build);
 await writeFile(new URL("launch.json", directory), manifest);

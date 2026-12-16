@@ -37,6 +37,7 @@ export default defineConfig({
       outDir: "../.cache/control-room-kit",
       files: { src: ".", assets: "static" },
       env: { dir: "../.cache/control-room-kit" },
+      csp: { mode: "hash", directives: { "script-src": ["self"] } },
       serviceWorker: { register: false },
       version: { pollInterval: 0 },
     }),
