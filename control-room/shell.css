@@ -224,6 +224,20 @@ nav button[aria-current] {
   opacity: 1;
   cursor: not-allowed;
 }
+@media (forced-colors: active) {
+  .pairing .primary {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  .pairing .primary:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  .pairing .primary:focus-visible {
+    outline-color: Highlight;
+  }
+}
 .hint {
   font-size: 0.91rem;
 }

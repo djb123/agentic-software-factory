@@ -1162,3 +1162,11 @@ a failed recheck, and a known expiry; the foreground terminal reports normal
 expiry. The code window, idle and absolute limits, and terminal-only renewal
 policy are unchanged. The [follow-up notes](control-room-slice-1.md#pairing-follow-up-during-human-ux-acceptance)
 record the timer mechanics, reproduction limits, and separate UX proposals.
+
+The independent [PR #57](https://github.com/djb123/agentic-software-factory/pull/57)
+follow-up separated a browser's pairing expiry from launcher shutdown, verified
+the foreground process group before taking raw terminal mode, and made terminal
+disposal unconditional. Browser tests exercised hidden-pane pairing, retry
+focus and forced colors; isolated runtime tests covered the previously missing
+non-loopback, PTY hangup, abrupt restart and helper-exit observations.
+No time limit or Slice 1 authority changed.

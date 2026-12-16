@@ -1,7 +1,33 @@
+import { spawnSync } from "node:child_process";
 import { closeSync, constants, openSync, writeSync } from "node:fs";
 import { ReadStream } from "node:tty";
 
 const clearLine = "\r\x1b[2K";
+
+function ownsForeground() {
+  // Node has no tcgetpgrp binding. Ask the system utility only for this
+  // process's group and its controlling terminal's foreground group.
+  const result = spawnSync(
+    "/bin/ps",
+    ["-o", "pgid=", "-o", "tpgid=", "-p", String(process.pid)],
+    {
+      cwd: "/",
+      env: { LANG: "C" },
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 1000,
+      killSignal: "SIGKILL",
+      maxBuffer: 1024,
+    },
+  );
+  const groups = /^(\d+)\s+(\d+)$/u.exec(result.stdout?.trim() ?? "");
+  return (
+    result.status === 0 &&
+    groups &&
+    Number(groups[1]) > 0 &&
+    groups[1] === groups[2]
+  );
+}
 
 export function privateTerminal(
   command: (line: string) => void,
@@ -11,13 +37,21 @@ export function privateTerminal(
   if (
     !process.stdin.isTTY ||
     !process.stdout.isTTY ||
-    process.platform === "win32"
+    process.platform === "win32" ||
+    !ownsForeground()
   )
     throw new Error();
   const fd = openSync("/dev/tty", constants.O_RDWR | constants.O_NOCTTY);
   let input: ReadStream | undefined;
   let line = "";
   let showingCode = false;
+  function dispose() {
+    try {
+      input?.destroy();
+    } finally {
+      closeSync(fd);
+    }
+  }
   try {
     input = new ReadStream(fd);
     if (!input.isTTY) throw new Error();
@@ -40,8 +74,7 @@ export function privateTerminal(
     input.once("end", hangup);
     input.once("error", hangup);
   } catch (cause) {
-    input?.destroy();
-    closeSync(fd);
+    dispose();
     throw cause;
   }
 
@@ -73,9 +106,11 @@ export function privateTerminal(
       try {
         clearCode();
       } finally {
-        input?.setRawMode(false);
-        input?.destroy();
-        closeSync(fd);
+        try {
+          input?.setRawMode(false);
+        } finally {
+          dispose();
+        }
       }
     },
   };

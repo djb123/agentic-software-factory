@@ -132,9 +132,11 @@ navigation and code reissue alone do not renew it. The server still makes all
 authorization decisions. The browser now uses the lifetime from its pairing
 reply to clear local state at the known deadline, without saving the bearer or
 adding polling. It distinguishes a rejected bearer (a new terminal code can
-replace it), a failed recheck (retry with details still hidden), and a known
-timeout (start a new launch). An unreachable server before the known deadline
-does not prove revocation or expiry.
+replace it), a failed recheck (retry with details still hidden), and an expired
+browser pairing (request a fresh code if the launcher is still running).
+An unreachable server before the known deadline does not prove revocation or
+expiry. An expired browser pairing does not prove the launcher stopped:
+another browser may have paired later in the same launch.
 
 ### Timeout and session-status proposals
 
@@ -147,3 +149,27 @@ These are UX proposals, not changes to ADR 0007 or authorization.
 | Visible session status     | Helps people distinguish paired, rechecking, and disconnected views and explains when a session will end.                                                          | Show the server-derived deadline in the paired readiness view. Explain that browsing does not extend it; updates need no network polling.                                                                                                                           |
 | Advance expiration warning | Gives the operator time to save notes or prepare to re-pair. A live ticking countdown can distract or overwhelm assistive technology.                              | Show a persistent warning a few minutes before expiry, announce it once without moving focus, and show the expired state immediately on return if the deadline has passed.                                                                                          |
 | Explicit extension         | Helps with a known longer task but risks becoming a browser keepalive or silently extending authorization.                                                         | Keep it separate. Today a successful terminal re-pair starts a fresh idle window without moving the absolute cap. Consider a documented terminal-authorized renewal only; require a separate decision before adding an endpoint or extending the absolute deadline. |
+
+## Independent review remediation
+
+- **Runtime evidence:** On macOS 15.8.1, the isolated harness verified refusal
+  on the host's non-loopback IPv4 address at the owned listener's port.
+  It closed a real PTY master to observe hangup, and separately killed a
+  disposable launcher to verify listener release and fresh authority on
+  restart. It also observed the actual exit of a disposable stalled process
+  used in place of the desktop opener. This does not certify the behavior of
+  the OS browser launcher, a normal Terminal session, or other platforms.
+- **Foreground and cleanup:** The CLI checks the process group against its
+  controlling terminal's foreground group using the absolute system
+  `/bin/ps` before taking raw mode. The helper is scoped to the CLI's PID;
+  missing or invalid results fail closed. A background job in a synthetic
+  controlling PTY failed before issuing a URL; simulated mode-restoration
+  failure still released the terminal stream, descriptor and listener.
+- **Pairing and UI:** A locally expired pairing still offers a fresh-code
+  form on the same origin, without inferring that the launcher stopped.
+  Chromium checks cover a second tab pairing later, delayed initial pairing
+  while hidden, foreground revalidation without stale success text,
+  retry focus after code rejection, and system foreground/background
+  colors on the primary button in forced-colors mode. Reissue and all
+  server-side time limits are unchanged. Human desktop/browser and
+  assistive-technology acceptance remain separate.

@@ -298,7 +298,9 @@ pairing when you return. Section navigation, screenshots and these checks
 do not extend the session. If the launcher rejects the pairing, use the
 current terminal code or request another. If the connection cannot be
 checked, private details stay hidden and you can retry without pairing.
-If the session reaches its time limit, start a new launch instead.
+If your browser’s pairing expires, you can enter a fresh code while the
+launcher is still running. If the launcher has stopped, run `factory ui`
+again and open the new address.
 
 Stop with Ctrl+C in the launcher terminal, not by closing the browser. The
 launcher expires ten minutes after readiness or the latest successful

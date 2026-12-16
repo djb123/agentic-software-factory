@@ -9,7 +9,7 @@ export const cli = new URL("dist/cli/main.js", root);
 const harness = fileURLToPath(new URL("control-room-pty.py", import.meta.url));
 export const running = new Set<ChildProcessWithoutNullStreams>();
 
-export function start(installation = cli, extraHook = "") {
+export function start(installation = cli, extraHook = "", background = false) {
   // Replace only the desktop handoff in these automated foreground runs. The
   // real CLI, private terminal, TCP listener, and built adapter are unchanged.
   const loader = `
@@ -29,6 +29,7 @@ export function start(installation = cli, extraHook = "") {
     "python3",
     [
       harness,
+      ...(background ? ["--background"] : []),
       process.execPath,
       "--import",
       "data:text/javascript," + encodeURIComponent(loader),

@@ -5,6 +5,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import type { RequestOptions } from "node:http";
 import { connect } from "node:net";
+import { networkInterfaces } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,6 +16,9 @@ import { cli, root, running, start } from "./fixtures/control-room-launch.js";
 const buildDir = new URL("dist/control-room/web/", root);
 const temporary: string[] = [];
 const wrongCode = "00000000-00000000-00000000-00000000";
+const localInterface = Object.values(networkInterfaces())
+  .flatMap((addresses) => addresses ?? [])
+  .find((address) => address.family === "IPv4" && !address.internal);
 
 afterEach(async () => {
   await Promise.all(
@@ -237,6 +241,112 @@ describe.skipIf(process.platform === "win32")(
       );
       expect(launch.diagnostics()).not.toContain("test-bind-detail");
       expect(launch.terminal() === "").toBe(true);
+    });
+
+    it("rejects a background process with a controlling terminal before listening", async () => {
+      const launch = start(cli, "", true);
+      expect((await launch.closed)[0]).toBe(1);
+      expect(launch.diagnostics()).toContain(
+        "private foreground interactive terminal",
+      );
+      expect(launch.terminal() === "").toBe(true);
+    });
+
+    it.skipIf(!localInterface)(
+      "refuses a connection to its selected port on a non-loopback host interface",
+      async () => {
+        if (!localInterface)
+          throw new Error("No isolated local IPv4 interface");
+        const launch = start();
+        const origin = await launch.address();
+        expect((await call(origin, "/")).status).toBe(200);
+        const socket = connect(
+          Number(new URL(origin).port),
+          localInterface.address,
+        );
+        socket.setTimeout(1500, () =>
+          socket.destroy(new Error("Expected local connection refusal")),
+        );
+        try {
+          await expect(once(socket, "connect")).rejects.toMatchObject({
+            code: "ECONNREFUSED",
+          });
+        } finally {
+          socket.destroy();
+        }
+      },
+    );
+
+    it("closes the listener on actual terminal hangup", async () => {
+      const launch = start();
+      const origin = await launch.address();
+      expect((await call(origin, "/")).status).toBe(200);
+      launch.child.kill("SIGUSR1");
+      expect((await launch.closed)[0]).toBe(129);
+      await expect(call(origin, "/")).rejects.toMatchObject({
+        code: "ECONNREFUSED",
+      });
+    });
+
+    it("releases the listener after abrupt process loss and starts with fresh authority", async () => {
+      const launch = start();
+      const origin = await launch.address();
+      const accepted = await pair(origin, await launch.code());
+      expect(accepted.status).toBe(200);
+      const { bearer } = JSON.parse(accepted.text) as { bearer: string };
+      process.kill(await launch.pid(), "SIGKILL");
+      expect((await launch.closed)[0]).toBe(137);
+      await expect(call(origin, "/")).rejects.toMatchObject({
+        code: "ECONNREFUSED",
+      });
+
+      const restarted = start();
+      const next = await restarted.address();
+      expect((await snapshot(next, bearer)).status).toBe(401);
+      expect((await pair(next, await restarted.code())).status).toBe(200);
+    });
+
+    it("disposes the terminal stream and descriptor even if mode restoration throws", async () => {
+      const launch = start(
+        cli,
+        `
+        import fs from 'node:fs';
+        import tty from 'node:tty';
+        import { syncBuiltinESMExports } from 'node:module';
+        let terminalFd;
+        const open = fs.openSync, close = fs.closeSync;
+        fs.openSync = (path, ...args) => {
+          const fd = open(path, ...args);
+          if (path === '/dev/tty') terminalFd = fd;
+          return fd;
+        };
+        fs.closeSync = (fd) => {
+          close(fd);
+          if (fd === terminalFd) process.stderr.write('test-terminal-fd-closed\\n');
+        };
+        const mode = tty.ReadStream.prototype.setRawMode;
+        const destroy = tty.ReadStream.prototype.destroy;
+        tty.ReadStream.prototype.setRawMode = function (enabled) {
+          mode.call(this, enabled);
+          if (!enabled) throw new Error('test-mode-restore-failure');
+          return this;
+        };
+        tty.ReadStream.prototype.destroy = function (...args) {
+          process.stderr.write('test-terminal-stream-destroyed\\n');
+          return destroy.apply(this, args);
+        };
+        syncBuiltinESMExports();
+      `,
+      );
+      const origin = await launch.address();
+      launch.child.stdin.write("\x03");
+      expect((await launch.closed)[0]).toBe(130);
+      expect(launch.diagnostics()).toContain("test-terminal-stream-destroyed");
+      expect(launch.diagnostics()).toContain("test-terminal-fd-closed");
+      expect(launch.diagnostics()).not.toContain("test-mode-restore-failure");
+      await expect(call(origin, "/")).rejects.toMatchObject({
+        code: "ECONNREFUSED",
+      });
     });
 
     it("reports genuine idle expiry and stops the foreground launcher", async () => {

@@ -14,6 +14,7 @@
     "Setup & readiness",
   ] as const;
   type Section = (typeof sections)[number];
+  const pairedMessage = "Browser paired.";
 
   let section: Section = $state("Control Room");
   let code = $state("");
@@ -26,6 +27,7 @@
   let offline = $state(false);
   let sessionExpired = $state(false);
   let heading: HTMLHeadingElement | undefined = $state();
+  let codeInput: HTMLInputElement | undefined = $state();
 
   // The credential lives only in the closure of this document. It never goes
   // into SvelteKit load data, browser storage, navigation state, or a URL.
@@ -34,6 +36,8 @@
   let inFlight: AbortController | undefined;
   let expiresAt: number | undefined;
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  let blurred = false;
+  let firstRead = false;
 
   function cancelRead() {
     generation++;
@@ -46,6 +50,7 @@
     clearTimeout(expiryTimer);
     expiryTimer = undefined;
     expiresAt = undefined;
+    firstRead = false;
     bearer = undefined;
     code = "";
     reveal = false;
@@ -61,7 +66,7 @@
     if (expiresAt === undefined || performance.now() < expiresAt) return false;
     forget();
     sessionExpired = true;
-    message = "The Control Room session expired.";
+    message = "This browser’s pairing expired.";
     return true;
   }
 
@@ -88,22 +93,29 @@
     });
   }
 
-  async function readState(initial = false) {
+  function inForeground() {
+    return (
+      !blurred && document.visibilityState === "visible" && document.hasFocus()
+    );
+  }
+
+  async function readState() {
     const activeBearer = bearer;
-    if (!activeBearer || expireIfDue()) return;
+    if (!activeBearer || expireIfDue() || !inForeground()) return;
     cancelRead();
     const receivedFor = generation;
     const abort = new AbortController();
     inFlight = abort;
     projection = undefined;
-    if (offline) message = "";
+    if (offline || message === pairedMessage) message = "";
     offline = false;
     try {
       const response = await request("/api/v1/state", {
         headers: { Authorization: `Bearer ${activeBearer}` },
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(5500)]),
       });
-      if (receivedFor !== generation || expireIfDue()) return;
+      if (receivedFor !== generation || expireIfDue() || !inForeground())
+        return;
       if (response.status === 401) {
         forget();
         message =
@@ -113,14 +125,17 @@
       }
       if (!response.ok) throw new Error();
       const result = (await response.json()) as ControlRoomState;
-      if (receivedFor !== generation || expireIfDue()) return;
+      if (receivedFor !== generation || expireIfDue() || !inForeground())
+        return;
       projection = result;
-      if (initial) {
-        message = "Browser paired.";
+      if (firstRead) {
+        firstRead = false;
+        message = pairedMessage;
         await focusHeading();
       }
     } catch {
-      if (receivedFor !== generation || expireIfDue()) return;
+      if (receivedFor !== generation || expireIfDue() || !inForeground())
+        return;
       offline = true;
       message =
         "The local launcher could not be reached. Private details are hidden.";
@@ -133,6 +148,7 @@
     cancelRead();
     const sentFor = generation;
     const abort = new AbortController();
+    const previousFocus = document.activeElement;
     inFlight = abort;
     const body = JSON.stringify({ code: code.trim() });
     code = "";
@@ -162,16 +178,28 @@
       // This deadline only clears local state. Rechecks never extend it, and
       // the server still enforces its own monotonic expiry on every request.
       expiresAt = performance.now() + reply.expiresInMs;
+      firstRead = true;
       connected = true;
       busy = false;
       scheduleExpiry();
-      await readState(true);
+      await readState();
     } catch {
       if (sentFor === generation)
         message =
           "Pairing could not be confirmed. Check your terminal and request a new code.";
     } finally {
-      if (sentFor === generation) busy = false;
+      if (sentFor === generation) {
+        busy = false;
+        await tick();
+        if (
+          sentFor === generation &&
+          !connected &&
+          inForeground() &&
+          (document.activeElement === document.body ||
+            document.activeElement === previousFocus)
+        )
+          codeInput?.focus();
+      }
     }
   }
 
@@ -179,10 +207,22 @@
     if (!bearer) return;
     cancelRead();
     projection = undefined;
+    if (message === pairedMessage) message = "";
+  }
+
+  function onBlur() {
+    blurred = true;
+    conceal();
+  }
+
+  function onFocus() {
+    blurred = false;
+    void readState();
   }
 
   function onVisibility() {
-    if (document.visibilityState === "visible") void readState();
+    if (document.visibilityState === "visible" && document.hasFocus())
+      onFocus();
     else conceal();
   }
 
@@ -226,8 +266,8 @@
 </svelte:head>
 
 <svelte:window
-  onfocus={() => void readState()}
-  onblur={conceal}
+  onfocus={onFocus}
+  onblur={onBlur}
   onpagehide={onPageHide}
   onpageshow={onPageShow}
 />
@@ -262,17 +302,10 @@
   {/if}
 
   <main id="main" tabindex="-1" class:gate={!projection}>
-    <p class="status" class:ok={message === "Browser paired."} role="status">
+    <p class="status" class:ok={message === pairedMessage} role="status">
       {message}
     </p>
-    {#if sessionExpired}
-      <section class="panel pairing">
-        <h1 tabindex="-1" bind:this={heading}>Start a new session</h1>
-        <p>
-          Run <kbd>factory ui</kbd> in your terminal and open the new address to pair.
-        </p>
-      </section>
-    {:else if !connected}
+    {#if !connected}
       <section class="panel pairing" aria-labelledby="pair-heading">
         <h1 id="pair-heading" tabindex="-1" bind:this={heading}>
           Pair the Control Room
@@ -287,6 +320,7 @@
             class="control"
             type={reveal ? "text" : "password"}
             bind:value={code}
+            bind:this={codeInput}
             disabled={!mounted || busy}
             maxlength="80"
             autocomplete="off"
@@ -312,6 +346,12 @@
         <p class="hint">
           Need a fresh code? Type <kbd>pair</kbd> and press Enter in the terminal.
         </p>
+        {#if sessionExpired}
+          <p class="hint">
+            If the launcher has stopped, run <kbd>factory ui</kbd> and open the new
+            address.
+          </p>
+        {/if}
         <noscript><p>Enable JavaScript to pair this browser.</p></noscript>
       </section>
     {:else if !projection}

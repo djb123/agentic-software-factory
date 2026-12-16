@@ -1,4 +1,4 @@
-import { EventEmitter } from "node:events";
+import { EventEmitter, once } from "node:events";
 import { spawn } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openBrowser } from "../src/control-room/open-browser.js";
@@ -53,4 +53,33 @@ describe("Control Room desktop handoff", () => {
     expect(child.kill).toHaveBeenCalledExactlyOnceWith("SIGKILL");
     await expect(done).resolves.toBeUndefined();
   });
+
+  it.skipIf(process.platform === "win32")(
+    "observes actual exit of an isolated stalled helper after timeout",
+    async () => {
+      Object.defineProperty(process, "platform", { value: "darwin" });
+      const actual =
+        await vi.importActual<typeof import("node:child_process")>(
+          "node:child_process",
+        );
+      const helper = actual.spawn(
+        process.execPath,
+        ["-e", "setInterval(() => {}, 1000)"],
+        {
+          stdio: "ignore",
+        },
+      );
+      const closed = once(helper, "close");
+      vi.mocked(spawn).mockReturnValue(helper);
+      try {
+        await openBrowser(url, new AbortController().signal);
+        expect(await closed).toEqual([null, "SIGKILL"]);
+      } finally {
+        if (helper.exitCode === null && helper.signalCode === null)
+          helper.kill("SIGKILL");
+        await closed;
+      }
+    },
+    7000,
+  );
 });

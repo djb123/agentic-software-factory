@@ -6,16 +6,36 @@ import { chromium } from "playwright-core";
 import type { Page } from "playwright-core";
 import { root, start } from "./fixtures/control-room-launch.ts";
 
-async function pair(page: Page, code: string) {
+async function submitCode(page: Page, code: string) {
   try {
     await page.getByLabel("Pairing code", { exact: true }).fill(code);
   } catch {
     throw new Error("Could not enter the synthetic terminal pairing code");
   }
   await page.getByRole("button", { name: "Pair this browser" }).click();
+}
+
+async function pair(page: Page, code: string) {
+  await submitCode(page, code);
   await page
     .getByRole("heading", { name: "Control Room", exact: true })
     .waitFor();
+}
+
+async function setHidden(page: Page, hidden: boolean) {
+  await page.evaluate((away) => {
+    if (away) {
+      window.dispatchEvent(new Event("blur"));
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "hidden",
+      });
+    } else {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+    document.dispatchEvent(new Event("visibilitychange"));
+    if (!away) window.dispatchEvent(new Event("focus"));
+  }, hidden);
 }
 
 void test(
@@ -97,28 +117,66 @@ void test(
         path: fileURLToPath(new URL("pairing.png", screenshots)),
       });
 
-      await pair(page, await launch.code());
+      await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+      const primary = page.getByRole("button", { name: "Pair this browser" });
+      await primary.focus();
+      const styles = await primary.evaluate((element) => {
+        const button = getComputedStyle(element);
+        const system = document.createElement("button");
+        document.body.append(system);
+        const native = getComputedStyle(system);
+        const colors = {
+          actual: [button.color, button.backgroundColor, button.borderTopColor],
+          expected: [native.color, native.backgroundColor, native.color],
+        };
+        system.remove();
+        return colors;
+      });
+      assert.deepEqual(styles.actual, styles.expected);
+      await page.emulateMedia({ forcedColors: "none", colorScheme: null });
+
+      await submitCode(page, "00000000-00000000-00000000-00000000");
+      await page
+        .getByText("That code didn’t work.", { exact: false })
+        .waitFor();
+      await page.waitForFunction(
+        () => document.activeElement?.id === "pair-code",
+      );
+
+      let stateReads = 0;
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/api/v1/state") stateReads++;
+      });
+      await page.route(
+        "**/api/v1/pair",
+        async (route) => {
+          const response = await route.fetch();
+          await setHidden(page, true);
+          await route.fulfill({ response });
+        },
+        { times: 1 },
+      );
+      await submitCode(page, await launch.code());
+      await page.getByText("Checking browser pairing…").waitFor();
+      assert.equal(stateReads, 0);
+      await setHidden(page, false);
+      await page
+        .getByRole("heading", { name: "Control Room", exact: true })
+        .waitFor();
       assert.equal(await page.locator(":focus").textContent(), "Control Room");
       assert.equal(
         await page.getByText("No sample running.").isVisible(),
         true,
       );
       await page.getByRole("button", { name: "Discovery" }).click();
-      await page.evaluate(() => {
-        window.dispatchEvent(new Event("blur"));
-        Object.defineProperty(document, "visibilityState", {
-          configurable: true,
-          value: "hidden",
-        });
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
+      await setHidden(page, true);
       await page.getByText("Checking browser pairing…").waitFor();
+      assert.equal(
+        await page.getByText("Browser paired.", { exact: true }).count(),
+        0,
+      );
       await page.clock.fastForward(120_001);
-      await page.evaluate(() => {
-        Reflect.deleteProperty(document, "visibilityState");
-        document.dispatchEvent(new Event("visibilitychange"));
-        window.dispatchEvent(new Event("focus"));
-      });
+      await setHidden(page, false);
       await page
         .getByRole("heading", { name: "Discovery", exact: true })
         .waitFor();
@@ -218,23 +276,25 @@ void test(
 
       launch.child.stdin.write("pair\n");
       await pair(back, await launch.code(3));
+      await setHidden(back, true);
+      await back.clock.fastForward(120_000);
+      await replacement.bringToFront();
+      launch.child.stdin.write("pair\n");
+      await pair(replacement, await launch.code(4));
       await context.setOffline(true);
-      await back.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await back.bringToFront();
+      await setHidden(back, false);
       await back
         .getByText("Private details are hidden.", { exact: false })
         .waitFor();
-      await back.clock.fastForward(600_001);
+      await back.clock.fastForward(480_001);
       await back
-        .getByText("The Control Room session expired.", { exact: true })
+        .getByText("This browser’s pairing expired.", { exact: true })
         .waitFor();
-      await back
-        .getByRole("heading", { name: "Start a new session" })
-        .waitFor();
-      assert.equal(
-        await back.getByRole("button", { name: "Pair this browser" }).count(),
-        0,
-      );
       await context.setOffline(false);
+      assert.equal((await fetch(origin)).status, 200);
+      launch.child.stdin.write("pair\n");
+      await pair(back, await launch.code(5));
       await context.close();
       assert.equal((await fetch(origin)).status, 200); // Tab close is not shutdown.
       assert.ok(requests.length > 5);
