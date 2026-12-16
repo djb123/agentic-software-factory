@@ -116,6 +116,22 @@ function raw(origin: string, bytes: string) {
 }
 
 describe("pairing expiry and renewal", () => {
+  it("consumes the startup code without expiring the paired browser at two minutes", () => {
+    let now = 0;
+    const pairing = pairingState(() => now);
+    pairing.ready();
+    const code = pairing.reissue() ?? "";
+    now = 1_000;
+    const session = pairing.redeem(code);
+    expect(session?.expiresInMs).toBe(600_000);
+    const authorization = `Bearer ${session?.bearer}`;
+    now = 120_001;
+    expect(pairing.redeem(code)).toBeUndefined();
+    expect(pairing.authorizes(authorization)).toBe(true);
+    now = 601_000;
+    expect(pairing.authorizes(authorization)).toBe(false);
+  });
+
   it("expires one-use codes and does not renew a launch through reads or reissue", () => {
     let now = 0;
     const pairing = pairingState(() => now);
@@ -143,7 +159,14 @@ describe("pairing expiry and renewal", () => {
       const code = pairing.reissue() ?? "";
       expect(Boolean(pairing.redeem(code))).toBe(true);
     }
+    now = 3_590_000;
+    const last = pairing.redeem(pairing.reissue() ?? "");
+    expect(last?.expiresInMs).toBe(10_000);
+    const authorization = `Bearer ${last?.bearer}`;
+    now = 3_599_999;
+    expect(pairing.authorizes(authorization)).toBe(true);
     now = 3_600_000;
+    expect(pairing.authorizes(authorization)).toBe(false);
     expect(pairing.reissue()).toBeUndefined();
   });
 });
@@ -214,6 +237,33 @@ describe.skipIf(process.platform === "win32")(
       );
       expect(launch.diagnostics()).not.toContain("test-bind-detail");
       expect(launch.terminal() === "").toBe(true);
+    });
+
+    it("reports genuine idle expiry and stops the foreground launcher", async () => {
+      // Advance only this isolated child's monotonic clock and check its
+      // normal expiry callback promptly; the production limits stay fixed.
+      const launch = start(
+        cli,
+        `
+        const now = performance.now.bind(performance);
+        let offset = 0;
+        Object.defineProperty(performance, "now", { value: () => now() + offset });
+        process.on("SIGUSR2", () => { offset = 600_001; });
+        const schedule = globalThis.setTimeout;
+        globalThis.setTimeout = (callback, delay, ...args) =>
+          schedule(callback, callback.name === "scheduleExpiry" ? 100 : delay, ...args);
+      `,
+      );
+      const origin = await launch.address();
+      const reply = await pair(origin, await launch.code());
+      expect(reply.status).toBe(200);
+      expect(await launch.opener()).toBe("200");
+      process.kill(await launch.pid(), "SIGUSR2");
+      expect((await launch.closed)[0]).toBe(0);
+      expect(launch.diagnostics()).toContain(
+        "Session expired. Run factory ui to start again.",
+      );
+      await expect(call(origin, "/")).rejects.toThrow();
     });
 
     it("pairs only after the built shell is ready and revokes immediately on terminal reissue", async () => {

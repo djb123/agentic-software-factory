@@ -107,3 +107,43 @@ The browser above used an isolated automated profile, not a maintainer's
 normal browser, and the desktop opener was not certified against a real
 desktop session. The separate independent engineering, security and UI reviews
 and the human macOS/assistive-technology UX pass remain outstanding.
+
+## Pairing follow-up during human UX acceptance
+
+The reported two-minute re-pair after switching apps is not explained by the
+code timer. Successful pairing consumes the initial code and cancels its
+terminal display timer. Blur and hidden visibility conceal private content
+without forgetting the bearer; focus or visible visibility rechecks it.
+In-document section navigation neither re-pairs nor extends the deadline.
+Reload, tab discard followed by reload, and back/forward restoration do
+intentionally require a new pairing. The automated screenshots captured the
+app page, not the native macOS screenshot overlay or a real user desktop.
+
+On the original PR head, a 122-second macOS Chromium run used four
+blur/hidden/focus/visible cycles and captured the app view after each.
+All five authenticated state reads succeeded and Discovery stayed selected.
+That reproduces the browser event sequence, not the maintainer's exact
+browser or OS workflow; the reported re-pair was not reproduced.
+
+The launch expires ten minutes after readiness or the latest successful
+pairing, whichever is later, and never later than 60 minutes after readiness.
+There are no qualifying browser commands in Slice 1. Reads, app switching,
+navigation and code reissue alone do not renew it. The server still makes all
+authorization decisions. The browser now uses the lifetime from its pairing
+reply to clear local state at the known deadline, without saving the bearer or
+adding polling. It distinguishes a rejected bearer (a new terminal code can
+replace it), a failed recheck (retry with details still hidden), and a known
+timeout (start a new launch). An unreachable server before the known deadline
+does not prove revocation or expiry.
+
+### Timeout and session-status proposals
+
+These are UX proposals, not changes to ADR 0007 or authorization.
+
+| Idea                       | UX benefit and trade-off                                                                                                                                           | Recommendation                                                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30-minute idle limit       | Reduces interruptions during read-only exploration and tasks such as documenting screenshots. It also leaves a stolen bearer usable for up to three times as long. | Evaluate separately with a read-only pilot if human testing shows the current limit routinely interrupts useful work. Do not carry over the same assumption to later write-capable slices.                                                                          |
+| Four-hour absolute limit   | Avoids restarts in a long work session but allows a foreground listener and successively renewed bearer windows to span much more of the day.                      | Keep 60 minutes unless observed workflows need more. Do not raise the idle and absolute limits together without separate security review.                                                                                                                           |
+| Visible session status     | Helps people distinguish paired, rechecking, and disconnected views and explains when a session will end.                                                          | Show the server-derived deadline in the paired readiness view. Explain that browsing does not extend it; updates need no network polling.                                                                                                                           |
+| Advance expiration warning | Gives the operator time to save notes or prepare to re-pair. A live ticking countdown can distract or overwhelm assistive technology.                              | Show a persistent warning a few minutes before expiry, announce it once without moving focus, and show the expired state immediately on return if the deadline has passed.                                                                                          |
+| Explicit extension         | Helps with a known longer task but risks becoming a browser keepalive or silently extending authorization.                                                         | Keep it separate. Today a successful terminal re-pair starts a fresh idle window without moving the absolute cap. Consider a documented terminal-authorized renewal only; require a separate decision before adding an endpoint or extending the absolute deadline. |

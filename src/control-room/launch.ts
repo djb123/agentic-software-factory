@@ -106,6 +106,7 @@ export async function launchControlRoom() {
   let opened: Promise<void> | undefined;
   let code = 0;
   let failure: string | undefined;
+  let expired = false;
   let isReady = false;
   function stop(exit: number, why?: string) {
     if (shutdown.signal.aborted) return;
@@ -115,10 +116,16 @@ export async function launchControlRoom() {
     shutdown.abort();
   }
 
+  function expireLaunch() {
+    if (shutdown.signal.aborted) return;
+    expired = true;
+    stop(0);
+  }
+
   function reissue() {
     if (!isReady || shutdown.signal.aborted) return;
     const fresh = pairing.reissue();
-    if (!fresh) return stop(0);
+    if (!fresh) return expireLaunch();
     clearTimeout(display);
     try {
       terminal.showCode(fresh);
@@ -153,7 +160,7 @@ export async function launchControlRoom() {
     clearTimeout(lifetime);
     const remaining = Math.ceil(pairing.millisecondsLeft());
     if (remaining) lifetime = setTimeout(scheduleExpiry, remaining);
-    else stop(0);
+    else expireLaunch();
   }
 
   const state: ControlRoomState = {
@@ -263,6 +270,10 @@ export async function launchControlRoom() {
   }
 
   if (failure) error(failure);
+  else if (expired)
+    process.stderr.write(
+      "Factory Control Room: Session expired. Run factory ui to start again.\n",
+    );
   return code;
 }
 

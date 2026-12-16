@@ -292,8 +292,18 @@ attempts. Use a private terminal and avoid saving the code in a clipboard
 history or transcript. Pairing grants access to the local readiness screen,
 not approval to act.
 
+Successful pairing consumes the code and ends its two-minute window. The
+paired view can hide temporarily when you switch apps, then check your
+pairing when you return. Section navigation, screenshots and these checks
+do not extend the session. If the launcher rejects the pairing, use the
+current terminal code or request another. If the connection cannot be
+checked, private details stay hidden and you can retry without pairing.
+If the session reaches its time limit, start a new launch instead.
+
 Stop with Ctrl+C in the launcher terminal, not by closing the browser. The
-launcher expires after ten idle minutes or 60 minutes total. Ctrl+C/SIGINT
+launcher expires ten minutes after readiness or the latest successful
+pairing, whichever is later, or 60 minutes after readiness at the latest.
+Ctrl+C/SIGINT
 returns 130, SIGHUP or terminal EOF returns 129, SIGTERM returns 143, and normal
 expiry returns 0. Failures return 1 with a sanitized diagnosis. Stop and launch
 again for a fresh port and pairing. A process kill releases the listener but

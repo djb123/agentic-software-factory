@@ -24,6 +24,7 @@
   let projection: ControlRoomState | undefined = $state();
   let message = $state("");
   let offline = $state(false);
+  let sessionExpired = $state(false);
   let heading: HTMLHeadingElement | undefined = $state();
 
   // The credential lives only in the closure of this document. It never goes
@@ -31,6 +32,8 @@
   let bearer: string | undefined;
   let generation = 0;
   let inFlight: AbortController | undefined;
+  let expiresAt: number | undefined;
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
 
   function cancelRead() {
     generation++;
@@ -40,6 +43,9 @@
 
   function forget() {
     cancelRead();
+    clearTimeout(expiryTimer);
+    expiryTimer = undefined;
+    expiresAt = undefined;
     bearer = undefined;
     code = "";
     reveal = false;
@@ -47,7 +53,24 @@
     connected = false;
     busy = false;
     offline = false;
+    sessionExpired = false;
     section = "Control Room";
+  }
+
+  function expireIfDue() {
+    if (expiresAt === undefined || performance.now() < expiresAt) return false;
+    forget();
+    sessionExpired = true;
+    message = "The Control Room session expired.";
+    return true;
+  }
+
+  function scheduleExpiry() {
+    if (expiresAt === undefined || expireIfDue()) return;
+    expiryTimer = setTimeout(
+      scheduleExpiry,
+      Math.ceil(expiresAt - performance.now()),
+    );
   }
 
   async function focusHeading() {
@@ -67,7 +90,7 @@
 
   async function readState(initial = false) {
     const activeBearer = bearer;
-    if (!activeBearer) return;
+    if (!activeBearer || expireIfDue()) return;
     cancelRead();
     const receivedFor = generation;
     const abort = new AbortController();
@@ -80,23 +103,24 @@
         headers: { Authorization: `Bearer ${activeBearer}` },
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(5500)]),
       });
-      if (receivedFor !== generation) return;
+      if (receivedFor !== generation || expireIfDue()) return;
       if (response.status === 401) {
         forget();
-        message = "Pairing ended. Type pair in your terminal for a new code.";
+        message =
+          "The launcher no longer accepts this pairing. If a new code was issued in the terminal, it replaced this pairing.";
         await focusHeading();
         return;
       }
       if (!response.ok) throw new Error();
       const result = (await response.json()) as ControlRoomState;
-      if (receivedFor !== generation) return;
+      if (receivedFor !== generation || expireIfDue()) return;
       projection = result;
       if (initial) {
         message = "Browser paired.";
         await focusHeading();
       }
     } catch {
-      if (receivedFor !== generation) return;
+      if (receivedFor !== generation || expireIfDue()) return;
       offline = true;
       message =
         "The local launcher could not be reached. Private details are hidden.";
@@ -132,9 +156,15 @@
       }
       const reply = (await response.json()) as PairReply;
       if (sentFor !== generation) return;
+      if (!Number.isSafeInteger(reply.expiresInMs) || reply.expiresInMs < 1)
+        throw new Error();
       bearer = reply.bearer;
+      // This deadline only clears local state. Rechecks never extend it, and
+      // the server still enforces its own monotonic expiry on every request.
+      expiresAt = performance.now() + reply.expiresInMs;
       connected = true;
       busy = false;
+      scheduleExpiry();
       await readState(true);
     } catch {
       if (sentFor === generation)
@@ -235,7 +265,14 @@
     <p class="status" class:ok={message === "Browser paired."} role="status">
       {message}
     </p>
-    {#if !connected}
+    {#if sessionExpired}
+      <section class="panel pairing">
+        <h1 tabindex="-1" bind:this={heading}>Start a new session</h1>
+        <p>
+          Run <kbd>factory ui</kbd> in your terminal and open the new address to pair.
+        </p>
+      </section>
+    {:else if !connected}
       <section class="panel pairing" aria-labelledby="pair-heading">
         <h1 id="pair-heading" tabindex="-1" bind:this={heading}>
           Pair the Control Room

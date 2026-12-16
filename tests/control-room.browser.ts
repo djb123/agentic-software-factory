@@ -57,6 +57,7 @@ void test(
         );
       });
       const page = await context.newPage();
+      await page.clock.install();
       page.on("pageerror", () => errors.push("pageerror"));
       page.on("console", (message) => {
         if (
@@ -102,6 +103,25 @@ void test(
         await page.getByText("No sample running.").isVisible(),
         true,
       );
+      await page.getByRole("button", { name: "Discovery" }).click();
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("blur"));
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          value: "hidden",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await page.getByText("Checking browser pairing…").waitFor();
+      await page.clock.fastForward(120_001);
+      await page.evaluate(() => {
+        Reflect.deleteProperty(document, "visibilityState");
+        document.dispatchEvent(new Event("visibilitychange"));
+        window.dispatchEvent(new Event("focus"));
+      });
+      await page
+        .getByRole("heading", { name: "Discovery", exact: true })
+        .waitFor();
       await page.getByRole("button", { name: "Setup & readiness" }).click();
       assert.equal(
         await page.locator(":focus").textContent(),
@@ -164,7 +184,11 @@ void test(
         launch.child.stdin.write("pair\n");
         await launch.code(1);
         await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        await page.getByText("Pairing ended.", { exact: false }).waitFor();
+        await page
+          .getByText("The launcher no longer accepts this pairing.", {
+            exact: false,
+          })
+          .waitFor();
       } finally {
         release?.();
       }
@@ -191,6 +215,26 @@ void test(
         .getByRole("heading", { name: "Pair the Control Room" })
         .waitFor();
       assert.equal(await back.getByText("Local readiness").count(), 0);
+
+      launch.child.stdin.write("pair\n");
+      await pair(back, await launch.code(3));
+      await context.setOffline(true);
+      await back.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await back
+        .getByText("Private details are hidden.", { exact: false })
+        .waitFor();
+      await back.clock.fastForward(600_001);
+      await back
+        .getByText("The Control Room session expired.", { exact: true })
+        .waitFor();
+      await back
+        .getByRole("heading", { name: "Start a new session" })
+        .waitFor();
+      assert.equal(
+        await back.getByRole("button", { name: "Pair this browser" }).count(),
+        0,
+      );
+      await context.setOffline(false);
       await context.close();
       assert.equal((await fetch(origin)).status, 200); // Tab close is not shutdown.
       assert.ok(requests.length > 5);

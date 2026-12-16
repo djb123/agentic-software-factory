@@ -1155,3 +1155,10 @@ checksum, notices and the npm migration criteria are recorded
 and Svelte own every interaction; no Simar JavaScript or external resources
 are used. See the [Slice 1 notes](control-room-slice-1.md) for evidence and
 review limits.
+
+The human UX follow-up found that the browser was not using the session
+lifetime supplied at pairing. The shell now distinguishes a rejected pairing,
+a failed recheck, and a known expiry; the foreground terminal reports normal
+expiry. The code window, idle and absolute limits, and terminal-only renewal
+policy are unchanged. The [follow-up notes](control-room-slice-1.md#pairing-follow-up-during-human-ux-acceptance)
+record the timer mechanics, reproduction limits, and separate UX proposals.
