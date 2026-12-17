@@ -1,0 +1,403 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import type { Page } from "playwright-core";
+import { root, start } from "./fixtures/control-room-launch.ts";
+
+async function submitCode(page: Page, code: string) {
+  try {
+    await page.getByLabel("Pairing code", { exact: true }).fill(code);
+  } catch {
+    throw new Error("Could not enter the synthetic terminal pairing code");
+  }
+  await page.getByRole("button", { name: "Pair this browser" }).click();
+}
+
+async function pair(page: Page, code: string) {
+  await submitCode(page, code);
+  await page.getByText("No sample running.").waitFor();
+}
+
+async function waitForHeadingFocus(page: Page, name: string) {
+  await page.waitForFunction(
+    (text) =>
+      document.activeElement?.tagName === "H1" &&
+      document.activeElement.textContent?.trim() === text,
+    name,
+  );
+}
+
+async function setHidden(page: Page, hidden: boolean) {
+  await page.evaluate((away) => {
+    if (away) {
+      window.dispatchEvent(new Event("blur"));
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "hidden",
+      });
+    } else {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+    document.dispatchEvent(new Event("visibilitychange"));
+    if (!away) window.dispatchEvent(new Event("focus"));
+  }, hidden);
+}
+
+void test(
+  "production browser shell, local resource policy, focus and pairing recovery",
+  { timeout: 40_000 },
+  async () => {
+    const launch = start();
+    const screenshots = new URL(".cache/control-room-evidence/", root);
+    await mkdir(screenshots, { recursive: true });
+    const browser = await chromium
+      .launch({
+        env: { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C" },
+      })
+      .catch(async (error: unknown) => {
+        launch.child.stdin.end();
+        await launch.closed;
+        throw error;
+      });
+    try {
+      const origin = await launch.address();
+      const context = await browser.newContext({
+        viewport: { width: 320, height: 720 },
+        reducedMotion: "reduce",
+      });
+      context.setDefaultTimeout(7000);
+      const requests: string[] = [];
+      const errors: string[] = [];
+      context.on("request", (request) =>
+        requests.push(new URL(request.url()).origin),
+      );
+      await context.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (event) =>
+          console.error(
+            event.violatedDirective,
+            (event.target as Element | null)?.nodeName,
+            event.lineNumber,
+            event.sourceFile,
+          ),
+        );
+      });
+      const page = await context.newPage();
+      await page.clock.install();
+      page.on("pageerror", () => errors.push("pageerror"));
+      page.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          !message.text().startsWith("Failed to load resource")
+        )
+          errors.push(
+            message.text().replace(/\b[A-Za-z0-9_-]{30,}\b/gu, "[redacted]"),
+          );
+      });
+
+      await page.goto(origin);
+      await page.getByRole("button", { name: "Pair this browser" }).waitFor();
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.locator(":focus").textContent(),
+        "Skip to content",
+      );
+      await page.keyboard.press("Enter");
+      assert.equal(await page.locator(":focus").getAttribute("id"), "main");
+      const input = page.getByLabel("Pairing code", { exact: true });
+      await input.fill("example");
+      const reveal = page.getByLabel("Show code");
+      await reveal.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await input.getAttribute("type"), "text");
+      await page.keyboard.press("Space");
+      assert.equal(await input.getAttribute("type"), "password");
+      await input.fill("");
+      assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+        true,
+      );
+      await page.screenshot({
+        caret: "initial",
+        path: fileURLToPath(new URL("pairing.png", screenshots)),
+      });
+
+      await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+      const primary = page.getByRole("button", { name: "Pair this browser" });
+      await primary.focus();
+      const styles = await primary.evaluate((element) => {
+        const button = getComputedStyle(element);
+        const system = document.createElement("button");
+        document.body.append(system);
+        const native = getComputedStyle(system);
+        const colors = {
+          actual: [button.color, button.backgroundColor, button.borderTopColor],
+          expected: [native.color, native.backgroundColor, native.color],
+        };
+        system.remove();
+        return colors;
+      });
+      assert.deepEqual(styles.actual, styles.expected);
+      await page.emulateMedia({ forcedColors: "none", colorScheme: null });
+
+      await submitCode(page, "00000000-00000000-00000000-00000000");
+      await page
+        .getByText("That code didn’t work.", { exact: false })
+        .waitFor();
+      await page.waitForFunction(
+        () => document.activeElement?.id === "pair-code",
+      );
+
+      let stateReads = 0;
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/api/v1/state") stateReads++;
+      });
+      await page.route(
+        "**/api/v1/pair",
+        async (route) => {
+          const response = await route.fetch();
+          await setHidden(page, true);
+          await route.fulfill({ response });
+        },
+        { times: 1 },
+      );
+      await submitCode(page, await launch.code());
+      const inactive = page.getByText(
+        "Private details are hidden while this page is inactive.",
+      );
+      await inactive.waitFor();
+      assert.equal(stateReads, 0);
+      const shellNav = page.getByRole("navigation", { name: "Control Room" });
+      assert.equal(await shellNav.isVisible(), true);
+      assert.equal(await page.getByText("No sample running.").count(), 0);
+      await setHidden(page, false);
+      await page.getByText("No sample running.").waitFor();
+      await waitForHeadingFocus(page, "Control Room");
+
+      const discovery = shellNav.getByRole("button", { name: "Discovery" });
+      await discovery.click();
+      const discoveryHeading = await page
+        .getByRole("heading", { name: "Discovery", exact: true })
+        .elementHandle();
+      await discovery.focus();
+      await setHidden(page, true);
+      await inactive.waitFor();
+      assert.equal(
+        await discoveryHeading.evaluate((node) => node.isConnected),
+        true,
+      );
+      assert.equal(await discovery.getAttribute("aria-current"), "page");
+      assert.equal(
+        await discovery.evaluate((node) => node === document.activeElement),
+        true,
+      );
+      assert.equal(await page.getByText("Local examples").count(), 0);
+      assert.equal(
+        await page.getByText("Browser paired.", { exact: true }).count(),
+        0,
+      );
+      await page.clock.fastForward(120_001);
+      await setHidden(page, false);
+      await page.getByText("Local examples").waitFor();
+      assert.equal(
+        await discovery.evaluate((node) => node === document.activeElement),
+        true,
+      );
+      await page.getByRole("button", { name: "Setup & readiness" }).click();
+      await waitForHeadingFocus(page, "Setup & readiness");
+      const credentials = page
+        .locator("dl > div > dt")
+        .filter({ hasText: "Credentials" });
+      assert.equal(await credentials.count(), 1);
+      assert.equal(await credentials.getAttribute("role"), null);
+      assert.equal(
+        await page
+          .locator("dl > div > dt + dd")
+          .filter({ hasText: "Unchecked" })
+          .isVisible(),
+        true,
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+        true,
+      );
+      await page.setViewportSize({ width: 1160, height: 850 });
+      await page.screenshot({
+        caret: "initial",
+        path: fileURLToPath(new URL("readiness.png", screenshots)),
+      });
+
+      await context.setOffline(true);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page
+        .getByText("Private details are hidden.", { exact: false })
+        .waitFor();
+      assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.equal(
+        await page
+          .getByRole("heading", { name: "Pair the Control Room" })
+          .count(),
+        0,
+      );
+      const retry = page.getByRole("button", { name: "Check again" });
+      const failedRetry = page.waitForEvent(
+        "requestfailed",
+        (request) => new URL(request.url()).pathname === "/api/v1/state",
+      );
+      await retry.press("Enter");
+      await failedRetry;
+      await page
+        .getByText("Private details are hidden.", { exact: false })
+        .waitFor();
+      assert.equal(
+        await retry.evaluate((node) => node === document.activeElement),
+        true,
+      );
+
+      await context.setOffline(false);
+      await retry.press("Enter");
+      await page.getByText("Local readiness").waitFor();
+      await waitForHeadingFocus(page, "Setup & readiness");
+
+      await context.setOffline(true);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await retry.waitFor();
+      await context.setOffline(false);
+      let finishRetry: (() => void) | undefined;
+      const pendingRetry = new Promise<void>((resolve) => {
+        finishRetry = resolve;
+      });
+      await page.route(
+        "**/api/v1/state",
+        async (route) => {
+          await pendingRetry;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      try {
+        const request = page.waitForRequest(
+          (read) => new URL(read.url()).pathname === "/api/v1/state",
+        );
+        await retry.press("Enter");
+        await request;
+        assert.equal(await retry.getAttribute("aria-disabled"), "true");
+        assert.equal(
+          await retry.evaluate((node) => node === document.activeElement),
+          true,
+        );
+        await discovery.press("Enter");
+        await waitForHeadingFocus(page, "Discovery");
+        assert.equal(await page.getByText("Local examples").count(), 0);
+        const activity = shellNav.getByRole("button", { name: "Activity" });
+        await activity.focus();
+      } finally {
+        finishRetry?.();
+      }
+      await page.getByText("Local examples").waitFor();
+      assert.equal(await page.locator(":focus").textContent(), "Activity");
+      await shellNav
+        .getByRole("button", { name: "Setup & readiness" })
+        .press("Enter");
+      await page.getByText("Local readiness").waitFor();
+
+      // Delay a previously authorized read, revoke in the terminal, then allow
+      // a new read to reject the old document before releasing the earlier reply.
+      let received: (() => void) | undefined;
+      let release: (() => void) | undefined;
+      const authorizedResponse = new Promise<void>((resolve) => {
+        received = resolve;
+      });
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        "**/api/v1/state",
+        async (route) => {
+          const response = await route.fetch();
+          received?.();
+          await hold;
+          await route.fulfill({ response }).catch(() => {});
+        },
+        { times: 1 },
+      );
+      try {
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await authorizedResponse;
+        assert.equal(await page.getByText("Local readiness").count(), 0);
+        launch.child.stdin.write("pair\n");
+        await launch.code(1);
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await page
+          .getByText("The launcher no longer accepts this pairing.", {
+            exact: false,
+          })
+          .waitFor();
+      } finally {
+        release?.();
+      }
+      await page
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.equal(await shellNav.count(), 0);
+      await waitForHeadingFocus(page, "Pair the Control Room");
+
+      const replacement = await context.newPage();
+      await replacement.goto(origin);
+      await pair(replacement, await launch.code(1));
+      await replacement.reload();
+      await replacement
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(await replacement.getByText("Local readiness").count(), 0);
+      const back = await context.newPage();
+      await back.goto(origin);
+      launch.child.stdin.write("pair\n");
+      await pair(back, await launch.code(2));
+      await back.goto("about:blank");
+      await back.goBack();
+      await back
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(await back.getByText("Local readiness").count(), 0);
+
+      launch.child.stdin.write("pair\n");
+      await pair(back, await launch.code(3));
+      await setHidden(back, true);
+      await back.clock.fastForward(120_000);
+      await replacement.bringToFront();
+      launch.child.stdin.write("pair\n");
+      await pair(replacement, await launch.code(4));
+      await context.setOffline(true);
+      await back.bringToFront();
+      await setHidden(back, false);
+      await back
+        .getByText("Private details are hidden.", { exact: false })
+        .waitFor();
+      await back.clock.fastForward(480_001);
+      await back
+        .getByText("This browser’s pairing expired.", { exact: true })
+        .waitFor();
+      await context.setOffline(false);
+      assert.equal((await fetch(origin)).status, 200);
+      launch.child.stdin.write("pair\n");
+      await pair(back, await launch.code(5));
+      await context.close();
+      assert.equal((await fetch(origin)).status, 200); // Tab close is not shutdown.
+      assert.ok(requests.length > 5);
+      assert.equal(
+        requests.every((seen) => seen === origin),
+        true,
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      launch.child.stdin.write("\x03");
+      launch.child.stdin.end();
+      await launch.closed;
+    }
+  },
+);

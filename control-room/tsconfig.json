@@ -1,0 +1,12 @@
+{
+  "extends": "$app/tsconfig",
+  "include": ["routes", "hooks.server.ts"],
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true
+  }
+}

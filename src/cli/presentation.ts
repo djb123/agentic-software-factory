@@ -25,6 +25,7 @@ Commands
   factory discover                Preview the first step for your own idea
   factory refine <issue>          Start from an existing issue (live access unavailable)
   factory demo                    Try a guided example
+  factory ui                      Open the paired local Control Room (build and terminal required)
   factory doctor [--json]         Check local readiness
   factory --help | --version      Show help or version
 
@@ -50,12 +51,12 @@ export function doctor(version: string, runtime: string) {
       "headless replay",
     ],
     fixtures,
+    ui: "build and private terminal required; checked on factory ui launch",
     unavailable: {
       provider: "not enabled; no provider probed",
       github: "not enabled; no service contacted",
       auth: "not checked; no credentials inspected",
       execution: "not enabled",
-      ui: "not implemented",
     },
   };
 }
@@ -75,10 +76,10 @@ export function doctorText(report: ReturnType<typeof doctor>) {
     "  Guided discovery and refinement examples, specification review,",
     "  simulated publishing and verification, and scripted replay.",
     "  Start with factory demo.",
+    "  Control Room: run factory ui after npm run build; readiness is checked at launch.",
     "",
     "Not available",
     "  Live idea analysis, issue lookup, publishing, or execution.",
-    "  The local UI is not implemented.",
     "  Providers and GitHub were not contacted; credentials were not checked.",
   ].join("\n");
 }

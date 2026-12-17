@@ -271,6 +271,48 @@ The terminal and replay adapters use the same controller and the
 [shared discovery and publication owners](discovery-core.md), with no new
 business rules in either presentation. The
 [accepted Control Room design](local-control-room.md) reuses the same typed
-commands and derived view in a future SvelteKit simulation. Implementation
-requires separate approval. No UI scaffold, repository setup, live provider,
-authentication, GitHub publication, planning, or execution is implemented here.
+commands and derived view in future browser fixture slices. The first shell does not
+open fixtures or add repository setup, live credentials, GitHub publication,
+planning, or execution.
+
+## Open the local Control Room
+
+With Node.js 24 LTS and npm 11, run `npm ci` and `npm run build` in the
+checkout. Then run `node dist/cli/main.js ui` (or `factory ui` if you made the
+checkout-local link above) from a private foreground terminal. No build or
+installation occurs at launch. The CLI can still run its guided examples and
+headless replays without starting a browser.
+
+Open the plain address printed by the launcher if the browser does not open.
+Enter the terminal's one-time code and choose **Pair this browser**. In the
+terminal, type `pair` then press Enter to replace it; the old pairing is revoked
+immediately. Reloading, restoring a page, or opening a different tab requires a
+new code. The code expires after two minutes or five incorrect well-formed
+attempts. Use a private terminal and avoid saving the code in a clipboard
+history or transcript. Pairing grants access to the local readiness screen,
+not approval to act.
+
+Successful pairing consumes the code and ends its two-minute window. The
+paired view can hide temporarily when you switch apps, then check your
+pairing when you return. Section navigation, screenshots and these checks
+do not extend the session. If the launcher rejects the pairing, use the
+current terminal code or request another. If the connection cannot be
+checked, private details stay hidden and you can retry without pairing.
+If your browser’s pairing expires, you can enter a fresh code while the
+launcher is still running. If the launcher has stopped, run `factory ui`
+again and open the new address.
+
+Stop with Ctrl+C in the launcher terminal, not by closing the browser. The
+launcher expires ten minutes after readiness or the latest successful
+pairing, whichever is later, or 60 minutes after readiness at the latest.
+Ctrl+C/SIGINT
+returns 130, SIGHUP or terminal EOF returns 129, SIGTERM returns 143, and normal
+expiry returns 0. Failures return 1 with a sanitized diagnosis. Stop and launch
+again for a fresh port and pairing. A process kill releases the listener but
+cannot clean up the terminal or erase information already shown in the browser.
+
+The first slice exposes readiness and empty activity only. Run `factory demo`
+separately for fixtures. No live repository access, execution, credential
+inspection or simulated browser write is available. The production launcher
+on macOS is the initial acceptance target; Linux and Windows are not certified.
+See the [launch and verification notes](control-room-slice-1.md).

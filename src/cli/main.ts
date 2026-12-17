@@ -49,6 +49,8 @@ function parseInvocation(args: string[]) {
   ) {
     return { kind: "doctor", json: Boolean(values.json) } as const;
   }
+  if (command === "ui" && positionals.length === 1 && flags.length === 0)
+    return { kind: "ui" } as const;
   if (flags.length === Number(Boolean(values.headless))) {
     if (command === "discover" && positionals.length === 1) {
       return values.headless
@@ -159,6 +161,17 @@ async function main(args: string[]) {
         : doctorText(report),
     );
     return report.runtime.compatible ? 0 : 1;
+  }
+  if (invocation.kind === "ui") {
+    try {
+      const { launchControlRoom } = await import("../control-room/launch.js");
+      return await launchControlRoom();
+    } catch {
+      stderr.write(
+        "Factory Control Room: Could not start the launcher. Run npm run build and retry from a private terminal.\n",
+      );
+      return 1;
+    }
   }
   if (invocation.kind === "refine") {
     out(

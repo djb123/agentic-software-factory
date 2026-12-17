@@ -1137,3 +1137,42 @@ and security review passed and explicitly accepted ADR 0007 and the Control
 Room architecture. Only the design was accepted. PR #55 still requires human
 merge approval, and the first implementation slice needs a separately approved
 issue. No implementation began.
+
+## 2026-12-15 — Issue #56: first local Control Room slice
+
+The approved runtime is one foreground CLI process over the production
+SvelteKit Node adapter. The browser has a public pairing shell and two narrow
+JSON routes, not a second workflow engine or any authority over the existing
+CLI demos. A launch seal couples the compiled CLI and web output, and the
+outer Node gate admits only the exact numeric loopback authority and
+content-addressed client assets.
+
+The public npm registry returned 404 for Simar UI, including 1.2.1. The
+maintainer approved the unchanged compiled CSS from upstream
+`4d6bcb5cba9d93a25c271b17b6ce5e1182e14cc4` in this slice only. Provenance,
+checksum, notices and the npm migration criteria are recorded
+[with the vendor copy](../control-room/vendor/simar-ui/README.md). Native HTML
+and Svelte own every interaction; no Simar JavaScript or external resources
+are used. See the [Slice 1 notes](control-room-slice-1.md) for evidence and
+review limits.
+
+The human UX follow-up found that the browser was not using the session
+lifetime supplied at pairing. The shell now distinguishes a rejected pairing,
+a failed recheck, and a known expiry; the foreground terminal reports normal
+expiry. The code window, idle and absolute limits, and terminal-only renewal
+policy are unchanged. The [follow-up notes](control-room-slice-1.md#pairing-follow-up-during-human-ux-acceptance)
+record the timer mechanics, reproduction limits, and separate UX proposals.
+
+The independent [PR #57](https://github.com/djb123/agentic-software-factory/pull/57)
+follow-up separated a browser's pairing expiry from launcher shutdown, verified
+the foreground process group before taking raw terminal mode, and made terminal
+disposal unconditional. Browser tests exercised hidden-pane pairing, retry
+focus and forced colors; isolated runtime tests covered the previously missing
+non-loopback, PTY hangup, abrupt restart and helper-exit observations.
+No time limit or Slice 1 authority changed.
+
+The accessibility follow-up kept the paired public shell and section heading
+mounted during revalidation without retaining private details. Keyboard retry
+stays focused unless the control is removed after success, and a late reply
+does not override focus the operator moved. The native readiness description
+list is unchanged. Session warnings and extensions remain separate in Issue #58.

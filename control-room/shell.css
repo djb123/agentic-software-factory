@@ -1,0 +1,331 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --floor: #15191a;
+  --graphite: #202627;
+  --panel: #272e2e;
+  --line: #465556;
+  --paper: #f6f1e5;
+  --muted: #c4ceca;
+  --teal: #8ce1d4;
+  --green: #aadea3;
+  --amber: #ffce86;
+  --focus: #ffce86;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  background: var(--floor);
+  color: var(--paper);
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.6rem, 4vw, 2.55rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 1.17rem;
+  line-height: 1.2;
+}
+
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.skip {
+  position: absolute;
+  z-index: 3;
+  top: 0.5rem;
+  left: 0.5rem;
+  transform: translateY(-150%);
+  background: var(--paper);
+  color: var(--floor);
+  padding: 0.55rem 1rem;
+}
+.skip:focus {
+  transform: none;
+}
+
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.2rem clamp(1rem, 5vw, 4rem);
+  background: var(--graphite);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 -4px #171c1d;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.brand p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.stamp {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  flex: 0 0 auto;
+  border: 1px solid #709390;
+  border-radius: 0.25rem;
+  box-shadow:
+    inset 0 2px #527775,
+    inset 0 -3px #182929;
+  color: var(--teal);
+  background: #263e3d;
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+.wordmark {
+  font-size: 1.18rem;
+  font-weight: 750;
+}
+.mode {
+  white-space: nowrap;
+  color: var(--green);
+  font:
+    700 0.89rem/1.25 system-ui,
+    sans-serif;
+}
+
+.frame {
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.frame.paired {
+  display: grid;
+  grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 3rem);
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-self: start;
+}
+nav button {
+  appearance: none;
+  min-block-size: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.8rem;
+  text-align: left;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+nav button:hover {
+  color: var(--teal);
+  background: var(--graphite);
+}
+nav button[aria-current] {
+  background: #203c3a;
+  border-color: #658e86;
+  color: var(--teal);
+  box-shadow: inset 3px 0 var(--teal);
+  font-weight: 700;
+}
+
+.gate {
+  max-width: 34rem;
+  margin: clamp(0.5rem, 6vw, 4rem) auto;
+}
+.panel {
+  background: linear-gradient(165deg, var(--panel), var(--graphite));
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  box-shadow:
+    inset 0 1px #566160,
+    0 3px #0f1213;
+  padding: clamp(1rem, 3vw, 1.6rem);
+}
+.panel p {
+  color: var(--muted);
+  margin-top: 0.6rem;
+}
+.pairing {
+  border-top: 3px solid #70aaa0;
+}
+.pairing form {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 1.3rem;
+}
+.pairing label {
+  color: var(--paper);
+  font-weight: 620;
+}
+.pairing .control {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8rem;
+  border: 1px solid #899c9a;
+  border-radius: 0.3rem;
+  background: #151c1d;
+  color: var(--paper);
+  padding: 0.6rem 0.7rem;
+  font:
+    1rem ui-monospace,
+    monospace;
+}
+.pairing .reveal {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: fit-content;
+  min-height: 2.75rem;
+}
+.reveal input {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  accent-color: #78d5c6;
+}
+.pairing .primary {
+  justify-self: start;
+  min-block-size: 2.75rem;
+  min-inline-size: 10rem;
+  padding: 0.55rem 1rem;
+  --k-top: #b6efe3;
+  --k-bottom: #83cdbd;
+  color: #171f1f;
+  border: 1px solid #9ce3d4;
+  border-radius: 0.3rem;
+  font-weight: 750;
+}
+.pairing .primary:is(:disabled, [aria-disabled="true"]) {
+  --k-top: #3d4b49;
+  --k-bottom: #303b3a;
+  border-color: #718581;
+  color: #c4ceca;
+  opacity: 1;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .pairing .primary {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  .pairing .primary:is(:disabled, [aria-disabled="true"]) {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  .pairing .primary:focus-visible {
+    outline-color: Highlight;
+  }
+}
+.hint {
+  font-size: 0.91rem;
+}
+kbd {
+  font-family: ui-monospace, monospace;
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.status {
+  color: var(--amber);
+}
+.status:not(:empty) {
+  margin-bottom: 1rem;
+}
+.intro {
+  margin-top: 0.65rem;
+  color: var(--muted);
+}
+
+.assembly {
+  list-style: none;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.assembly .current {
+  border-top: 3px solid #70aaa0;
+}
+.details {
+  margin: 1.35rem 0 0;
+}
+dl {
+  margin: 0.8rem 0 0;
+}
+dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+dl div:last-child {
+  border: 0;
+}
+dd {
+  color: var(--muted);
+  margin: 0;
+}
+.ok {
+  color: var(--green);
+}
+.limited {
+  color: var(--amber);
+}
+
+@media (max-width: 44rem) {
+  .frame.paired,
+  .assembly {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 28rem) {
+  dl div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep the framework's live region without an inline style exception. */
+#svelte-announcer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}

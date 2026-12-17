@@ -254,3 +254,14 @@ Inspired by ZazenCodes' [software factory presentation](https://youtu.be/RiaTyJ2
 and [reference architecture](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2).
 Implementation is independent; no reference implementation code or skills have
 been copied. Verify licensing before any future reuse.
+
+## Local Control Room
+
+After `npm ci` and `npm run build`, run `node dist/cli/main.js ui` in a private
+foreground terminal. Pair with the terminal code to see local readiness. This
+first slice does not start demos, connect providers, or write to GitHub. See
+the [CLI launch instructions](docs/factory-cli.md#open-the-local-control-room).
+
+The Control Room uses the compiled Simar UI stylesheet by **Chris Simari**
+with native HTML and Svelte 5 interactions. See the [pinned CSS provenance,
+license notices and npm migration criteria](control-room/vendor/simar-ui/README.md).
