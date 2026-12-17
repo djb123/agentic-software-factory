@@ -37,10 +37,10 @@ records experiments, failures, review findings and improvements, while
 | Synthetic-fixture demo and simulated process tests requiring no live model calls for normal checks                                | [Source](src/codex/) and [tests](tests/)                                                               |
 | Shared contracts and deterministic synthetic plan validation; no live execution authority                                         | [Shared domain contracts](docs/shared-domain-contracts.md)                                             |
 | Deterministic Auto planning and bounded execution with cooperative simulated workers                                              | [Synthetic execution](docs/synthetic-execution.md)                                                     |
-| Exact local validation of six foundational skill packages and bounded selection in a synthetic caller                             | [Foundational skill catalog](docs/foundational-sdlc-skills.md#implemented-local-catalog-and-selection) |
+| Exact local validation of eight foundational skill packages and bounded selection in a synthetic caller                           | [Foundational skill catalog](docs/foundational-sdlc-skills.md#implemented-local-catalog-and-selection) |
 | Documented review process, security limitations and architectural direction                                                       | [Security policy](SECURITY.md) and [accepted ADR](docs/adr/0002-cli-first-local-first-direction.md)    |
 
-All six initial [foundational skills](docs/foundational-skill-authoring.md) are
+All eight [foundational skills](docs/foundational-skill-authoring.md) are
 registered in a reviewed local index. The synthetic caller checks exact versions,
 package bytes and assignment budgets; it does not activate skills in a provider
 or establish their behavioral effectiveness.

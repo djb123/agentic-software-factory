@@ -1184,3 +1184,12 @@ from #56 byte for byte. The build now imports only the minified CSS export
 and retains the [notices](../control-room/vendor/simar-ui/README.md).
 The original digest still guards the installed stylesheet. Svelte continues
 to own interactions under ADR 0007.
+
+## 2026-12-16 — Issue #61 separate UI and UX reviews
+
+Registered two original read-only [methods](foundational-skill-authoring.md#issue-61--ui-and-ux-review-100).
+Visual evidence can establish a contrast failure but cannot show whether a
+user can recover after an update. Keep the findings independent and require
+explicit caller selection. No routes, grants or context ceilings changed.
+Package and selection tests do not evaluate review quality. The four new
+scenarios remain unexecuted; product review and human acceptance are separate.

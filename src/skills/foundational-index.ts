@@ -84,4 +84,27 @@ export const foundationalSkillIndex = [
       "Request or approved snapshot, current behavior and constraints",
     evidence: "Draft observable criteria and open scope decisions",
   },
+  {
+    ref: { id: "ui-review", version: "1.0.0" },
+    packagePath: "skills/ui-review",
+    skillSha256:
+      "2abec15b3c44a4e129be788e697b299238ef5cc19780023a914f755e411e20a6",
+    authoringIssue: 61,
+    relevantResponsibilities: ["ui-review"],
+    contextNeeds:
+      "Revision, task, visual criteria, direction and views by state and viewport",
+    evidence:
+      "Visual findings by region, state and viewport with measurements and gaps",
+  },
+  {
+    ref: { id: "ux-review", version: "1.0.0" },
+    packagePath: "skills/ux-review",
+    skillSha256:
+      "bbcf7bd1e1579e40c8f8c15bbebe384e6379e95bd3282f8d5f3ccd21ec04a9df",
+    authoringIssue: 61,
+    relevantResponsibilities: ["ux-review"],
+    contextNeeds:
+      "Revision, user goal, criteria, task paths and interaction observations",
+    evidence: "Step-level impact, recovery and remaining human observations",
+  },
 ] as const satisfies readonly FoundationalSkillEntry[];

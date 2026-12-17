@@ -140,3 +140,22 @@ records the upstream terms and caveats.
   None of the twelve scenarios ran. No catalog, selection integration, runtime
   validation or interoperability claim follows from authoring. Catalog and
   synthetic selection validation require separate approval.
+
+## Issue #61 — UI and UX review, 1.0.0
+
+Original factory instructions derived from [Issue #61](https://github.com/djb123/agentic-software-factory/issues/61)
+and the existing review conventions, with no third-party content. Each package
+contains only its entrypoint and a copy of the repository Apache-2.0 license:
+[UI](../skills/ui-review/LICENSE) and [UX](../skills/ux-review/LICENSE).
+
+Both take a revision, task, criteria and available evidence. Keep them separate
+because a visible focus indicator does not establish where focus moves:
+
+- [UI review](../skills/ui-review/SKILL.md) compares supplied direction and
+  rendered views, locating visual defects by region, state and viewport.
+- [UX review](../skills/ux-review/SKILL.md) traces user actions and outcomes,
+  distinguishing observed barriers from questions for human observation.
+
+Catalog checks cover package identity, isolated selection and byte limits.
+The four new [scenarios](foundational-skill-scenarios.md#ui-forced-colors-button-contrast)
+are evaluator material, not executed trials or evidence of effectiveness.
