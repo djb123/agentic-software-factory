@@ -38,6 +38,8 @@ const reviewedIds = [
   "implementation",
   "security-review",
   "specification",
+  "ui-review",
+  "ux-review",
 ];
 const hash = (bytes: Buffer) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -69,7 +71,7 @@ function load(root = repo, index?: unknown) {
 }
 
 describe("reviewed foundational skill packages", () => {
-  it("validates the six exact registrations and records reviewed file identities", () => {
+  it("validates the eight exact registrations and records reviewed file identities", () => {
     const catalog = load(repo, [...foundationalSkillIndex].reverse());
     expect(catalog.knownSkills).toEqual(
       reviewedIds.map((id) => ({ id, version: "1.0.0" })),
@@ -98,6 +100,7 @@ describe("reviewed foundational skill packages", () => {
   });
 
   it.each([
+    ["unknown authoring issue", withImplementation({ authoringIssue: 99 })],
     ["missing ID", foundationalSkillIndex.slice(1)],
     [
       "duplicate ID and version",
@@ -332,6 +335,51 @@ function routing(
 }
 
 describe("bounded instruction selection", () => {
+  it.each([
+    ["ui-review", "ux-review"],
+    ["ux-review", "ui-review"],
+  ])("selects only %s on its own route, never on %s", (id, other) => {
+    const catalog = load();
+    const ref = { id, version: "1.0.0" };
+    const file = readFileSync(join(repo, "skills", id, "SKILL.md"));
+    const body = file.toString("utf8").split("\n---\n")[1] ?? "";
+    const bytes = Buffer.byteLength(body);
+    const budget = { maxSkills: 1, maxBytes: bytes };
+    const task = assignment([id], [ref]);
+    const routes = routing([[id, [ref]]]);
+    expect(ceiling).toEqual({ maxSkills: 2, maxBytes: 8192 });
+    expect(catalog.select(task, routes, budget)).toEqual({
+      status: "selected",
+      instructions: [body],
+      manifest: [
+        {
+          ref,
+          bytes,
+          content: {
+            skillSha256: hash(file),
+            licenseSha256: hash(readFileSync(join(repo, "LICENSE"))),
+          },
+        },
+      ],
+    });
+    expect(
+      catalog.select(task, routes, { ...budget, maxBytes: bytes - 1 }),
+    ).toEqual({
+      status: "blocked",
+      reason: { code: "skill-budget-exceeded", resource: "bytes" },
+    });
+    expect(
+      catalog.select(
+        assignment([other], [ref]),
+        routing([[other, [ref]]]),
+        ceiling,
+      ),
+    ).toEqual({
+      status: "blocked",
+      reason: { code: "irrelevant-skill", skillId: id },
+    });
+  });
+
   const pair = assignment(["code-review", "qa"], [review, qa]);
   const pairRoutes = routing([
     ["code-review", [review]],

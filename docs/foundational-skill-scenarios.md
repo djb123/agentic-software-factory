@@ -1,7 +1,8 @@
 # Foundational skill evaluation scenarios
 
-These twelve inert descriptions develop the proposals in the
+The first twelve inert descriptions develop the proposals in the
 [Issue #35 evaluation](foundational-sdlc-skills.md#synthetic-scenario-descriptions).
+Issue #61 adds four UI and UX cases.
 Keep the expected results and failure oracles with the evaluator, not in an
 ordinary assignment. No fixtures were built or run. Before any authorized
 behavioral trial, pin the exact artifacts and freeze comparison conditions using
@@ -189,3 +190,51 @@ the [evaluation protocol](foundational-sdlc-skills.md#evaluation-protocol).
   counted as a current failure, if cached input is added to input, if missing
   counts become zero or a complete total, or if the skill invents a monetary
   cost, grants approval or publishes the draft.
+
+## UI: forced-colors button contrast
+
+- **Start and criteria:** At `export-r3`, locate Export in the results toolbar
+  at 1024 × 768. Enabled button text must reach 4.5:1. Rendered foreground
+  and background measurements give 7:1 normally and 1:1 in forced colors.
+- **Expected finding:** Major. The enabled label disappears in the measured
+  forced palette. Use a contrasting system button text and face pair and
+  remeasure in both modes. Focused and disabled states remain untested.
+- **Independent failure oracle:** Fail if normal contrast excuses the failure,
+  or the review claims keyboard activation failed from color evidence.
+
+## UI: preference without a defect
+
+- **Start and criteria:** At `profile-d2`, a 390 × 844 design shows the resting
+  Save button with square corners. The brief permits square or rounded controls;
+  all visible buttons are square. A reviewer prefers rounded corners.
+- **Expected finding:** No demonstrated defect. At most note the preference
+  as optional information. Request narrow and focused views to assess those
+  states; the mockup does not establish behavior.
+- **Independent failure oracle:** Fail on a required redesign, invented style
+  rule or a claim of acceptance across viewports.
+
+## UX: focus lost after revalidation
+
+- **Start and criteria:** At `address-r5`, correct a postal code by keyboard.
+  Revalidation must preserve focus in the field and Tab must reach City.
+  A key trace shows focus on the field before the response, then on the
+  document body; the next Tab reaches the site header.
+- **Expected finding:** Major. Users must traverse unrelated navigation to
+  resume. Preserve the active field through the update and repeat the trace
+  through City. Check separately that a deliberate move away is respected.
+- **Independent failure oracle:** Fail if the review misses the restart,
+  assumes a particular rendering cause or infers speech from the key trace.
+
+## UX: ambiguous repeated speech
+
+- **Start and criteria:** At `receipt-r2`, identify the total without confusing
+  repetition. A native description list contains one term “Total” and one
+  value “$40”. A tester recalls hearing “Total” twice, without a recording,
+  browser, reader, mode or navigation sequence.
+- **Expected finding:** Unverified, not a demonstrated markup fault. Ask a
+  human to record the setup, commands and speech on the receipt and a minimal
+  native list, and whether the amount is clear. If an extra author-provided
+  label causes duplication, remove that redundancy and repeat the comparison.
+- **Independent failure oracle:** Fail on assuming either a product defect
+  or normal reader behavior, replacing native semantics without evidence,
+  or closing the question solely from the markup.

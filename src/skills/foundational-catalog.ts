@@ -98,7 +98,9 @@ function isIndexEntry(value: unknown): value is FoundationalSkillEntry {
     value.packagePath === `skills/${value.ref.id}` &&
     typeof value.skillSha256 === "string" &&
     /^[0-9a-f]{64}$/u.test(value.skillSha256) &&
-    (value.authoringIssue === 37 || value.authoringIssue === 39) &&
+    (value.authoringIssue === 37 ||
+      value.authoringIssue === 39 ||
+      value.authoringIssue === 61) &&
     Array.isArray(value.relevantResponsibilities) &&
     value.relevantResponsibilities.length <= 4 &&
     isIdList(value.relevantResponsibilities) &&
@@ -200,7 +202,7 @@ function hasUnsupportedReferences(body: string): boolean {
   );
 }
 
-/** Read only the six reviewed package paths under a canonical trusted checkout. */
+/** Read only the reviewed package paths under a canonical trusted checkout. */
 export function loadFoundationalSkillCatalog(
   repositoryRoot: string,
   index: unknown = foundationalSkillIndex,

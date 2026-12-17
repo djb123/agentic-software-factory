@@ -299,7 +299,11 @@ Issue #24 registers only synthetic skill references. Issues #37 and #39 author
 all six initial [standalone methods](foundational-skill-authoring.md) after
 maintainer approval. Issue #42 validates those packages against the checked-in
 [index](../src/skills/foundational-index.ts) and snapshots only reviewed text and
-identities. The [synthetic caller](../tests/fixtures/catalog-story.ts) configures
+identities. Issue #61 adds two independently selectable methods: `ui-review`
+assesses visual presentation and `ux-review` follows task completion and
+recovery. Each is relevant only to its namesake responsibility. Registration
+does not route either skill or change assignment compatibility. The
+[synthetic caller](../tests/fixtures/catalog-story.ts) configures
 existing policy and Auto routes, then checks exact selections against catalog
 relevance and an explicit count/byte budget. It hands the unchanged runner only
 the normal plan and policy, not instruction bodies or a catalog handle. Existing

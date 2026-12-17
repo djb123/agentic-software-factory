@@ -14,8 +14,9 @@ copied; no model was invoked to run a skill or compare behavior.
 [Issue #37](https://github.com/djb123/agentic-software-factory/issues/37)
 authored implementation and independent code review, and
 [Issue #39](https://github.com/djb123/agentic-software-factory/issues/39)
-authored the other four. See the [six-method authoring record](foundational-skill-authoring.md)
-and [twelve inert scenario descriptions](foundational-skill-scenarios.md).
+authored the other four. Issue #61 adds separate UI and UX reviews.
+See the [authoring record](foundational-skill-authoring.md)
+and [sixteen inert scenario descriptions](foundational-skill-scenarios.md).
 [Issue #42](https://github.com/djb123/agentic-software-factory/issues/42) adds
 [local validation and synthetic selection](#implemented-local-catalog-and-selection),
 not provider activation, interoperability or behavioral validation.
@@ -215,7 +216,7 @@ no benchmark, performance or cross-provider claim follows from this report.
 
 ## Implemented local catalog and selection
 
-The [foundational index](../src/skills/foundational-index.ts) pins the six authored
+The [foundational index](../src/skills/foundational-index.ts) pins the eight authored
 `1.0.0` registrations, their fixed `skills/<id>` directories, SHA-256 digests of
 the entire `SKILL.md` files and the shared digest of their full Apache-2.0
 licenses. The index records original authoring issues, relevant responsibility
@@ -225,7 +226,7 @@ See the [authoring record](foundational-skill-authoring.md) for provenance and
 rationale. Neither the report nor the inert scenario descriptions are inputs.
 
 `loadFoundationalSkillCatalog(repositoryRoot)` validates the complete index and
-the contents of the six known directories before returning `knownSkills` and an
+the contents of the eight known directories before returning `knownSkills` and an
 in-memory selector. There is no scan for packages or fallback version. Exactly
 one version per ID is allowed in the current checkout. Versions are exact
 numeric `major.minor.patch` strings, not filesystem locators. The loader accepts
@@ -258,8 +259,10 @@ supplies `knownSkills`, `relevantSkills` and explicit routes to unchanged Auto
 and plan validation. Lean routes `implementation` to `implement`, and selects
 `acceptance-verification` for `qa` and `code-review` for `code-review` together
 in the independent verifier. Security impact still requires standalone
-`security-review` and selects its namesake skill. `specification` and `delivery`
-are registered but have no routes or placements. No caller context, evidence
+`security-review` and selects its namesake skill. `specification`, `delivery`,
+`ui-review` and `ux-review` have no skill routes in this caller. The two
+review skills require explicit selection for their respective responsibilities;
+customer-facing work does not load their text. No caller context, evidence
 claims, grants, capabilities, limits or responsibilities are inferred from the
 index or instructions.
 
@@ -273,8 +276,8 @@ caller keeps only manifests and no worker receives the catalog or text. A
 failure returns neither a partial selection nor a prepared synthetic plan.
 
 Every assignment needs explicit positive count and byte limits. The initial
-ceilings are **two skills and 8,192 UTF-8 bytes**: the six bodies range from
-2,357 to 2,960 bytes and the combined verifier takes 5,633. This leaves headroom
+ceilings are **two skills and 8,192 UTF-8 bytes**: the existing combined verifier
+takes 5,633 bytes. This leaves headroom
 within a deliberately small two-skill allowance. Only body bytes are counted,
 including original whitespace, not frontmatter, licenses, policy, work item
 or other caller-owned context. The caller must reserve capacity for those
@@ -286,7 +289,7 @@ malformed packages, exact refs, relevance, deduplication and budget boundaries.
 The [synthetic integration tests](../tests/catalog-synthetic.test.ts) compare
 entire otherwise-equivalent plans, policy and grants, and exercise the existing
 runner with inert outcomes. They are structural checks, not executions of the
-twelve behavioral scenarios or evidence of permission enforcement or efficacy.
+sixteen behavioral scenarios or evidence of permission enforcement or efficacy.
 
 Change reviewed bytes only by a reviewed PR that advances the package version,
 records provenance and rationale, updates the digests and deliberately updates
