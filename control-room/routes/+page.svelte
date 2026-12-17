@@ -4,7 +4,7 @@
     ControlRoomState,
     PairReply,
   } from "../../src/control-room/protocol.js";
-  import "../vendor/simar-ui/simar-ui.min.css";
+  import "simar-ui/css/min";
   import "../shell.css";
 
   const sections = [

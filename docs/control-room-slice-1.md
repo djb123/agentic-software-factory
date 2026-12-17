@@ -39,8 +39,9 @@ Transitive versions, registry integrity and package license metadata are
 in the [lockfile](../package-lock.json). The normal build uses locked packages;
 the launch neither needs nor installs a browser test runtime.
 
-[Simar UI CSS provenance, notices and migration](../control-room/vendor/simar-ui/README.md)
-are separate from the npm dependency graph. Registry advisory review found
+The build imports only the minified CSS from pinned `simar-ui@1.2.1`
+([provenance and notices](../control-room/vendor/simar-ui/README.md)).
+Registry advisory review found
 one low-severity advisory ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w))
 for the existing ESLint/TypeScript-ESLint development dependency
 `minimatch@11.0.9`. It was already in the base lockfile and is outside this

@@ -1176,3 +1176,11 @@ mounted during revalidation without retaining private details. Keyboard retry
 stays focused unless the control is removed after success, and a late reply
 does not override focus the operator moved. The native readiness description
 list is unchanged. Session warnings and extensions remain separate in Issue #58.
+
+## Issue #59 — Simar UI stylesheet from npm
+
+The published `simar-ui@1.2.1` CSS and notices match the temporary copies
+from #56 byte for byte. The build now imports only the minified CSS export
+and retains the [notices](../control-room/vendor/simar-ui/README.md).
+The original digest still guards the installed stylesheet. Svelte continues
+to own interactions under ADR 0007.

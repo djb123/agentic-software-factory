@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import type { RequestOptions } from "node:http";
+import { createRequire } from "node:module";
 import { connect } from "node:net";
 import { constants, networkInterfaces } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
@@ -642,9 +643,9 @@ describe.skipIf(process.platform === "win32")(
       expect((await call(origin, "/")).status).toBe(200);
     });
 
-    it("bundles the unchanged CSS locally and no vendor runtime", async () => {
+    it("pins standalone Simar CSS bytes", async () => {
       const source = await readFile(
-        new URL("control-room/vendor/simar-ui/simar-ui.min.css", root),
+        createRequire(import.meta.url).resolve("simar-ui/css/min"),
       );
       expect(createHash("sha256").update(source).digest("hex")).toBe(
         "a089b9735caf04f99cda284474d17799d80fcfe365b6fc2bdb3cf39a282baaed",

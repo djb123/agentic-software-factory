@@ -264,4 +264,4 @@ the [CLI launch instructions](docs/factory-cli.md#open-the-local-control-room).
 
 The Control Room uses the compiled Simar UI stylesheet by **Chris Simari**
 with native HTML and Svelte 5 interactions. See the [pinned CSS provenance,
-license notices and npm migration criteria](control-room/vendor/simar-ui/README.md).
+license and third-party notices](control-room/vendor/simar-ui/README.md).
