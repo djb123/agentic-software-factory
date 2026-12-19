@@ -228,6 +228,9 @@ empty states. No browser workflow commands or fixture owner are present. See
 the [Slice 1 implementation and verification notes](control-room-slice-1.md).
 The [Issue #58 evaluation](control-room-pairing.md) recommends retaining manual
 pairing and testing expiry warnings; it changes neither policy nor runtime.
+The [Issue #64 design](control-room-session.md) separates warnings from
+[proposed ADR 0008](adr/0008-active-use-renewal.md). Activity does not
+currently renew access; sample duration remains a separate decision.
 
 ## Phase 1 lightweight issue refinement and discovery
 

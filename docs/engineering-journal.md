@@ -1203,3 +1203,12 @@ renewing browser access cannot extend a five-minute Discovery fixture.
 Independent design reviews clarified draft recovery, competing grants and
 the difference between idle and absolute expiry. No runtime or policy
 change; human acceptance and timing experiments remain future work.
+
+## 2026-12-19 — Issue #64 Control Room session design
+
+The [session proposal](control-room-session.md) separates manual pairing help
+and deadline warnings from [proposed ADR 0008](adr/0008-active-use-renewal.md).
+Meaningful interaction avoids interrupting typing; a button covers silent
+reading. Either allows a stolen bearer to prolong access. Retain the accepted
+policy pending human decision and test sample duration independently.
+No runtime changes or human trial results.
