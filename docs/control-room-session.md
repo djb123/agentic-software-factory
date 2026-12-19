@@ -2,12 +2,12 @@
 
 [Issue #64](https://github.com/djb123/agentic-software-factory/issues/64) · Design only.
 Builds on the [#63 evaluation](control-room-pairing.md), not a new handoff study.
-[ADR 0007](adr/0007-local-control-room-boundary.md) remains accepted. Slice 1
+[ADR 0007](adr/0007-local-control-room-boundary.md) otherwise remains in force. Slice 1
 has pairing but no demo or workflow commands. Examples below describe future work.
 
 **Recommendation:** make pairing and warnings useful under today's rules first.
-Separately adopt [active-use renewal](adr/0008-active-use-renewal.md) only if
-the maintainer accepts the bearer risk. Keep the sample at five minutes pending
+The maintainer accepted [active-use renewal](adr/0008-active-use-renewal.md)
+and its bearer risk for local simulation only. Reassess before live integrations. Keep the sample at five minutes pending
 a separate trial. An uninterrupted typing session is not a promise of autosave.
 
 ## Pair once
@@ -49,10 +49,10 @@ single session clock. Use these rules, ordered by actual time, not rounded text:
   the terminal outcome after verification; offer **Start new sample** if
   still authorized. Neither pairing nor renewal changes the core deadline.
 - **Idle**: ten minutes from readiness, successful pairing or a newly accepted
-  explicit workflow command under the accepted design. “Launcher will close;
+  explicit workflow command in the original design. “Launcher will close;
   unsent work and launch state will be lost.” Today, re-pair before expiry
   (warn of draft loss first); never suggest a workflow mutation to buy time.
-  Only with renewal approved, offer **Stay connected** when it can help.
+  Once renewal is implemented, offer **Stay connected** when it can help.
 - **Launch limit**: 60 minutes from readiness. “Launcher will close and all
   launch state will be lost. Restart from the terminal afterward.” No extension.
   If idle and cap coincide, lead with the cap. For any launch/sample tie name
@@ -63,10 +63,11 @@ single session clock. Use these rules, ordered by actual time, not rounded text:
 ### Timing contract and speech
 
 Add a versioned timing block to authenticated no-store state and successful
-command responses (also renewal replies if approved). Keep the pair reply's
+command responses (also renewal replies when implemented). Keep the pair reply's
 conservative access bound until state arrives. Sample server monotonic time
 once for separate idle, absolute and optional demo remaining milliseconds,
-plus (if approved) remaining renewal cooldown, a launch-local idle generation incremented on each reset and current
+plus remaining cooldown when renewal is implemented, a launch-local idle
+generation incremented on each reset and current
 demo session ID. Report raw idle separately even when the cap wins. No public
 status, wall timestamps or deadline IDs usable as authority.
 
@@ -111,12 +112,12 @@ history restoration. Closing the tab does not revoke server access.
 
 ## Which activity should count?
 
-1. **Accepted explicit commands only:** least additional authority and traffic,
+1. **Original explicit commands only:** least additional authority and traffic,
    but writing for ten minutes can look idle. Reading, typing and reads do not
    renew. Re-pairing interrupts work and destroys local edits.
 2. **Stay connected alone:** deliberate and usable while reading, but requires
    noticing a warning and leaving the task. A bearer can simulate the click.
-3. **Recommend meaningful interaction plus that button:** keep an engaged
+3. **Accepted: meaningful interaction plus that button:** keep an engaged
    editor in place. In a visible, focused, verified document count user edits
    (including paste, dictation and composition), deliberate control activation,
    keyboard navigation and intentional wheel, touch or keyboard scrolling.
@@ -129,7 +130,7 @@ history restoration. Closing the tab does not revoke server access.
    persistently reachable near status and from the warning, without requiring
    a user to manufacture movement. Do not infer presence from visibility.
 
-### Proposed admission, not a heartbeat
+### Server admission, not a heartbeat
 
 - On a qualifying interaction with ≤9 minutes idle remaining, send one
   immediate signal if none is pending and idle ends before the cap. Drop
@@ -176,7 +177,7 @@ history restoration. Closing the tab does not revoke server access.
   can read generations and keep an abandoned launch alive to the full hour,
   even under button-only policy. Rate limits bound work, not theft. Terminal
   reissue or stop cuts off future access, not previously viewed data.
-  If that exposure is unacceptable retain explicit commands only.
+  Acceptance of this exposure does not extend to live integrations.
 
 ## Independent duration trial (not run)
 
@@ -218,7 +219,7 @@ These are design findings, not visual UI review or human acceptance.
 ## Approval and verification
 
 Separate issues after maintainer approval: (1) pairing copy and local grouping;
-(2) authenticated status, warnings and recovery; (3) optional ADR 0008 renewal;
+(2) authenticated status, warnings and recovery; (3) ADR 0008 implementation;
 (4) trial and subsequent duration decision, not bundled with renewal. Before
 implementation amend the [design](local-control-room.md) lifecycle, response
 schema and owner ordering and the [threat model](local-control-room-threat-model.md)

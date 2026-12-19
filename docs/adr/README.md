@@ -30,7 +30,8 @@ and are recorded in the [living architecture](../architecture.md).
   explicit browser pairing and fixture-only ownership; implementation remains
   separately gated.
 - [0008 — Active-use renewal](0008-active-use-renewal.md)
-  — Proposed partial successor to ADR 0007 for launcher idle admission only.
+  — Accepted on December 19, 2026 under Issue #64; partially supersedes ADR 0007
+  for local simulation launcher idle admission only.
 
 ## Conventions
 

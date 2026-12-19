@@ -1206,9 +1206,11 @@ change; human acceptance and timing experiments remain future work.
 
 ## 2026-12-19 — Issue #64 Control Room session design
 
-The [session proposal](control-room-session.md) separates manual pairing help
-and deadline warnings from [proposed ADR 0008](adr/0008-active-use-renewal.md).
+The [session design](control-room-session.md) separates manual pairing help
+and deadline warnings from [ADR 0008](adr/0008-active-use-renewal.md).
 Meaningful interaction avoids interrupting typing; a button covers silent
-reading. Either allows a stolen bearer to prolong access. Retain the accepted
-policy pending human decision and test sample duration independently.
-No runtime changes or human trial results.
+reading. Either allows a stolen bearer to prolong access. The maintainer
+accepted that trade-off on December 19 for local simulation only
+([PR #66](https://github.com/djb123/agentic-software-factory/pull/66)).
+Reassess before live integrations. Implementation and the duration trial
+remain separately gated. No runtime changes or human trial results.

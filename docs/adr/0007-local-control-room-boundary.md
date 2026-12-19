@@ -7,6 +7,8 @@
 - Acceptance: On December 15, 2026, the maintainer explicitly accepted ADR 0007
   and the Control Room architecture and confirmed that final independent
   architecture and security review of the clarified design had passed.
+- Partially superseded by [ADR 0008](0008-active-use-renewal.md) for local
+  simulation launcher idle admission only.
 - Extends: [ADR 0003](0003-phase-1-local-ui-and-shared-core.md); constrains its first UI slice to the fixture-only workflow allowed by [ADR 0005](0005-provider-managed-supervised-execution.md) and [ADR 0006](0006-phase-1-lightweight-discovery.md).
 - Specification: [Control Room design](../local-control-room.md) and [threat model](../local-control-room-threat-model.md)
 

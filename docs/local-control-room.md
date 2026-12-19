@@ -4,6 +4,11 @@
 [Accepted ADR 0007](adr/0007-local-control-room-boundary.md) ·
 [Threat model and request policy](local-control-room-threat-model.md)
 
+[ADR 0008](adr/0008-active-use-renewal.md) adds a local simulation exception
+to command-only idle renewal. The [session design](control-room-session.md)
+specifies timing responses and serialized activity admission outside workflow
+commands. The route is not implemented. Reassess before live integrations.
+
 This is the accepted design against the [guided CLI](factory-cli.md) and
 [discovery/publication core](discovery-core.md), not a server or an implementation
 approval. The first release is useful without any live integration, and the CLI
