@@ -1193,3 +1193,13 @@ user can recover after an update. Keep the findings independent and require
 explicit caller selection. No routes, grants or context ceilings changed.
 Package and selection tests do not evaluate review quality. The four new
 scenarios remain unexecuted; product review and human acceptance are separate.
+
+## 2026-12-19 — Control Room pairing and time limits
+
+[Issue #58](https://github.com/djb123/agentic-software-factory/issues/58):
+the [design evaluation](control-room-pairing.md) recommends easier manual
+entry and visible deadlines. The opener cannot identify a document, and
+renewing browser access cannot extend a five-minute Discovery fixture.
+Independent design reviews clarified draft recovery, competing grants and
+the difference between idle and absolute expiry. No runtime or policy
+change; human acceptance and timing experiments remain future work.
