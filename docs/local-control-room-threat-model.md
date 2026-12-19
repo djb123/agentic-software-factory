@@ -68,7 +68,7 @@ commands, live targets or real publication permissions enter this design.
   it expires or is revoked at the server. No cross-tab synchronization or
   storage; a second unpaired tab can read only the shell, never fixture state.
 - The process expires after 10 minutes idle (from readiness, successful pairing,
-  or last newly accepted explicit command) or 60 minutes absolute. The paired
+  or last newly accepted explicit command under the original policy) or 60 minutes absolute. The paired
   bearer expires with that deadline; terminal code reissue, reading,
   duplication, polling and failed requests do not extend it. Independently
   apply the current five-minute demo lifetime from fixture start. Use
@@ -76,6 +76,17 @@ commands, live targets or real publication permissions enter this design.
   Rejected/expired browser requests cannot mutate. An entered synchronous
   command settles its one known result; revocation or disconnect does not undo
   an admitted write.
+
+### Local simulation renewal decision
+
+[ADR 0008](adr/0008-active-use-renewal.md) additionally permits a newly
+admitted [activity signal](control-room-session.md#server-admission-not-a-heartbeat)
+to reset idle only. The linked admission checks, cooldown, replay rules and
+per-bearer budget apply in addition to the gate below. No activity route is
+enabled today. Timing stays private; cadence may reveal approximate activity.
+A stolen bearer can sustain access until the original hour cap unless revoked.
+The maintainer accepted this risk only for local simulation. Reassess before
+live integrations. Neither reads nor retries renew; sample expiry is unchanged.
 
 ## Request admission
 

@@ -29,6 +29,9 @@ and are recorded in the [living architecture](../architecture.md).
   independent architecture and security review. Specifies foreground launch,
   explicit browser pairing and fixture-only ownership; implementation remains
   separately gated.
+- [0008 — Active-use renewal](0008-active-use-renewal.md)
+  — Accepted on December 19, 2026 under Issue #64; partially supersedes ADR 0007
+  for local simulation launcher idle admission only.
 
 ## Conventions
 
