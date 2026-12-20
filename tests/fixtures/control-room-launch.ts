@@ -73,7 +73,9 @@ export function start(installation = cli, extraHook = "", background = false) {
   }
   const codes = () =>
     [
-      ...terminal.matchAll(/Pairing code: ([0-9a-f]{8}(?:-[0-9a-f]{8}){3})/gu),
+      ...terminal.matchAll(
+        /while running\.\r?\n([0-9a-f]{8}(?:-[0-9a-f]{8}){3})/gu,
+      ),
     ].map((match) => match[1]);
   return {
     child,

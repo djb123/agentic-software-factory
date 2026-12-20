@@ -28,7 +28,6 @@
   let message = $state("");
   let offline = $state(false);
   let checking = $state(false);
-  let sessionExpired = $state(false);
   let heading: HTMLHeadingElement | undefined = $state();
   let codeInput: HTMLInputElement | undefined = $state();
   let retryButton: HTMLButtonElement | undefined = $state();
@@ -63,7 +62,6 @@
     connected = false;
     busy = false;
     offline = false;
-    sessionExpired = false;
     section = "Control Room";
   }
 
@@ -71,7 +69,6 @@
     if (expiresAt === undefined || performance.now() < expiresAt) return false;
     const previousFocus = document.activeElement;
     forget();
-    sessionExpired = true;
     message = "This browser’s pairing expired.";
     if (previousFocus) void restoreHeading(generation, previousFocus);
     return true;
@@ -169,17 +166,27 @@
 
   async function pair(event: SubmitEvent) {
     event.preventDefault();
-    if (busy || !mounted || !code.trim()) return;
+    if (busy || !mounted) return;
+    const grouped = /^[0-9a-f]{32}$/iu.test(code)
+      ? code.match(/.{8}/gu)?.join("-")
+      : code;
+    code = "";
+    reveal = false;
+    message = "";
+    if (!grouped || !/^[0-9a-f]{8}(?:-[0-9a-f]{8}){3}$/iu.test(grouped)) {
+      await tick();
+      message =
+        "Enter 32 hexadecimal digits, with or without hyphens between groups of eight.";
+      codeInput?.focus();
+      return;
+    }
     cancelRead();
     const sentFor = generation;
     const abort = new AbortController();
     const previousFocus = document.activeElement;
     inFlight = abort;
-    const body = JSON.stringify({ code: code.trim() });
-    code = "";
-    reveal = false;
+    const body = JSON.stringify({ code: grouped });
     busy = true;
-    message = "";
     try {
       const response = await request("/api/v1/pair", {
         method: "POST",
@@ -189,15 +196,19 @@
       });
       if (sentFor !== generation) return;
       if (!response.ok) {
+        if (response.status !== 401) throw new Error();
         message =
-          response.status === 401
-            ? "That code didn’t work. Check the terminal or type pair for a new code."
-            : "Pairing could not be completed. Check your terminal and try a new code.";
+          "That code didn’t work. Check the latest code or request a replacement.";
         return;
       }
       const reply = (await response.json()) as PairReply;
       if (sentFor !== generation) return;
-      if (!Number.isSafeInteger(reply.expiresInMs) || reply.expiresInMs < 1)
+      if (
+        typeof reply.bearer !== "string" ||
+        !/^[A-Za-z0-9_-]{43}$/u.test(reply.bearer) ||
+        !Number.isSafeInteger(reply.expiresInMs) ||
+        reply.expiresInMs < 1
+      )
         throw new Error();
       bearer = reply.bearer;
       // This deadline only clears local state. Rechecks never extend it, and
@@ -211,7 +222,7 @@
     } catch {
       if (sentFor === generation)
         message =
-          "Pairing could not be confirmed. Check your terminal and request a new code.";
+          "Pairing not confirmed. Don’t reuse that code. Request a replacement.";
     } finally {
       if (sentFor === generation) {
         busy = false;
@@ -262,7 +273,7 @@
     if (event.persisted) {
       forget();
       message =
-        "This page was restored. Type pair in your terminal to connect again.";
+        "This page was restored. Request a replacement code to reconnect.";
     }
   }
 
@@ -283,6 +294,14 @@
     await focusHeading();
   }
 </script>
+
+{#snippet replacementHelp()}
+  <p class="hint">
+    Replacement immediately disconnects the paired tab and loses unsent edits,
+    even if replacement fails. For a fresh code, type <kbd>pair</kbd> and press Enter
+    in the launcher terminal.
+  </p>
+{/snippet}
 
 <svelte:head>
   <title>Factory Control Room</title>
@@ -330,7 +349,7 @@
 
   <main id="main" tabindex="-1" class:gate={!connected}>
     <p class="status" class:ok={message === pairedMessage} role="status">
-      {message}
+      {connected ? message : ""}
     </p>
     {#if !connected}
       <section class="panel pairing" aria-labelledby="pair-heading">
@@ -338,9 +357,17 @@
           Pair the Control Room
         </h1>
         <p>
-          Enter the one-time code shown in the terminal that launched Factory.
+          Check the browser profile and match the full address to your terminal.
+          Keep the terminal open to run the Control Room.
+        </p>
+        <p id="code-help">
+          Paste or type 32 hex digits, with or without hyphens, then choose Pair
+          this browser. Single use, up to 2 minutes from issue or 5 incorrect
+          attempts shared across tabs. Code expiry won’t disconnect a paired
+          tab.
         </p>
         <form onsubmit={(event) => void pair(event)}>
+          <div class="status" role="status">{message}</div>
           <label for="pair-code">Pairing code</label>
           <input
             id="pair-code"
@@ -349,19 +376,32 @@
             bind:value={code}
             bind:this={codeInput}
             disabled={!mounted || busy}
+            aria-describedby="code-help"
+            onbeforeinput={(event) => {
+              // Single-line inputs silently strip embedded line breaks on paste.
+              if (
+                event.inputType === "insertFromPaste" &&
+                /[\r\n]/u.test(event.data ?? "")
+              ) {
+                event.preventDefault();
+                code = "";
+                reveal = false;
+                message = "Paste only the code, without line breaks.";
+              }
+            }}
             maxlength="80"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
-            required
           />
-          <label class="reveal">
-            <input
-              type="checkbox"
-              bind:checked={reveal}
-              disabled={!mounted || busy}
-            /> Show code
-          </label>
+          <button
+            type="button"
+            class="reveal"
+            disabled={!mounted || busy}
+            onclick={() => (reveal = !reveal)}
+          >
+            {reveal ? "Hide code" : "Show code"}
+          </button>
           <button
             class="key key--accent primary"
             type="submit"
@@ -370,15 +410,11 @@
             {busy ? "Pairing…" : "Pair this browser"}
           </button>
         </form>
+        {@render replacementHelp()}
         <p class="hint">
-          Need a fresh code? Type <kbd>pair</kbd> and press Enter in the terminal.
+          If the launcher has stopped, run <kbd>factory ui</kbd> and open the new
+          address.
         </p>
-        {#if sessionExpired}
-          <p class="hint">
-            If the launcher has stopped, run <kbd>factory ui</kbd> and open the new
-            address.
-          </p>
-        {/if}
         <noscript><p>Enable JavaScript to pair this browser.</p></noscript>
       </section>
     {:else}
@@ -469,10 +505,8 @@
         </section>
         <section class="panel details">
           <h2>Pair again or stop</h2>
-          <p>
-            Type <kbd>pair</kbd> in the launcher terminal to replace the current pairing.
-            Reloading or opening another tab requires a new code.
-          </p>
+          {@render replacementHelp()}
+          <p>Reloading or opening another tab requires a new code.</p>
           <p>
             Press <kbd>Ctrl+C</kbd> in the launcher terminal to stop. Closing the
             browser does not stop the launcher.

@@ -106,14 +106,46 @@ void test(
       await page.keyboard.press("Enter");
       assert.equal(await page.locator(":focus").getAttribute("id"), "main");
       const input = page.getByLabel("Pairing code", { exact: true });
+      await page.keyboard.press("Tab");
+      assert.ok(await input.evaluate((el) => el === document.activeElement));
+      assert.equal(await input.getAttribute("type"), "password");
       await input.fill("example");
-      const reveal = page.getByLabel("Show code");
-      await reveal.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await page.locator(":focus").textContent(), "Show code");
       await page.keyboard.press("Space");
       assert.equal(await input.getAttribute("type"), "text");
       await page.keyboard.press("Space");
       assert.equal(await input.getAttribute("type"), "password");
-      await input.fill("");
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.locator(":focus").textContent(),
+        "Pair this browser",
+      );
+      let sends = 0;
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/api/v1/pair") sends++;
+      });
+      await input.focus();
+      const blocked = await input.evaluate(
+        (el) =>
+          !el.dispatchEvent(
+            new InputEvent("beforeinput", {
+              inputType: "insertFromPaste",
+              data: "a".repeat(16) + "\n" + "b".repeat(16),
+              cancelable: true,
+              bubbles: true,
+            }),
+          ),
+      );
+      assert.ok(blocked);
+      await page.getByText(/Paste only the code/u).waitFor();
+      await input.fill("a".repeat(32) + "!");
+      await page.keyboard.press("Enter");
+      await page.getByText(/Enter 32 hexadecimal/u).waitFor();
+      assert.equal(sends, 0);
+      assert.ok((await input.inputValue()) === "");
+      await page.reload();
+      await input.waitFor();
       assert.equal(await page.getByText("Local readiness").count(), 0);
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= 320),
@@ -142,7 +174,10 @@ void test(
       assert.deepEqual(styles.actual, styles.expected);
       await page.emulateMedia({ forcedColors: "none", colorScheme: null });
 
-      await submitCode(page, "00000000-00000000-00000000-00000000");
+      await input.fill("0".repeat(32));
+      await page.getByRole("button", { name: "Show code" }).click();
+      assert.equal(sends, 0);
+      await input.press("Enter");
       await page
         .getByText("That code didn’t work.", { exact: false })
         .waitFor();
@@ -150,6 +185,9 @@ void test(
         () => document.activeElement?.id === "pair-code",
       );
 
+      assert.equal(sends, 1);
+      assert.equal(await input.getAttribute("type"), "password");
+      assert.ok((await input.inputValue()) === "");
       let stateReads = 0;
       page.on("request", (request) => {
         if (new URL(request.url()).pathname === "/api/v1/state") stateReads++;
@@ -157,18 +195,27 @@ void test(
       await page.route(
         "**/api/v1/pair",
         async (route) => {
+          assert.ok(await page.locator('button[type="submit"]').isDisabled());
+          await page
+            .locator("form")
+            .evaluate((form) => (form as HTMLFormElement).requestSubmit());
           const response = await route.fetch();
           await setHidden(page, true);
           await route.fulfill({ response });
         },
         { times: 1 },
       );
-      await submitCode(page, await launch.code());
+      await submitCode(
+        page,
+        (await launch.code()).replaceAll("-", "").toUpperCase(),
+      );
       const inactive = page.getByText(
         "Private details are hidden while this page is inactive.",
       );
       await inactive.waitFor();
+      assert.equal(sends, 2);
       assert.equal(stateReads, 0);
+      assert.equal(await page.getByText("Browser paired.").count(), 0);
       const shellNav = page.getByRole("navigation", { name: "Control Room" });
       assert.equal(await shellNav.isVisible(), true);
       assert.equal(await page.getByText("No sample running.").count(), 0);
@@ -176,6 +223,7 @@ void test(
       await page.getByText("No sample running.").waitFor();
       await waitForHeadingFocus(page, "Control Room");
 
+      await page.getByText("Browser paired.", { exact: true }).waitFor();
       const discovery = shellNav.getByRole("button", { name: "Discovery" });
       await discovery.click();
       const discoveryHeading = await page
@@ -385,6 +433,23 @@ void test(
       assert.equal((await fetch(origin)).status, 200);
       launch.child.stdin.write("pair\n");
       await pair(back, await launch.code(5));
+      await back.reload();
+      launch.child.stdin.write("pair\n");
+      let redemptions = 0;
+      await back.route("**/api/v1/pair", async (route) => {
+        redemptions++;
+        const response = await route.fetch();
+        assert.equal(response.status(), 200);
+        await route.abort();
+      });
+      await submitCode(back, await launch.code(6));
+      await back.getByText(/Pairing not confirmed/u).waitFor();
+      await back.waitForFunction(
+        () => document.activeElement?.id === "pair-code",
+      );
+      await back.clock.fastForward(6000);
+      assert.equal(redemptions, 1);
+      assert.equal(await back.getByText("Browser paired.").count(), 0);
       await context.close();
       assert.equal((await fetch(origin)).status, 200); // Tab close is not shutdown.
       assert.ok(requests.length > 5);

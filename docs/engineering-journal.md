@@ -1214,3 +1214,12 @@ accepted that trade-off on December 19 for local simulation only
 ([PR #66](https://github.com/djb123/agentic-software-factory/pull/66)).
 Reassess before live integrations. Implementation and the duration trial
 remain separately gated. No runtime changes or human trial results.
+
+## 2026-12-19 — Manual Control Room pairing (#67)
+
+[Issue #67](https://github.com/djb123/agentic-software-factory/issues/67)
+keeps the existing launcher proof and clocks. A single browser field accepts
+both entry formats without broadening server parsing. A dropped reply after
+redemption is ambiguous, so recovery points to destructive replacement rather
+than retry. [Browser evidence and remaining human checks](control-room-slice-1.md#manual-pairing-acceptance-67)
+separate automated focus checks from actual speech and profile selection.

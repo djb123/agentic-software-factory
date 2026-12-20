@@ -12,6 +12,9 @@ a separate trial. An uninterrupted typing session is not a promise of autosave.
 
 ## Pair once
 
+[Issue #67](https://github.com/djb123/agentic-software-factory/issues/67)
+implements this section only. See [browser evidence and macOS checks](control-room-slice-1.md#manual-pairing-acceptance-67).
+
 Keep the [manual walk-through](control-room-pairing.md#proposed-walk-through).
 Print the plain address and selectable code on separate lines before opening.
 If opening fails or the profile is wrong, manually open that address in the
@@ -218,7 +221,7 @@ These are design findings, not visual UI review or human acceptance.
 
 ## Approval and verification
 
-Separate issues after maintainer approval: (1) pairing copy and local grouping;
+Separate issues: (1) pairing copy and local grouping (#67);
 (2) authenticated status, warnings and recovery; (3) ADR 0008 implementation;
 (4) trial and subsequent duration decision, not bundled with renewal. Before
 implementation amend the [design](local-control-room.md) lifecycle, response

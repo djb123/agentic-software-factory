@@ -192,17 +192,18 @@ nav button[aria-current] {
     1rem ui-monospace,
     monospace;
 }
-.pairing .reveal {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: fit-content;
-  min-height: 2.75rem;
+.pairing .status {
+  margin: 0;
 }
-.reveal input {
-  inline-size: 1.2rem;
-  block-size: 1.2rem;
-  accent-color: #78d5c6;
+.pairing .reveal {
+  font: inherit;
+  justify-self: start;
+  min-height: 2.75rem;
+  color: var(--paper);
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .pairing .primary {
   justify-self: start;
