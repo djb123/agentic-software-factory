@@ -211,4 +211,6 @@ Human macOS / VoiceOver checklist (not automated):
 3. Submit the current code with Enter. Hear success and the section heading;
    switch apps and return after two minutes, before idle expiry. Stay paired.
 4. Type `pair` and Enter in the launcher. Check the old tab loses access on
-   refocus and the fresh code works once. Stop with Control-C.
+   refocus and the fresh code works once. Listen for revocation, then leave the
+   new pairing idle for 10 minutes and listen for expiry. Stop with Control-C
+   if the launcher is still running.

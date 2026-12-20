@@ -371,6 +371,7 @@ void test(
         },
         { times: 1 },
       );
+      const lifecycle = await page.getByRole("status").elementHandle();
       try {
         await page.evaluate(() => window.dispatchEvent(new Event("focus")));
         await authorizedResponse;
@@ -390,6 +391,12 @@ void test(
         .getByRole("heading", { name: "Pair the Control Room" })
         .waitFor();
       assert.equal(await page.getByText("Local readiness").count(), 0);
+      assert.ok(
+        await lifecycle.evaluate(
+          (node) =>
+            node.isConnected && node.textContent?.includes("no longer accepts"),
+        ),
+      );
       assert.equal(await shellNav.count(), 0);
       await waitForHeadingFocus(page, "Pair the Control Room");
 

@@ -26,6 +26,7 @@
   let connected = $state(false);
   let projection: ControlRoomState | undefined = $state();
   let message = $state("");
+  let entryError = $state("");
   let offline = $state(false);
   let checking = $state(false);
   let heading: HTMLHeadingElement | undefined = $state();
@@ -58,6 +59,7 @@
     bearer = undefined;
     code = "";
     reveal = false;
+    entryError = "";
     projection = undefined;
     connected = false;
     busy = false;
@@ -173,9 +175,10 @@
     code = "";
     reveal = false;
     message = "";
+    entryError = "";
     if (!grouped || !/^[0-9a-f]{8}(?:-[0-9a-f]{8}){3}$/iu.test(grouped)) {
       await tick();
-      message =
+      entryError =
         "Enter 32 hexadecimal digits, with or without hyphens between groups of eight.";
       codeInput?.focus();
       return;
@@ -197,7 +200,7 @@
       if (sentFor !== generation) return;
       if (!response.ok) {
         if (response.status !== 401) throw new Error();
-        message =
+        entryError =
           "That code didn’t work. Check the latest code or request a replacement.";
         return;
       }
@@ -221,7 +224,7 @@
       await readState();
     } catch {
       if (sentFor === generation)
-        message =
+        entryError =
           "Pairing not confirmed. Don’t reuse that code. Request a replacement.";
     } finally {
       if (sentFor === generation) {
@@ -349,7 +352,7 @@
 
   <main id="main" tabindex="-1" class:gate={!connected}>
     <p class="status" class:ok={message === pairedMessage} role="status">
-      {connected ? message : ""}
+      {message}
     </p>
     {#if !connected}
       <section class="panel pairing" aria-labelledby="pair-heading">
@@ -367,7 +370,7 @@
           tab.
         </p>
         <form onsubmit={(event) => void pair(event)}>
-          <div class="status" role="status">{message}</div>
+          <div class="status" role="status">{entryError}</div>
           <label for="pair-code">Pairing code</label>
           <input
             id="pair-code"
@@ -386,7 +389,8 @@
                 event.preventDefault();
                 code = "";
                 reveal = false;
-                message = "Paste only the code, without line breaks.";
+                message = "";
+                entryError = "Paste only the code, without line breaks.";
               }
             }}
             maxlength="80"
