@@ -388,6 +388,11 @@ describe.skipIf(process.platform === "win32")(
       expect(launch.terminal().includes("open that address manually")).toBe(
         true,
       );
+      const lines = launch.terminal().split(/\r?\n/u);
+      expect(lines.includes(origin) && lines.at(-1) === code).toBe(true);
+      expect(lines.some((line) => line.includes("2 minutes from issue"))).toBe(
+        true,
+      );
       const head = await call(origin, "/", { method: "HEAD" });
       expect(head.status).toBe(200);
       expect(head.text).toBe("");
@@ -408,7 +413,12 @@ describe.skipIf(process.platform === "win32")(
       expect(shell.headers["referrer-policy"]).toBe("no-referrer");
 
       expect((await pair(origin, code, { Origin: "null" })).status).toBe(403);
-      const accepted = await pair(origin, code);
+      const replies = await Promise.all([
+        pair(origin, code),
+        pair(origin, code),
+      ]);
+      expect(replies.map(({ status }) => status).sort()).toEqual([200, 401]);
+      const accepted = replies.find(({ status }) => status === 200)!;
       const { bearer } = JSON.parse(accepted.text) as { bearer: string };
       expect(accepted.status).toBe(200);
       expect(accepted.headers["cache-control"]).toBe("no-store");

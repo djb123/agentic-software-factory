@@ -189,3 +189,28 @@ still on the removed retry button. If the operator moved focus or chose another
 section, the response does not move it again. The production Chromium test
 exercises these transitions; native macOS VoiceOver acceptance remains a
 human check.
+
+## Manual pairing acceptance (#67)
+
+The production Chromium harness on macOS exercised the blank gate at 320 × 720
+with reduced motion, keyboard order, Show/Hide, local rejection (including a
+synthetic multiline paste event), forced-color submit styling, Enter and button
+submission. Uppercase ungrouped entry reached the real grouped-only endpoint;
+while hidden there was no success announcement or protected read. Returning
+showed success and focused the section heading. Dropping an accepted response
+left the field focused with “Pairing not confirmed” and no replay. The opener
+was substituted, not the launcher. No live codes or screenshots belong in Git.
+
+Human macOS / VoiceOver checklist (not automated):
+
+1. Start `factory ui` privately. Check address and code appear separately before
+   opening. Try manual open in another profile; verify the exact address.
+2. With VoiceOver and keyboard navigation on, Tab through the masked field,
+   Show/Hide and Pair. Paste only the code with Command-V; expect no submission.
+   Try a wrong code: hear one generic error and return to the cleared field.
+3. Submit the current code with Enter. Hear success and the section heading;
+   switch apps and return after two minutes, before idle expiry. Stay paired.
+4. Type `pair` and Enter in the launcher. Check the old tab loses access on
+   refocus and the fresh code works once. Listen for revocation, then leave the
+   new pairing idle for 10 minutes and listen for expiry. Stop with Control-C
+   if the launcher is still running.

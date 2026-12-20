@@ -91,15 +91,20 @@ export function privateTerminal(
   return {
     instructions(origin: string) {
       write(
-        `Factory Control Room: ${origin}\n` +
-          "If your browser does not open, open that address manually.\n" +
-          "Type pair then Enter for a fresh code. Ctrl+C stops the Control Room.\n",
+        `Factory Control Room\n${origin}\n` +
+          "If nothing opens or the profile is wrong, open that address manually.\n" +
+          "Verify the exact address and browser profile before entering the code.\n" +
+          "Keep this terminal open to run the launcher. Ctrl+C stops it.\n" +
+          "Replacement immediately disconnects the paired tab and loses unsent edits,\n" +
+          "even if replacement fails. Type pair then Enter for a fresh code.\n",
       );
     },
     showCode(code: string) {
       clearCode();
       showingCode = true;
-      write(`Pairing code: ${code}`);
+      write(
+        `One-time code: up to 2 minutes from issue or 5 incorrect attempts across all tabs, while running.\n${code}`,
+      );
     },
     clearCode,
     close() {

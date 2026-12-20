@@ -44,7 +44,12 @@ commands, live targets or real publication permissions enter this design.
   stream, telemetry or disk file. The terminal display is an intentional
   disclosure to its operator: clear/overwrite the display when possible without
   claiming scrollback erasure. Allow paste by choice (clipboard histories are
-  a residual risk); never populate the clipboard automatically.
+  a residual risk); never populate or read the clipboard programmatically.
+  The operator can reveal the field (screen exposure risk). Remask and clear
+  on submission. Group exactly 32 hex digits locally; only the existing grouped
+  proof crosses the wire. Local syntax checks are not enforcement. A lost
+  redemption reply may leave a live bearer; never replay. Terminal replacement
+  revokes the previous code and bearer before attempting fresh issuance.
 - Submit the code once in the plain HTTP loopback POST body, clear the input,
   and return the opaque bearer once in the noncacheable JSON response. Retain a
   digest server-side; keep only the raw bearer in the active document's JS
