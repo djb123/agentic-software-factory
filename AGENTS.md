@@ -4,6 +4,11 @@
 
 - The assigned, approved GitHub Issue is the source of truth. Read the complete
   issue, acceptance criteria and exclusions before implementation.
+- Read the [project status](docs/project-status.md) for context. Update it in
+  the same PR when capabilities, decision status or priority order change.
+  Replace stale entries and retire completed priorities. Keep history in the
+  [engineering journal](docs/engineering-journal.md), rationale in
+  [ADRs](docs/adr/README.md) and implementation scope in approved issues.
 - Inspect the repository and working tree first. Preserve existing changes and
   report conflicts or blockers rather than bypassing requirements.
 - Restrict filesystem exploration and modifications to this repository. Do not
