@@ -132,9 +132,9 @@ describe("pairing expiry and renewal", () => {
     const authorization = `Bearer ${session?.bearer}`;
     now = 120_001;
     expect(pairing.redeem(code)).toBeUndefined();
-    expect(pairing.authorizes(authorization)).toBe(true);
+    expect(pairing.authorizedTiming(authorization)).toBeDefined();
     now = 601_000;
-    expect(pairing.authorizes(authorization)).toBe(false);
+    expect(pairing.authorizedTiming(authorization)).toBeUndefined();
   });
 
   it("expires one-use codes and does not renew a launch through reads or reissue", () => {
@@ -149,9 +149,11 @@ describe("pairing expiry and renewal", () => {
     expect(Boolean(session)).toBe(true);
     expect(pairing.redeem(code)).toBeUndefined();
     now = 719_999;
-    expect(pairing.authorizes(`Bearer ${session?.bearer}`)).toBe(true);
+    expect(pairing.authorizedTiming(`Bearer ${session?.bearer}`)).toBeDefined();
     expect(pairing.reissue()).toBeDefined();
-    expect(pairing.authorizes(`Bearer ${session?.bearer}`)).toBe(false);
+    expect(
+      pairing.authorizedTiming(`Bearer ${session?.bearer}`),
+    ).toBeUndefined();
     now++;
     expect(pairing.millisecondsLeft()).toBe(0);
   });
@@ -168,10 +170,16 @@ describe("pairing expiry and renewal", () => {
     const last = pairing.redeem(pairing.reissue() ?? "");
     expect(last?.expiresInMs).toBe(10_000);
     const authorization = `Bearer ${last?.bearer}`;
+    expect(pairing.authorizedTiming(authorization)).toEqual({
+      schemaVersion: 1,
+      idleGeneration: 8,
+      idleRemainingMs: 600_000,
+      absoluteRemainingMs: 10_000,
+    });
     now = 3_599_999;
-    expect(pairing.authorizes(authorization)).toBe(true);
+    expect(pairing.authorizedTiming(authorization)).toBeDefined();
     now = 3_600_000;
-    expect(pairing.authorizes(authorization)).toBe(false);
+    expect(pairing.authorizedTiming(authorization)).toBeUndefined();
     expect(pairing.reissue()).toBeUndefined();
   });
 });
@@ -427,6 +435,17 @@ describe.skipIf(process.platform === "win32")(
       expect((await call(origin, "/api/v1/state")).status).toBe(401);
       const authorized = await snapshot(origin, bearer);
       expect(authorized.status).toBe(200);
+      expect(authorized.headers["cache-control"]).toBe("no-store");
+      expect(accepted.text).not.toContain("idleGeneration");
+      expect((await call(origin, "/api/v1/state")).text).not.toContain(
+        "timing",
+      );
+      expect(JSON.parse(authorized.text).timing).toEqual({
+        schemaVersion: 1,
+        idleGeneration: 1,
+        idleRemainingMs: expect.any(Number),
+        absoluteRemainingMs: expect.any(Number),
+      });
       expect(JSON.parse(authorized.text)).toMatchObject({
         simulation: true,
         current: null,

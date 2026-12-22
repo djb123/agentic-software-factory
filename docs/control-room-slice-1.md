@@ -130,14 +130,43 @@ The launch expires ten minutes after readiness or the latest successful
 pairing, whichever is later, and never later than 60 minutes after readiness.
 There are no qualifying browser commands in Slice 1. Reads, app switching,
 navigation and code reissue alone do not renew it. The server still makes all
-authorization decisions. The browser now uses the lifetime from its pairing
-reply to clear local state at the known deadline, without saving the bearer or
+authorization decisions. The browser now uses the earliest bound from pairing and
+authenticated state timing to clear local state at the known deadline, without saving the bearer or
 adding polling. It distinguishes a rejected bearer (a new terminal code can
 replace it), a failed recheck (retry with details still hidden), and an expired
 browser pairing (request a fresh code if the launcher is still running).
 An unreachable server before the known deadline does not prove revocation or
 expiry. An expired browser pairing does not prove the launcher stopped:
 another browser may have paired later in the same launch.
+
+### Session and VoiceOver acceptance (#68)
+
+In a private foreground macOS Terminal with Node 24 and npm 11:
+
+```sh
+npm ci
+npm run build
+node dist/cli/main.js ui
+```
+
+1. Enable VoiceOver (Command-F5), check the address and pair. Find Session
+   deadlines by region. Confirm idle leads, the original hour remains visible
+   and no sample clock appears. Passing code expiry must not disconnect you.
+2. Leave focus on a navigation button. At about eight minutes and nine minutes
+   thirty seconds after pairing, check for one polite warning each, no ticking
+   speech or focus jump. Change sections; check for no repeats.
+3. On a fresh pairing, switch apps before the first warning and return during
+   the last 30 seconds. Verify concealment, then only current urgency. Let
+   access expire; check pairing focus and terminal restart guidance.
+4. On another launch, type `pair` then Enter in Terminal; verify the old tab
+   rejects access on return. Pair with the fresh code, stop with Ctrl+C,
+   return to the browser and check that a failed recheck
+   offers retry and restart at the new address, not a revocation claim.
+
+Synthetic clock tests cover sample order and ties. #65 still needs real fixture
+start/end, verified terminal outcome, sample action blocking, inline editor
+warnings, draft discard and same-revision text, selection and caret recovery.
+Activity renewal and duration trials are not part of this slice.
 
 ### Timeout and session-status proposals
 

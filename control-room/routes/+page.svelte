@@ -1,9 +1,15 @@
 <script lang="ts">
+  import { SvelteMap } from "svelte/reactivity";
   import { flushSync, onMount, tick } from "svelte";
   import type {
     ControlRoomState,
     PairReply,
   } from "../../src/control-room/protocol.js";
+  import {
+    estimate,
+    describe,
+    type Deadlines,
+  } from "../../src/control-room/deadlines.js";
   import "simar-ui/css/min";
   import "../shell.css";
 
@@ -16,7 +22,7 @@
   type Section = (typeof sections)[number];
   const pairedMessage = "Browser paired.";
   const offlineMessage =
-    "The local launcher could not be reached. Private details are hidden.";
+    "The local launcher could not be reached. Private details are hidden. Check the launcher terminal, then try again.";
 
   let section: Section = $state("Control Room");
   let code = $state("");
@@ -38,6 +44,10 @@
   let bearer: string | undefined;
   let generation = 0;
   let inFlight: AbortController | undefined;
+  let deadlines: Deadlines | undefined;
+  let status = $state<ReturnType<typeof describe>>();
+  const spoken = new SvelteMap<string, number>();
+  let focusPairing = false;
   let expiresAt: number | undefined;
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let blurred = false;
@@ -55,6 +65,10 @@
     clearTimeout(expiryTimer);
     expiryTimer = undefined;
     expiresAt = undefined;
+    status = undefined;
+    deadlines = undefined;
+    spoken.clear();
+    focusPairing = false;
     firstRead = false;
     bearer = undefined;
     code = "";
@@ -69,19 +83,30 @@
 
   function expireIfDue() {
     if (expiresAt === undefined || performance.now() < expiresAt) return false;
-    const previousFocus = document.activeElement;
+    const capped = deadlines && deadlines.cap <= deadlines.idle;
     forget();
-    message = "This browser’s pairing expired.";
-    if (previousFocus) void restoreHeading(generation, previousFocus);
+    message = capped
+      ? "The 60-minute launch limit has been reached locally. Check the terminal. After shutdown, run factory ui and open the new address."
+      : "This browser’s pairing expired.";
+    focusPairing = true;
+    if (inForeground()) void restoreHeading(generation);
     return true;
   }
 
-  function scheduleExpiry() {
+  function scheduleExpiry(initial = false) {
+    clearTimeout(expiryTimer);
+    const now = performance.now();
     if (expiresAt === undefined || expireIfDue()) return;
-    expiryTimer = setTimeout(
-      scheduleExpiry,
-      Math.ceil(expiresAt - performance.now()),
-    );
+    let delay = expiresAt - now;
+    if (deadlines && projection && inForeground()) {
+      status = describe(deadlines, now, spoken);
+      if (status.announcement)
+        message = (initial ? pairedMessage + " " : "") + status.announcement;
+      // Wake exactly at the next crossing even between display ticks.
+      const next = delay > 120_000 ? 120_000 : delay > 30_000 ? 30_000 : 0;
+      delay = Math.min(1000, delay - next);
+    }
+    expiryTimer = setTimeout(() => scheduleExpiry(), Math.ceil(delay));
   }
 
   async function focusHeading() {
@@ -89,15 +114,16 @@
     heading?.focus();
   }
 
-  async function restoreHeading(when: number, removed?: Element) {
+  async function restoreHeading(when: number) {
     await tick();
     if (
       when === generation &&
       inForeground() &&
-      document.activeElement === document.body &&
-      !removed?.isConnected
-    )
+      document.activeElement === document.body
+    ) {
       heading?.focus();
+      focusPairing = false;
+    }
   }
 
   function request(path: string, options: RequestInit) {
@@ -125,7 +151,8 @@
     inFlight = abort;
     projection = undefined;
     checking = true;
-    if (message === offlineMessage || message === pairedMessage) message = "";
+    message = "";
+    const started = performance.now();
     try {
       const response = await request("/api/v1/state", {
         headers: { Authorization: `Bearer ${activeBearer}` },
@@ -134,23 +161,36 @@
       if (receivedFor !== generation || expireIfDue() || !inForeground())
         return;
       if (response.status === 401) {
-        const previousFocus = document.activeElement;
         forget();
         message =
-          "The launcher no longer accepts this pairing. If a new code was issued in the terminal, it replaced this pairing.";
-        if (previousFocus) await restoreHeading(generation, previousFocus);
+          "The launcher no longer accepts this pairing. Use the latest unused terminal code or request a replacement.";
+        focusPairing = true;
+        await restoreHeading(generation);
         return;
       }
       if (!response.ok) throw new Error();
       const result = (await response.json()) as ControlRoomState;
       if (receivedFor !== generation || expireIfDue() || !inForeground())
         return;
+      // This shell has no fixture owner or workflow revisions yet.
+      if (
+        result.current !== null ||
+        result.schemaVersion !== 1 ||
+        result.version !== 0 ||
+        expiresAt === undefined ||
+        result.timing?.sample !== undefined
+      )
+        throw new Error("Unexpected shell state");
+      deadlines = estimate(result.timing, started, expiresAt, deadlines);
+      expiresAt = Math.min(deadlines.idle, deadlines.cap);
+      if (expireIfDue()) return;
       const focusWasOnRetry = document.activeElement === retryButton;
       const initial = firstRead;
       projection = result;
       offline = false;
       firstRead = false;
       if (initial) message = pairedMessage;
+      scheduleExpiry(initial);
       if (initial || focusWasOnRetry) await restoreHeading(receivedFor);
     } catch {
       if (receivedFor !== generation || expireIfDue() || !inForeground())
@@ -190,6 +230,7 @@
     inFlight = abort;
     const body = JSON.stringify({ code: grouped });
     busy = true;
+    const started = performance.now();
     try {
       const response = await request("/api/v1/pair", {
         method: "POST",
@@ -210,13 +251,14 @@
         typeof reply.bearer !== "string" ||
         !/^[A-Za-z0-9_-]{43}$/u.test(reply.bearer) ||
         !Number.isSafeInteger(reply.expiresInMs) ||
-        reply.expiresInMs < 1
+        reply.expiresInMs < 1 ||
+        reply.expiresInMs > 600_000
       )
         throw new Error();
       bearer = reply.bearer;
       // This deadline only clears local state. Rechecks never extend it, and
       // the server still enforces its own monotonic expiry on every request.
-      expiresAt = performance.now() + reply.expiresInMs;
+      expiresAt = started + reply.expiresInMs;
       firstRead = true;
       connected = true;
       busy = false;
@@ -246,7 +288,8 @@
     if (!bearer) return;
     cancelRead();
     projection = undefined;
-    if (message === pairedMessage) message = "";
+    if (!offline) message = "";
+    scheduleExpiry();
   }
 
   function onBlur() {
@@ -256,6 +299,7 @@
 
   function onFocus() {
     blurred = false;
+    if (focusPairing) void restoreHeading(generation);
     void readState();
   }
 
@@ -292,7 +336,7 @@
   async function changeSection(next: Section) {
     // Section names are public. Navigating them cannot reveal a projection
     // or issue a protected request while the pairing is being checked.
-    if (!connected || next === section) return;
+    if (!connected || expireIfDue() || next === section) return;
     section = next;
     await focusHeading();
   }
@@ -317,6 +361,12 @@
 <svelte:window
   onfocus={onFocus}
   onblur={onBlur}
+  onoffline={() => {
+    if (!bearer || expireIfDue()) return;
+    conceal();
+    offline = true;
+    message = offlineMessage;
+  }}
   onpagehide={onPageHide}
   onpageshow={onPageShow}
 />
@@ -351,8 +401,16 @@
   {/if}
 
   <main id="main" tabindex="-1" class:gate={!connected}>
-    <p class="status" class:ok={message === pairedMessage} role="status">
-      {message}
+    <p
+      class="status"
+      class:spoken={!!entryError ||
+        (!!projection && !!status?.warning && !!message)}
+      class:ok={message === pairedMessage}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {entryError || message}
     </p>
     {#if !connected}
       <section class="panel pairing" aria-labelledby="pair-heading">
@@ -370,7 +428,9 @@
           tab.
         </p>
         <form onsubmit={(event) => void pair(event)}>
-          <div class="status" role="status">{entryError}</div>
+          {#if entryError}<div id="code-error" class="status">
+              {entryError}
+            </div>{/if}
           <label for="pair-code">Pairing code</label>
           <input
             id="pair-code"
@@ -379,7 +439,8 @@
             bind:value={code}
             bind:this={codeInput}
             disabled={!mounted || busy}
-            aria-describedby="code-help"
+            aria-describedby={entryError ? "code-error code-help" : "code-help"}
+            aria-invalid={entryError ? "true" : undefined}
             onbeforeinput={(event) => {
               // Single-line inputs silently strip embedded line breaks on paste.
               if (
@@ -423,6 +484,19 @@
       </section>
     {:else}
       <h1 tabindex="-1" bind:this={heading}>{section}</h1>
+      {#if projection && status}
+        <section class="session" aria-label="Session deadlines">
+          <h2>{status.lead}</h2>
+          <p>{status.times} (estimated)</p>
+          {#if status.warning}
+            <p class="limited">{status.warning}</p>
+          {/if}
+          <p>{status.recovery}</p>
+          {#if status.canReset}
+            {@render replacementHelp()}
+          {/if}
+        </section>
+      {/if}
       {#if !projection}
         <section class="panel pairing details">
           {#if checking}
@@ -441,7 +515,8 @@
               Check again
             </button>
             <p class="hint">
-              If the launcher stopped, start <kbd>factory ui</kbd> again in your terminal.
+              If the launcher stopped, start <kbd>factory ui</kbd> again in your terminal
+              and open the new address.
             </p>
           {/if}
         </section>
@@ -509,7 +584,7 @@
         </section>
         <section class="panel details">
           <h2>Pair again or stop</h2>
-          {@render replacementHelp()}
+          {#if !status?.canReset}{@render replacementHelp()}{/if}
           <p>Reloading or opening another tab requires a new code.</p>
           <p>
             Press <kbd>Ctrl+C</kbd> in the launcher terminal to stop. Closing the

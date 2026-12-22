@@ -231,6 +231,9 @@ pairing and testing expiry warnings; it changes neither policy nor runtime.
 [Issue #67](control-room-session.md#pair-once) implements manual entry and
 recovery. Only the shell groups raw hex; the launcher still accepts grouped
 codes only, with the same proof, attempt budget and deadlines.
+[Issue #68](control-room-session.md#what-ends-next) adds protected timing
+snapshots and document-local deadline warnings. Only the launch owner admits
+requests; local countdowns never renew access or authorize a view.
 The [Issue #64 design](control-room-session.md) separates warnings from
 [accepted ADR 0008](adr/0008-active-use-renewal.md). For local simulation only,
 meaningful interaction or **Stay connected** may reset idle under server

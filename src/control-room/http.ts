@@ -171,7 +171,7 @@ function route(
 export function controlRoomHttp(
   built: BuiltShell,
   pairing: PairingState,
-  state: ControlRoomState,
+  state: Omit<ControlRoomState, "timing">,
   fatal: () => void,
   paired: () => void,
 ) {
@@ -258,7 +258,10 @@ export function controlRoomHttp(
 
     try {
       const target = route(req, authority, built.assets);
-      if (stopping || (ready && !pairing.millisecondsLeft())) {
+      if (
+        stopping ||
+        (ready && target !== "state" && !pairing.millisecondsLeft())
+      ) {
         if (target === "state") throw new Rejection(401, "pairing-required");
         throw new Rejection(503, "launch-stopping");
       }
@@ -291,9 +294,9 @@ export function controlRoomHttp(
         json(res, 200, result);
         return;
       }
-      if (!pairing.authorizes(header(req, "authorization")))
-        throw new Rejection(401, "pairing-required");
-      json(res, 200, state);
+      const timing = pairing.authorizedTiming(header(req, "authorization"));
+      if (!timing) throw new Rejection(401, "pairing-required");
+      json(res, 200, { ...state, timing });
     } catch (error) {
       if (res.destroyed || socket.destroyed) return;
       if (error instanceof Rejection) {

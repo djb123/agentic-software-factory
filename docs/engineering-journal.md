@@ -1223,3 +1223,13 @@ both entry formats without broadening server parsing. A dropped reply after
 redemption is ambiguous, so recovery points to destructive replacement rather
 than retry. [Browser evidence and remaining human checks](control-room-slice-1.md#manual-pairing-acceptance-67)
 separate automated focus checks from actual speech and profile selection.
+
+## 2026-12-22 — Control Room session deadlines ([#68](https://github.com/djb123/agentic-software-factory/issues/68))
+
+Protected reads now return separate launch clocks from one admission sample.
+Request-start bounds can end early; losing a little local time is preferable
+to extending a deadline on refresh. Visible countdowns are separate from
+deduplicated speech. No polling, activity renewal or new workflow. Focused
+clock, launcher and Chromium checks exercised warnings, concealment and stale
+responses. [Human acceptance and deferred editor cases](control-room-slice-1.md#session-and-voiceover-acceptance-68)
+remain separate from automated evidence.
