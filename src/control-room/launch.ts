@@ -163,7 +163,7 @@ export async function launchControlRoom() {
     else expireLaunch();
   }
 
-  const state: ControlRoomState = {
+  const state: Omit<ControlRoomState, "timing"> = {
     schemaVersion: 1,
     simulation: true,
     version: 0,

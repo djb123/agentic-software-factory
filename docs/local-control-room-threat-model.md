@@ -82,6 +82,17 @@ commands, live targets or real publication permissions enter this design.
   command settles its one known result; revocation or disconnect does not undo
   an admitted write.
 
+### Private deadline disclosure (#68)
+
+Only authenticated no-store state exposes the [versioned timing block](local-control-room.md#protected-timing-68).
+A bearer can infer approximate launch age and pairing count. Never expose these
+in shell data, errors, URLs, storage or logs. No wall timestamps or client
+authority: one server monotonic sample governs admission and all durations.
+Pair retains only its effective bound alongside the bearer. Reads do not renew.
+Hide private timing with the projection on uncertainty, reject stale replies,
+and forget both with access. Local estimates can end early or pause during sleep;
+require a protected read on return. No new endpoint or budget.
+
 ### Local simulation renewal decision
 
 [ADR 0008](adr/0008-active-use-renewal.md) additionally permits a newly

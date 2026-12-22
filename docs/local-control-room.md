@@ -14,6 +14,19 @@ This is the accepted design against the [guided CLI](factory-cli.md) and
 approval. The first release is useful without any live integration, and the CLI
 continues to work on its own.
 
+## Protected timing (#68)
+
+At authenticated state admission the launch owner checks the bearer and both
+deadlines synchronously with one monotonic sample. Return no-store
+`timing: { schemaVersion: 1, idleGeneration, idleRemainingMs, absoluteRemainingMs, sample?: { sessionId, remainingMs } }`
+inside state. Report raw idle even beyond the cap; include sample only for an
+active fixture, from that same instant (none in the shell). Generation starts
+at zero on readiness and advances on each successful pairing, not code issue
+or reads. The original hour never moves. Pair returns only bearer and effective
+access lifetime. Bound local estimates from request start, never lengthen an
+unchanged deadline, and recheck on return without polling. Follow the
+[warning and recovery rules](control-room-session.md#what-ends-next).
+
 ## Shell and guided flow
 
 **Ideas in. Quality software out.** Use a conventional dashboard with teal
@@ -226,7 +239,7 @@ All values below are proposed wire fields, not core API changes:
 | Message             | Shape and meaning                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pair                | `POST /api/v1/pair` with `{ code }`; returns `{ bearer, expiresInMs }` once.                                                                                                                                                                                                                                                                                                                                                                              |
-| Read state          | `GET /api/v1/state` returns `{ schemaVersion: 1, simulation: true, version, readiness, current, previous, activity, receipts }`. `current` is null or has session ID, fixture ID, core revision, projected decisions, pending proposal status, blockers, review stage and next action. `previous` is one terminal summary with optional stored verified evidence, not a history database.                                                                 |
+| Read state          | `GET /api/v1/state` returns `{ schemaVersion: 1, simulation: true, version, timing, readiness, current, previous, activity, receipts }`. `current` is null or has session ID, fixture ID, core revision, projected decisions, pending proposal status, blockers, review stage and next action. `previous` is one terminal summary with optional stored verified evidence, not a history database.                                                         |
 | Command             | `POST /api/v1/commands` with `{ requestId, expectedVersion, sessionId, expectedRevision, action }`. IDs are bounded opaque selectors, not authority. For `start-demo`, the session fields are both null and the only argument is an allowed fixture ID. Other actions require the current non-null session ID and observed core revision. Protected actions also carry the observed display sequence in `action`. Versions are nonnegative safe integers. |
 | Result and activity | `{ receipt, state, detail? }`. A receipt contains request ID, resulting version, outcome and optional stable blocker code. Activity is a bounded collection of `{ version, sessionId, kind, code? }` produced on actual transitions; no log of user text. Detail is only for explicit discuss/review or the fresh verified evidence result. It is projected, never the raw controller return value.                                                       |
 

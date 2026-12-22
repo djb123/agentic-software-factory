@@ -253,6 +253,16 @@ kbd {
 .status:not(:empty) {
   margin-bottom: 1rem;
 }
+.session {
+  border-left: 3px solid #70aaa0;
+  margin-block: 1rem;
+  padding-inline: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.session p:not(.limited) {
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
 .intro {
   margin-top: 0.65rem;
   color: var(--muted);
@@ -321,6 +331,7 @@ dd {
 }
 
 /* Keep the framework's live region without an inline style exception. */
+.spoken,
 #svelte-announcer {
   position: absolute;
   inset: 0 auto auto 0;

@@ -138,10 +138,16 @@ void test(
           ),
       );
       assert.ok(blocked);
-      await page.getByText(/Paste only the code/u).waitFor();
+      await page
+        .getByRole("status")
+        .filter({ hasText: /Paste only the code/u })
+        .waitFor();
       await input.fill("a".repeat(32) + "!");
       await page.keyboard.press("Enter");
-      await page.getByText(/Enter 32 hexadecimal/u).waitFor();
+      await page
+        .getByRole("status")
+        .filter({ hasText: /Enter 32 hexadecimal/u })
+        .waitFor();
       assert.equal(sends, 0);
       assert.ok((await input.inputValue()) === "");
       await page.reload();
@@ -179,7 +185,8 @@ void test(
       assert.equal(sends, 0);
       await input.press("Enter");
       await page
-        .getByText("That code didn’t work.", { exact: false })
+        .getByRole("status")
+        .filter({ hasText: "That code didn’t work." })
         .waitFor();
       await page.waitForFunction(
         () => document.activeElement?.id === "pair-code",
@@ -440,7 +447,72 @@ void test(
       assert.equal((await fetch(origin)).status, 200);
       launch.child.stdin.write("pair\n");
       await pair(back, await launch.code(5));
+      const session = back.getByRole("region", { name: "Session deadlines" });
+      const live = back.getByRole("status");
+      assert.equal(await live.getAttribute("aria-atomic"), "true");
+      assert.equal(await live.getAttribute("aria-live"), "polite");
+      assert.match(await session.innerText(), /Idle ends first/u);
+      assert.doesNotMatch(await session.innerText(), /Sample/u);
+      const nav = back.getByRole("button", { name: "Discovery" });
+      await nav.focus();
+      await back.clock.fastForward(481_000);
+      assert.match(await live.innerText(), /2 minutes or less/u);
+      assert.equal(
+        await nav.evaluate((el) => el === document.activeElement),
+        true,
+      );
+      await nav.press("Enter");
+      await waitForHeadingFocus(back, "Discovery");
+      await setHidden(back, true);
+      assert.equal(await session.count(), 0);
+      await setHidden(back, false);
+      await session.waitFor();
+      assert.match(await session.innerText(), /2 minutes or less/u);
+      assert.equal(await live.innerText(), "");
+      await back.clock.fastForward(90_000);
+      assert.match(await live.innerText(), /30 seconds or less/u);
+      await waitForHeadingFocus(back, "Discovery");
+      await back.clock.fastForward(30_000);
+      await waitForHeadingFocus(back, "Pair the Control Room");
+      assert.equal(await session.count(), 0);
       await back.reload();
+      launch.child.stdin.write("pair\n");
+      // Simulate the last minutes of a launch without waiting an hour.
+      let reads = 0;
+      await back.route("**/api/v1/state", async (route) => {
+        const response = await route.fetch();
+        const state = await response.json();
+        reads++;
+        const left = reads === 1 ? 150_000 : 25_000;
+        await route.fulfill({
+          response,
+          json: {
+            ...state,
+            timing: {
+              ...state.timing,
+              idleRemainingMs: left,
+              absoluteRemainingMs: left,
+            },
+          },
+        });
+      });
+      await pair(back, await launch.code(6));
+      assert.match(
+        await session.innerText(),
+        /Launch limit and Idle end together/u,
+      );
+      await setHidden(back, true);
+      await back.clock.fastForward(125_000);
+      assert.equal(reads, 1);
+      assert.equal(await live.innerText(), "");
+      await setHidden(back, false);
+      await session.waitFor();
+      assert.match(await live.innerText(), /30 seconds or less/u);
+      assert.doesNotMatch(await live.innerText(), /2 minutes/u);
+      await back.clock.fastForward(26_000);
+      await live.filter({ hasText: "60-minute launch limit" }).waitFor();
+      assert.equal(await session.count(), 0);
+      await back.unroute("**/api/v1/state");
       launch.child.stdin.write("pair\n");
       let redemptions = 0;
       await back.route("**/api/v1/pair", async (route) => {
@@ -449,8 +521,11 @@ void test(
         assert.equal(response.status(), 200);
         await route.abort();
       });
-      await submitCode(back, await launch.code(6));
-      await back.getByText(/Pairing not confirmed/u).waitFor();
+      await submitCode(back, await launch.code(7));
+      await back
+        .getByRole("status")
+        .filter({ hasText: /Pairing not confirmed/u })
+        .waitFor();
       await back.waitForFunction(
         () => document.activeElement?.id === "pair-code",
       );

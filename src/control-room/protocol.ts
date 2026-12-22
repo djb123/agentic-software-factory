@@ -1,4 +1,13 @@
+export interface SessionTiming {
+  schemaVersion: 1;
+  idleGeneration: number;
+  idleRemainingMs: number;
+  absoluteRemainingMs: number;
+  sample?: { sessionId: string; remainingMs: number };
+}
+
 export interface ControlRoomState {
+  timing: SessionTiming;
   schemaVersion: 1;
   simulation: true;
   version: 0;

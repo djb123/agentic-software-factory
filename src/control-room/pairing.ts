@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import type { PairReply } from "./protocol.js";
+import type { PairReply, SessionTiming } from "./protocol.js";
 
 const minute = 60_000;
 const codeLifetime = 2 * minute;
@@ -16,6 +16,7 @@ function digest(value: string) {
 export function pairingState(now: () => number) {
   let absolute = 0;
   let idle = 0;
+  let idleGeneration = 0;
   let issued: { digest: Buffer; until: number; remaining: number } | undefined;
   let paired: Buffer | undefined;
 
@@ -62,16 +63,28 @@ export function pairingState(now: () => number) {
       const bearer = randomBytes(32).toString("base64url");
       paired = digest(bearer);
       idle = now() + idleLifetime;
+      idleGeneration++;
       return { bearer, expiresInMs: Math.ceil(millisecondsLeft()) };
     },
-    authorizes(authorization: string | undefined) {
+    authorizedTiming(
+      authorization: string | undefined,
+    ): SessionTiming | undefined {
       const bearer = authorizationPattern.exec(authorization ?? "")?.[1];
-      return Boolean(
-        millisecondsLeft() &&
-        paired &&
-        bearer &&
-        timingSafeEqual(digest(bearer), paired),
-      );
+      const at = now();
+      if (
+        at >= idle ||
+        at >= absolute ||
+        !paired ||
+        !bearer ||
+        !timingSafeEqual(digest(bearer), paired)
+      )
+        return;
+      return {
+        schemaVersion: 1,
+        idleGeneration,
+        idleRemainingMs: idle - at,
+        absoluteRemainingMs: absolute - at,
+      };
     },
     revoke() {
       revoke();
