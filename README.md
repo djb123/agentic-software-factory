@@ -16,6 +16,8 @@ quality gates and revisions; the separate read-only Codex spike does not enable
 supervised execution. The source repository is public; the npm package remains
 unpublished with `private: true`.
 
+See [Project status](docs/project-status.md) for current capabilities and next priorities.
+
 ## Why this project
 
 Engineering automation needs more than generated code. It needs clear requirements,
@@ -49,8 +51,9 @@ The [bounded discovery core](docs/discovery-core.md) handles new ideas and
 existing issues in simulation. The [synthetic publication boundary](docs/discovery-core.md#exact-review-and-synthetic-publication)
 keeps content approval separate from write authorization and hands off only
 verified fixture issues. The [Factory CLI](docs/factory-cli.md) exposes this flow
-through a guided menu and reports local readiness with `factory doctor`. **Next, subject to separate approval:** design
-the local UI shell, lifecycle and authorization, then build the minimal Control Room simulation.
+through a guided menu and reports local readiness with `factory doctor`.
+The [local Control Room](#local-control-room) supports terminal pairing,
+readiness checks and accessible session warnings.
 Real supervised execution requires separate acceptance;
 roadmap entries do not authorize implementation.
 
@@ -63,7 +66,7 @@ the factory cannot run an issue end to end.
 ```mermaid
 flowchart LR
     Developer[Developer] --> CLI[Factory CLI - simulation today]
-    UI[Future Phase 1 local UI] --> Core[Shared TypeScript core]
+    UI[Local Control Room - simulation today] --> Core[Shared TypeScript core]
     CLI --> Core
     Core --> Policy[Deterministic engineering policy]
     Policy --> GitHub[Trusted GitHub adapter]
@@ -76,9 +79,8 @@ flowchart LR
 ```
 
 The factory will run locally and remain independent of product repositories.
-Developers will bring their own Codex and GitHub authentication. A shared
-TypeScript core will support the CLI first, then a minimal local SvelteKit / Svelte 5
-UI in Phase 1. Engineering policy, configuration, validation and orchestration will
+Developers will bring their own Codex and GitHub authentication. The CLI and the local SvelteKit / Svelte 5
+Control Room share a TypeScript core. Engineering policy, configuration, validation and orchestration will
 be shared across both interfaces, with typed execution events defined during core
 development. The factory must remain fully usable without the UI. The initial orchestration engine will use conventional TypeScript under
 [ADR 0004](docs/adr/0004-conventional-typescript-orchestration.md). Effect remains
@@ -93,15 +95,13 @@ enforcement to established harnesses wherever supported. Missing mandatory
 capabilities block dispatch. Phase 1 targets human-supervised, explicitly approved
 assignments with native approvals retained, not a new agent loop or VM platform.
 
-The proposed `factory ui` command will launch the local UI: application shell and
-navigation, setup wizard, runtime/dependency/authentication readiness, project and
-repository configuration, execution progress and stage status, available input,
-cached input and output token metrics, quality gates, errors, blockers and PR links.
-The [Phase 1 discovery design](docs/interactive-discovery.md) adds a shared path
-for new ideas and unclear issues, with draft review and no interview for complete
-stories. Server lifecycle, authorization, sensitive data and duplicate-execution
-prevention need explicit future specifications. Phase 2 extends monitoring into
-richer product planning and interactive skill workspaces.
+`factory ui` launches the local shell. The [Control Room boundary](docs/adr/0007-local-control-room-boundary.md)
+defines its lifecycle and authorization. Setup, project configuration, execution
+monitoring, token metrics, quality gates and PR links remain future work.
+The [Phase 1 discovery design](docs/interactive-discovery.md) describes a planned
+interactive flow for new ideas and unclear issues, with draft review and no
+interview for complete stories. Phase 2 extends monitoring into richer product
+planning and interactive skill workspaces.
 
 ## Adoption and getting started
 
@@ -205,10 +205,8 @@ mandatory; the builder's self-review does not replace it.
 
 1. **Functional Factory:** the current synthetic core, skill authoring and catalog
    selection are complete, including [bounded discovery and synthetic publication](docs/discovery-core.md).
-   The local simulation CLI and diagnostics are available. The
-   [local Control Room design](docs/adr/0007-local-control-room-boundary.md) is
-   accepted; implementing the minimal SvelteKit simulation requires a
-   separately approved issue. Qualify Codex for supervised execution before
+   The local simulation CLI, diagnostics and minimal
+   [Control Room](#local-control-room) are available. Qualify Codex for supervised execution before
    enabling it. Demonstrate an independently reviewed issue-to-PR flow only
    after execution and trusted GitHub delivery are authorized. Defer external
    containment infrastructure and unattended operation.
