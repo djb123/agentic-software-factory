@@ -11,6 +11,7 @@
   import ChoiceCard from "./ChoiceCard.svelte";
   let {
     state: projection,
+    recordedText,
     send,
     editor = $bindable(),
     detail = $bindable(),
@@ -19,6 +20,7 @@
   }: {
     warning: string;
     state: ControlRoomState;
+    recordedText: Record<string, string>;
     editor: Editor | undefined;
     detail: Detail | undefined;
     announce: (text: string) => void;
@@ -40,7 +42,7 @@
     {
       id: "42@r1",
       name: "Sample issue #42@r1",
-      detail: "Complete baseline · no questions",
+      detail: "Already complete · no questions",
     },
   ] as const;
   const sample = $derived(projection.current);
@@ -138,7 +140,7 @@
       </details>
       <details>
         <summary>Refine a real issue</summary>
-        <p>Live issue access is unavailable. No lookup is performed.</p>
+        <p>You can only work with sample issues here.</p>
       </details>
       {#if projection.previous}<p role="status">
           Previous sample {projection.previous.outcome}. Start a new sample
@@ -205,7 +207,7 @@
         <details class="narrow">
           <summary>Decisions</summary>{@render rail()}
         </details>
-      {:else}<p>Complete baseline</p>{/if}
+      {:else}<p>All decisions made</p>{/if}
       <button
         class="cancel"
         type="button"
@@ -237,10 +239,14 @@
         <p>{question.reason}</p>
         {#if step.status === "answered" || step.status === "deferred"}
           <p class="notice">
-            {description(step)} · {step.recorded ?? "No answer recorded"}
+            {description(step)} · <SafeText
+              value={recordedText[step.question.id] ??
+                step.recorded ??
+                "No answer recorded"}
+            />
           </p>
           {#if step.impact.length}<p class="limited">
-              Reopening clears this answer. Reconsider: {step.impact
+              Reopening clears this answer. You’ll also need to check: {step.impact
                 .map(label)
                 .join(", ")}.
             </p>{/if}
@@ -300,7 +306,9 @@
                   aria-describedby="answer-limit"></textarea>
               </label>
               <p id="answer-limit" class:limited={bytes > 1024}>
-                {bytes} / 1,024 UTF-8 bytes · Use fictional information only.
+                Use fictional information only. {bytes > 1024
+                  ? "Shorten your answer to continue."
+                  : ""} ({bytes} / 1,024 bytes)
               </p>
             {/if}
           </fieldset>
@@ -383,32 +391,42 @@
             {blocker.nextAction}
           </p>{/each}
         {#each sample.steps as item (item.question.id)}
-          <p class="notice">
-            <strong>{label(item.question.id)}</strong> · {item.recorded ??
-              description(item)}
-          </p>
-          {#if !item.waiting.length}
-            <button
-              type="button"
-              onclick={() =>
-                item.status === "reconsider"
-                  ? send({ type: "refresh", questionId: item.question.id })
-                  : void navigate(item.question.id)}
-            >
-              {item.status === "reconsider" ? "Refresh" : "Review"}
-              {label(item.question.id)}
-            </button>
-          {/if}
+          <div class="decision-row">
+            <div>
+              <strong>{label(item.question.id)}</strong>
+              <div>
+                <SafeText
+                  value={recordedText[item.question.id] ??
+                    item.recorded ??
+                    description(item)}
+                />
+              </div>
+            </div>
+            {#if !item.waiting.length}
+              {@const action =
+                item.status === "reconsider" ? "Refresh" : "Review"}
+              <button
+                type="button"
+                aria-label={action + " " + label(item.question.id)}
+                onclick={() =>
+                  item.status === "reconsider"
+                    ? send({ type: "refresh", questionId: item.question.id })
+                    : void navigate(item.question.id)}
+              >
+                {action}
+              </button>
+            {/if}
+          </div>
         {/each}
         {#if !sample.steps.length}<p>
-            The approved sample baseline can be inspected without an interview.
+            This sample issue is complete. You can review it now.
           </p>{/if}
       {/if}
       {#if detail?.kind === "blocked"}<p class="limited">
           {detail.nextAction}
         </p>{/if}
       {#if detail?.kind !== "review"}
-        <div class="actions">
+        <div class="actions" class:prepare={!question}>
           {#if sample.draftRevision !== null || sample.review === "existing-baseline"}
             <button
               type="button"
@@ -418,17 +436,22 @@
             >
               {sample.blockers.length
                 ? "Inspect incomplete draft"
-                : "Review exact specification"}
+                : "Review specification"}
             </button>
           {:else}
             <button
               type="button"
+              class:primary={!question}
               disabled={dirty}
               onclick={() => send({ type: "draft" })}
             >
               {sample.blockers.length
                 ? "Prepare incomplete draft"
-                : "Prepare specification"}
+                : "Prepare specification"}{#if !question}<span
+                  aria-hidden="true"
+                >
+                  &nbsp;→
+                </span>{/if}
             </button>
           {/if}
         </div>
@@ -461,7 +484,9 @@
               {#if active && tentative}<span class="limited">
                   Preview ·&nbsp;
                 </span><SafeText value={tentative} />
-              {:else if item.recorded}Confirmed · {item.recorded}
+              {:else if item.recorded}Confirmed · <SafeText
+                  value={recordedText[item.question.id] ?? item.recorded}
+                />
               {:else}{description(item)}{/if}
             </dd>
           </div>
@@ -809,6 +834,27 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
+  }
+  .decision-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.65rem 0;
+  }
+  .decision-row > div {
+    flex: 1 1 9rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .decision-row button {
+    margin-left: auto;
+    padding: 0.5rem 1rem;
+  }
+  .prepare {
+    justify-content: flex-end;
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
   }
   button.primary {
     background: var(--teal);

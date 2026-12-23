@@ -801,8 +801,51 @@ void test(
       const draft = page.locator("#draft");
       assert.match(await draft.innerText(), /control\s+U\+001B/u);
       await button(/Confirm answer/u).click();
-      await button(/Prepare specification/u).click();
-      await button(/Review exact specification/u).click();
+      const prepare = button(/Prepare specification/u);
+      await prepare.waitFor();
+      assert.equal(await button(/Review File name/u).innerText(), "Review");
+      assert.match(
+        await page.locator(".decision-row").last().ariaSnapshot(),
+        /control U\+202E/u,
+      );
+      await page.screenshot({
+        path: fileURLToPath(new URL("decision-summary.png", directory)),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await page.screenshot({
+        path: fileURLToPath(new URL("summary-desktop.png", directory)),
+        fullPage: true,
+      });
+      await prepare.click();
+      await button(/Review specification/u).click();
+      const overview = page.getByRole("region", {
+        name: "Specification overview",
+      });
+      await overview.waitFor();
+      for (const name of [
+        "Outcome",
+        "Scope",
+        "Exclusions",
+        "Acceptance criteria",
+      ])
+        await overview.getByRole("heading", { name, exact: true }).waitFor();
+      assert.match(await overview.ariaSnapshot(), /control U\+202E/u);
+      assert.match(await overview.ariaSnapshot(), /literal marker U\+202E/u);
+      const disclosure = page
+        .locator("summary")
+        .filter({ hasText: "View exact specification" });
+      assert.equal(await page.locator("pre").isVisible(), false);
+      await page.screenshot({
+        path: fileURLToPath(new URL("review-desktop.png", directory)),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.screenshot({
+        path: fileURLToPath(new URL("review-mobile.png", directory)),
+        fullPage: true,
+      });
+      await disclosure.press("Enter");
       const body = page.locator("pre");
       await body.waitFor();
       assert.equal(await body.locator("a,button,script").count(), 0);
@@ -822,7 +865,7 @@ void test(
       await setHidden(page, true);
       await body.waitFor({ state: "detached" });
       await setHidden(page, false);
-      await page.getByText(/Review closed for revalidation/u).waitFor();
+      await page.getByText(/Review closed while you were away/u).waitFor();
       await button(/^Export access/u).click();
       await page.getByText(/Reopening clears/u).waitFor();
       await button(/Revisit decision/u).click();
@@ -836,9 +879,9 @@ void test(
         .getByRole("heading", { name: "No questions needed" })
         .waitFor();
       assert.equal(await question.count(), 0);
-      await button(/Review exact specification/u).click();
+      await button(/Review specification/u).click();
       await page
-        .getByRole("heading", { name: "Exact specification", exact: true })
+        .getByRole("heading", { name: "Review specification", exact: true })
         .waitFor();
       assert.deepEqual(external, []);
     } finally {

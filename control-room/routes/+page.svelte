@@ -98,7 +98,7 @@
         "The local idea preview was discarded when you left. Nothing was sent.";
     if (detail?.kind === "review" && !unsettled)
       lossNotice =
-        "Review closed for revalidation. Reopen the current draft to inspect it.";
+        "Review closed while you were away. Open it again to see the latest draft.";
     const el = document.activeElement;
     if (!projection || !editor) return;
     if (el instanceof HTMLTextAreaElement && el.id === "custom-answer")
@@ -139,6 +139,7 @@
     spoken.clear();
     focusPairing = false;
     firstRead = false;
+    recordedText = {};
     lastVersion = 0;
     unsettled = undefined;
     bearer = undefined;
@@ -232,6 +233,8 @@
 
   // Always reconcile a command with a protected
   // read, including after a lost response; never replay an uncertain command.
+  // Only show custom answers confirmed in this document, never in normal HTTP state.
+  let recordedText = $state<Record<string, string>>({});
   let lastVersion = 0;
   let unsettled:
     { id: string; settleBy: number; action: Intent["type"] } | undefined;
@@ -346,6 +349,7 @@
       deadlines = estimate(result.timing, started, expiresAt, deadlines);
       if (deadlines.sample && deadlines.sample.end <= performance.now())
         throw new Error("Verify sample expiry");
+      const previousVersion = lastVersion;
       lastVersion = result.version;
       let applied = false;
       if (unsettled) {
@@ -360,8 +364,8 @@
           }
           message =
             result.receipts.length >= 256
-              ? "Command limit reached. Restart the launcher for a new session."
-              : "Sample change not confirmed. State refreshed; check the current revision before continuing.";
+              ? "This session has reached its limit. Restart the Control Room to continue."
+              : "We couldn’t confirm your change. Check the latest answers before continuing.";
         } else {
           const fresh = receipt.version === result.version;
           applied =
@@ -394,12 +398,34 @@
                 } as Record<string, string>
               )[unsettled.action] ?? "";
         }
+        if (
+          applied &&
+          unsettled.action === "answer" &&
+          editor?.text &&
+          editor.sessionId === result.current?.sessionId &&
+          (!editor.choice || editor.choice === "custom")
+        )
+          recordedText[editor.step] = editor.text;
         unsettled = undefined;
       }
+      if (
+        !result.current ||
+        (previousVersion !== result.version &&
+          (!applied || result.version !== previousVersion + 1))
+      )
+        recordedText = {};
+      else
+        for (const id of Object.keys(recordedText))
+          if (
+            !result.current.steps.some(
+              (item) => item.question.id === id && item.status === "answered",
+            )
+          )
+            delete recordedText[id];
       if (applied || !editor || !matches(editor, result.current)) {
         if (!applied && (editor?.choice || editor?.text))
           lossNotice =
-            "Unsent edits discarded: the sample, step or revision changed or expired.";
+            "Unsent edits discarded: the sample ended or the decisions changed.";
         editor = result.current ? openEditor(result.current) : undefined;
         caret = undefined;
       }
@@ -929,6 +955,7 @@
       {#if projection && section === "Discovery"}
         <DiscoveryWorkspace
           state={projection}
+          {recordedText}
           warning={status?.warning ?? ""}
           bind:editor
           bind:detail

@@ -214,7 +214,7 @@ describe("local Discovery transport", () => {
   it("rejects malformed, ambiguous and unauthorized intents", () => {
     const body = JSON.stringify(start);
     for (const input of [
-      body.replace("{", '{"requestId":"x",'),
+      `{"requestId":"x",${body.slice(1)}`,
       body.replace("null", "0"),
       body.replace(":0", ":1e-400"),
       body.replace("idea", "other"),

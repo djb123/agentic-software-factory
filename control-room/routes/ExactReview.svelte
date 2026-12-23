@@ -7,76 +7,130 @@
 
 <p class="limited">
   Local simulation · {review.operation === "verify"
-    ? "Unchanged baseline"
+    ? "Existing issue · no changes"
     : review.operation === "create"
       ? "Proposed new issue"
       : "Proposed issue update"}
 </p>
 <h2 id="work-heading" tabindex="-1">
-  {review.displaySequence === null ? "Incomplete draft" : "Exact specification"}
+  {review.displaySequence === null
+    ? "Incomplete draft"
+    : "Review specification"}
 </h2>
-<p>
-  {sample.expected.targetId} · {origin.kind === "issue"
-    ? "Issue #" + origin.source.id + " @ " + origin.source.revision
-    : "Idea " + origin.request.id + " @ " + origin.request.version} · Session revision
-  {sample.revision}
-</p>
-<p>Review only. No approval, publication or execution is authorized.</p>
+<p>Review only. Nothing will be approved, published or run.</p>
 {#if review.displaySequence === null}
   <p class="limited">
-    Not eligible for approval. Resolve the open decisions and prepare a new
+    Go back to decisions, answer the remaining questions and prepare a new
     draft.
   </p>
   <ul>
     {#each sample.steps.filter((item) => item.status !== "answered") as item (item.question.id)}
-      <li>{item.question.prompt} · {item.status}</li>
+      <li>{item.question.prompt}</li>
     {/each}
   </ul>
-  {#if review.provisional.length}<p>
-      Provisional criteria: {review.provisional.join(", ")}
-    </p>{/if}
 {/if}
-<h3>Title</h3>
-<p><SafeText value={review.issue.title} /></p>
-<h3>Serialized body</h3>
-<p>
-  Controls and direction marks appear as <code>&lt;U+XXXX&gt;</code>. Literal
-  &lt; is doubled. Line breaks and JSON escapes are preserved.
-</p>
-<pre><SafeText value={review.issue.body} body /></pre>
-{#each ["scope", "criteria"] as field (field)}
-  {@const scope = field === "scope"}
-  {@const changes = scope ? review.scopeChanges : review.criterionChanges}
-  {@const before = scope ? review.previous?.scope : review.previous?.criteria}
-  {@const after = scope ? review.content.scope : review.content.criteria}
-  <h3>
-    {scope ? "Scope" : "Acceptance criteria"} · {review.previous
-      ? "against baseline"
-      : "new issue"}
-  </h3>
-  {#each Object.entries(changes) as [kind, ids] (kind)}
-    {#each ids as id (id)}
-      <p>
-        <strong>{id} · {kind}</strong><br />
-        {#if kind === "changed" || kind === "retired"}<SafeText
-            value={before?.find((row) => row.id === id)?.statement ?? ""}
-          />{/if}
-        {#if kind === "changed"}
-          →
-        {/if}
-        {#if kind !== "retired"}<SafeText
-            value={after.find((row) => row.id === id)?.statement ?? ""}
-          />{/if}
-      </p>
+<section aria-label="Specification overview">
+  <h3>Outcome</h3>
+  <p><SafeText value={review.content.outcome} /></p>
+  <h3>Scope</h3>
+  <ul>
+    {#each review.content.scope as item (item.id)}<li>
+        <SafeText value={item.statement} />
+      </li>{:else}<li>None specified.</li>{/each}
+  </ul>
+  <h3>Exclusions</h3>
+  <ul>
+    {#each review.content.exclusions as item, index (index)}<li>
+        <SafeText value={item} />
+      </li>{:else}<li>None specified.</li>{/each}
+  </ul>
+  <h3>Acceptance criteria</h3>
+  <ul>
+    {#each review.content.criteria as item (item.id)}
+      <li>
+        {#if review.provisional.includes(item.id)}<strong>
+            Needs a decision:&nbsp;
+          </strong>{/if}<SafeText value={item.statement} />
+      </li>
+    {/each}
+  </ul>
+</section>
+<details>
+  <summary>View exact specification</summary>
+  <p>
+    {sample.expected.targetId} · {origin.kind === "issue"
+      ? "Issue #" + origin.source.id + " @ " + origin.source.revision
+      : "Idea " + origin.request.id + " @ " + origin.request.version} · Session revision
+    {sample.revision}
+  </p>
+  <h3>Title</h3>
+  <p><SafeText value={review.issue.title} /></p>
+  <h3>Serialized body</h3>
+  <p>
+    Controls and direction marks appear as <code>&lt;U+XXXX&gt;</code>. Literal
+    &lt; is doubled. Line breaks and JSON escapes are preserved.
+  </p>
+  <pre><SafeText value={review.issue.body} body /></pre>
+  {#each ["scope", "criteria"] as field (field)}
+    {@const scope = field === "scope"}
+    {@const changes = scope ? review.scopeChanges : review.criterionChanges}
+    {@const before = scope ? review.previous?.scope : review.previous?.criteria}
+    {@const after = scope ? review.content.scope : review.content.criteria}
+    <h3>
+      {scope ? "Scope" : "Acceptance criteria"} · {review.previous
+        ? "against baseline"
+        : "new issue"}
+    </h3>
+    {#each Object.entries(changes) as [kind, ids] (kind)}
+      {#each ids as id (id)}
+        <p>
+          <strong>{id} · {kind}</strong><br />
+          {#if kind === "changed" || kind === "retired"}<SafeText
+              value={before?.find((row) => row.id === id)?.statement ?? ""}
+            />{/if}
+          {#if kind === "changed"}
+            →
+          {/if}
+          {#if kind !== "retired"}<SafeText
+              value={after.find((row) => row.id === id)?.statement ?? ""}
+            />{/if}
+        </p>
+      {/each}
     {/each}
   {/each}
-{/each}
-<h3>Evidence and assumptions</h3>
-{#each review.evidence as item (item.id)}<p>
-    {item.kind}: <SafeText value={item.statement} />
-  </p>{/each}
+  <h3>Evidence and assumptions</h3>
+  {#each review.evidence as item (item.id)}<p>
+      {item.kind}: <SafeText value={item.statement} />
+    </p>{/each}
+</details>
 
 <style>
+  section,
+  details {
+    overflow-wrap: anywhere;
+  }
+  ul {
+    padding-left: 1.3rem;
+    list-style: disc;
+  }
+  li {
+    margin: 0.5rem 0;
+  }
+  details {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    display: list-item;
+    cursor: pointer;
+    color: var(--teal);
+    font-weight: 700;
+    padding: 1rem 0;
+  }
+  summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
   h2,
   h3,
   strong {
