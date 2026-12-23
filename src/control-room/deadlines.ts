@@ -20,7 +20,10 @@ export function estimate(
 ): Deadlines {
   const sample = t?.sample;
   if (
-    t?.schemaVersion !== 1 ||
+    t?.schemaVersion !== 2 ||
+    !Number.isFinite(t.cooldownRemainingMs) ||
+    t.cooldownRemainingMs < 0 ||
+    t.cooldownRemainingMs > 60_000 ||
     !Number.isSafeInteger(t.idleGeneration) ||
     t.idleGeneration < (old?.generation ?? 1) ||
     !duration(t.idleRemainingMs, 600_000) ||
@@ -95,7 +98,7 @@ export function describe(
   const recovery =
     d.cap <= d.idle
       ? "The original 60-minute limit cannot be extended, even by resetting the 10-minute idle timer. After shutdown, run factory ui and open the new address."
-      : "Reading does not reset the 10-minute idle timer. Pair again before expiry to reset idle, not the original 60-minute limit.";
+      : "Active use resets the 10-minute idle timer. Reading quietly? Choose Stay connected before idle ends. The 60-minute limit cannot change.";
   const warnings: string[] = [];
   const announcements: string[] = [];
   for (const key of spoken.keys())
@@ -118,7 +121,7 @@ export function describe(
         : "Launcher closes. Unsent work and launch state will be lost. " +
           (d.cap <= d.idle
             ? "Restart from the terminal afterward."
-            : "Re-pair before expiry only if ready to lose edits."));
+            : "Choose Stay connected to reset idle."));
     warnings.push(warning);
     if (threshold < (spoken.get(c.key) ?? Infinity)) {
       announcements.push(warning);

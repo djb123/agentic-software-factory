@@ -59,7 +59,7 @@ function json(res: ServerResponse, status: number, value: object) {
   res.end(body);
 }
 
-async function pairCode(req: IncomingMessage) {
+async function readBody(req: IncomingMessage) {
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const parts: Buffer[] = [];
   let received = 0;
@@ -69,7 +69,7 @@ async function pairCode(req: IncomingMessage) {
     destroyOnReturn: false,
   }) as AsyncIterable<Buffer>) {
     received += part.length;
-    if (received > bodyLimit) throw new Rejection(413, "pair-body-too-large");
+    if (received > bodyLimit) throw new Rejection(413, "body-too-large");
     parts.push(part);
   }
   if (req.rawTrailers.length > 0 || !req.complete)
@@ -78,8 +78,22 @@ async function pairCode(req: IncomingMessage) {
   try {
     body = decoder.decode(Buffer.concat(parts, received));
   } catch {
-    throw new Rejection(400, "invalid-pair-body");
+    throw new Rejection(400, "invalid-json-body");
   }
+  return body;
+}
+
+function expectedGeneration(body: string) {
+  const value =
+    /^[\t\n\r ]*\{[\t\n\r ]*"expectedIdleGeneration"[\t\n\r ]*:[\t\n\r ]*(0|[1-9][0-9]*)[\t\n\r ]*\}[\t\n\r ]*$/u.exec(
+      body,
+    )?.[1];
+  if (!value || !Number.isSafeInteger(Number(value)))
+    throw new Rejection(400, "invalid-activity-body");
+  return Number(value);
+}
+
+function pairCode(body: string) {
   // This route has exactly one shallow field. Check shape before parsing to
   // reject duplicate keys and nested values without accepting parser ambiguity.
   const value =
@@ -92,6 +106,15 @@ async function pairCode(req: IncomingMessage) {
   } catch {
     throw new Rejection(400, "invalid-pair-body");
   }
+}
+
+function rejectActivity(
+  res: ServerResponse,
+  result: { status: 401 | 409 } | { status: 429; retryMs: number },
+): never {
+  if (result.status === 429)
+    res.setHeader("Retry-After", Math.ceil(result.retryMs / 1000));
+  throw new Rejection(result.status, "activity-denied");
 }
 
 function route(
@@ -125,11 +148,13 @@ function route(
   const shell = path === "/";
   const asset = assets.has(path);
   const pair = path === "/api/v1/pair";
+  const activity = path === "/api/v1/activity";
+  const post = pair || activity;
   const state = path === "/api/v1/state";
-  if (!shell && !asset && !pair && !state)
+  if (!shell && !asset && !post && !state)
     throw new Rejection(404, "route-unavailable");
   if (
-    pair
+    post
       ? req.method !== "POST"
       : req.method !== "GET" && (state || req.method !== "HEAD")
   )
@@ -143,19 +168,19 @@ function route(
     (transfer !== undefined &&
       (transfer.toLowerCase() !== "chunked" || length !== undefined)) ||
     (length !== undefined && !/^(?:0|[1-9][0-9]*)$/u.test(length)) ||
-    (!pair &&
+    (!post &&
       (transfer !== undefined || (length !== undefined && length !== "0")))
   )
     throw new Rejection(400, "invalid-framing");
-  if (pair || state) {
+  if (post || state) {
     const site = header(req, "sec-fetch-site");
     if (
       (site !== undefined && site !== "same-origin") ||
-      (pair && origin === undefined)
+      (post && origin === undefined)
     )
       throw new Rejection(403, "origin-denied");
   }
-  if (pair) {
+  if (post) {
     if (
       !/^application\/json(?:\s*;\s*charset\s*=\s*utf-8)?$/iu.test(
         header(req, "content-type") ?? "",
@@ -163,9 +188,17 @@ function route(
     )
       throw new Rejection(415, "json-required");
     if (length !== undefined && Number(length) > bodyLimit)
-      throw new Rejection(413, "pair-body-too-large");
+      throw new Rejection(413, "body-too-large");
   }
-  return pair ? "pair" : state ? "state" : shell ? "shell" : "asset";
+  return activity
+    ? "activity"
+    : pair
+      ? "pair"
+      : state
+        ? "state"
+        : shell
+          ? "shell"
+          : "asset";
 }
 
 export function controlRoomHttp(
@@ -260,9 +293,13 @@ export function controlRoomHttp(
       const target = route(req, authority, built.assets);
       if (
         stopping ||
-        (ready && target !== "state" && !pairing.millisecondsLeft())
+        (ready &&
+          target !== "state" &&
+          target !== "activity" &&
+          !pairing.millisecondsLeft())
       ) {
-        if (target === "state") throw new Rejection(401, "pairing-required");
+        if (target === "state" || target === "activity")
+          throw new Rejection(401, "pairing-required");
         throw new Rejection(503, "launch-stopping");
       }
       if (target === "shell" || target === "asset") {
@@ -279,8 +316,23 @@ export function controlRoomHttp(
         return;
       }
       if (!ready) throw new Rejection(503, "launch-starting");
+      if (target === "activity") {
+        const auth = header(req, "authorization");
+        const attempt = pairing.beginActivity(auth);
+        if (attempt.status !== 200) rejectActivity(res, attempt);
+        const expected = expectedGeneration(await readBody(req));
+        if (res.destroyed || socket.destroyed || overdue(socket)) {
+          socket.destroy();
+          return;
+        }
+        if (stopping) throw new Rejection(401, "pairing-required");
+        const result = pairing.renew(auth, expected);
+        if (result.status !== 200) rejectActivity(res, result);
+        json(res, 200, result.timing);
+        return;
+      }
       if (target === "pair") {
-        const code = await pairCode(req);
+        const code = pairCode(await readBody(req));
         if (res.destroyed || socket.destroyed) return;
         if (overdue(socket)) {
           socket.destroy();

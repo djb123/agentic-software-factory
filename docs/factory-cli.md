@@ -294,8 +294,10 @@ not approval to act.
 
 Successful pairing consumes the code and ends its two-minute window. The
 paired view can hide temporarily when you switch apps, then check your
-pairing when you return. Section navigation, screenshots and these checks
-do not extend the session. If the launcher rejects the pairing, use the
+pairing when you return. Screenshots and these checks do not extend the session.
+In a verified foreground tab, navigation and intentional scrolling can reset
+idle once a minute. When reading quietly, choose **Stay connected** near
+Session deadlines. This cannot extend the launch limit or a sample. If the launcher rejects the pairing, use the
 current terminal code or request another. If the connection cannot be
 checked, private details stay hidden and you can retry without pairing.
 If your browser’s pairing expires, you can enter a fresh code while the
@@ -303,8 +305,8 @@ launcher is still running. If the launcher has stopped, run `factory ui`
 again and open the new address.
 
 Stop with Ctrl+C in the launcher terminal, not by closing the browser. The
-launcher expires ten minutes after readiness or the latest successful
-pairing, whichever is later, or 60 minutes after readiness at the latest.
+launcher expires ten minutes after readiness, successful pairing or accepted
+activity, whichever is latest, or 60 minutes after readiness at the latest.
 Ctrl+C/SIGINT
 returns 130, SIGHUP or terminal EOF returns 129, SIGTERM returns 143, and normal
 expiry returns 0. Failures return 1 with a sanitized diagnosis. Stop and launch

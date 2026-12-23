@@ -237,8 +237,7 @@ requests; local countdowns never renew access or authorize a view.
 The [Issue #64 design](control-room-session.md) separates warnings from
 [accepted ADR 0008](adr/0008-active-use-renewal.md). For local simulation only,
 meaningful interaction or **Stay connected** may reset idle under server
-control. Reassess before live integrations. Activity does not currently renew
-access; implementation and the duration trial require separate approvals.
+control. Reassess before live integrations. Issue #69 implements renewal; the duration trial remains separate.
 
 ## Phase 1 lightweight issue refinement and discovery
 

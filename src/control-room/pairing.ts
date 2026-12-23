@@ -16,6 +16,7 @@ function digest(value: string) {
 export function pairingState(now: () => number) {
   let absolute = 0;
   let idle = 0;
+  let cooldownEnd = 0;
   let idleGeneration = 0;
   let issued: { digest: Buffer; until: number; remaining: number } | undefined;
   let paired: Buffer | undefined;
@@ -24,7 +25,40 @@ export function pairingState(now: () => number) {
     return Math.max(0, Math.min(absolute, idle) - now());
   }
 
+  let attempts: number[] = [];
+
+  function resetIdle(at: number) {
+    idle = at + idleLifetime;
+    cooldownEnd = at + minute;
+    idleGeneration++;
+  }
+
+  function timing(at: number): SessionTiming {
+    return {
+      schemaVersion: 2,
+      cooldownRemainingMs: Math.max(0, Math.min(minute, cooldownEnd - at)),
+      idleGeneration,
+      idleRemainingMs: Math.min(idleLifetime, idle - at),
+      absoluteRemainingMs: absolute - at,
+    };
+  }
+
+  function authorizedAt(authorization: string | undefined) {
+    const bearer = authorizationPattern.exec(authorization ?? "")?.[1];
+    const at = now();
+    if (
+      at >= idle ||
+      at >= absolute ||
+      !paired ||
+      !bearer ||
+      !timingSafeEqual(digest(bearer), paired)
+    )
+      return;
+    return at;
+  }
+
   function revoke() {
+    attempts = [];
     issued = undefined;
     paired = undefined;
   }
@@ -50,8 +84,10 @@ export function pairingState(now: () => number) {
       return code;
     },
     redeem(code: string): PairReply | undefined {
-      if (!millisecondsLeft() || !issued || !codePattern.test(code)) return;
-      if (now() >= issued.until) {
+      const at = now();
+      if (at >= Math.min(absolute, idle) || !issued || !codePattern.test(code))
+        return;
+      if (at >= issued.until) {
         issued = undefined;
         return;
       }
@@ -62,29 +98,44 @@ export function pairingState(now: () => number) {
       issued = undefined;
       const bearer = randomBytes(32).toString("base64url");
       paired = digest(bearer);
-      idle = now() + idleLifetime;
-      idleGeneration++;
-      return { bearer, expiresInMs: Math.ceil(millisecondsLeft()) };
+      resetIdle(at);
+      return { bearer, expiresInMs: Math.ceil(Math.min(idle, absolute) - at) };
     },
-    authorizedTiming(
-      authorization: string | undefined,
-    ): SessionTiming | undefined {
-      const bearer = authorizationPattern.exec(authorization ?? "")?.[1];
-      const at = now();
-      if (
-        at >= idle ||
-        at >= absolute ||
-        !paired ||
-        !bearer ||
-        !timingSafeEqual(digest(bearer), paired)
-      )
-        return;
-      return {
-        schemaVersion: 1,
-        idleGeneration,
-        idleRemainingMs: idle - at,
-        absoluteRemainingMs: absolute - at,
-      };
+    authorizedTiming(authorization: string | undefined) {
+      const at = authorizedAt(authorization);
+      return at === undefined ? undefined : timing(at);
+    },
+    // Owner-only hook for a newly accepted command in this same turn.
+    // Never exposed as an HTTP operation or called for a receipt replay.
+    recordAcceptedCommand(auth: string | undefined) {
+      const at = authorizedAt(auth);
+      if (at === undefined) return;
+      resetIdle(at);
+      return timing(at);
+    },
+    beginActivity(auth: string | undefined) {
+      const at = authorizedAt(auth);
+      if (at === undefined) return { status: 401 } as const;
+      attempts = attempts.filter((time) => time > at - minute);
+      if (attempts.length >= 6)
+        return {
+          status: 429,
+          retryMs: Math.min(minute, attempts[0]! + minute - at),
+        } as const;
+      attempts.push(at);
+      return { status: 200 } as const;
+    },
+    // One synchronous owner turn after body completion. No lock or wait queue.
+    renew(auth: string | undefined, expected: number) {
+      const at = authorizedAt(auth);
+      if (at === undefined) return { status: 401 } as const;
+      if (expected !== idleGeneration) return { status: 409 } as const;
+      const current = timing(at);
+      if (idle >= absolute) return { status: 200, timing: current } as const;
+      if (current.cooldownRemainingMs > 0)
+        return { status: 429, retryMs: current.cooldownRemainingMs } as const;
+      resetIdle(at);
+      return { status: 200, timing: timing(at) } as const;
     },
     revoke() {
       revoke();

@@ -1,5 +1,6 @@
 export interface SessionTiming {
-  schemaVersion: 1;
+  schemaVersion: 2;
+  cooldownRemainingMs: number;
   idleGeneration: number;
   idleRemainingMs: number;
   absoluteRemainingMs: number;

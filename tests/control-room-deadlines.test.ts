@@ -3,7 +3,8 @@ import { describe as status, estimate } from "../src/control-room/deadlines.js";
 import { pairingState } from "../src/control-room/pairing.js";
 
 const timing = {
-  schemaVersion: 1,
+  schemaVersion: 2,
+  cooldownRemainingMs: 0,
   idleGeneration: 2,
   idleRemainingMs: 150_000,
   absoluteRemainingMs: 180_000,
@@ -21,6 +22,7 @@ describe("protected session clocks", () => {
     expect(now).toBe(at + 1);
     expect(owner.authorizedTiming(auth)).toEqual({
       ...first,
+      cooldownRemainingMs: first.cooldownRemainingMs - 1,
       idleRemainingMs: first.idleRemainingMs - 1,
       absoluteRemainingMs: first.absoluteRemainingMs - 1,
     });
@@ -94,5 +96,101 @@ describe("protected session clocks", () => {
     expect(info.announcement).not.toContain("Idle ends");
     d.sample.id = "b";
     expect(status(d, 2, spoken).announcement).toMatch(/^Sample/u);
+  });
+});
+
+describe("local activity owner", () => {
+  it("serializes resets, stale arrivals, equality and the fixed cap", () => {
+    let now = 0;
+    const owner = pairingState(() => now);
+    owner.ready();
+    const auth = "Bearer " + owner.redeem(owner.reissue()!)!.bearer;
+    expect(owner.authorizedTiming(auth)?.cooldownRemainingMs).toBe(60000);
+    now += 59999;
+    expect(owner.renew(auth, 1).status).toBe(429);
+    now += 1;
+    for (let generation = 1; generation <= 50; generation++) {
+      const result = owner.renew(auth, generation);
+      expect(result).toMatchObject({
+        status: 200,
+        timing: {
+          idleGeneration: generation + 1,
+          idleRemainingMs: 600000,
+          cooldownRemainingMs: 60000,
+        },
+      });
+      expect(owner.renew(auth, generation).status).toBe(409);
+      now += 60000;
+    }
+    const capped = owner.authorizedTiming(auth);
+    expect(owner.renew(auth, 51)).toEqual({ status: 200, timing: capped });
+    now = 3600000;
+    expect(owner.renew(auth, 51).status).toBe(401);
+  });
+  it("orders synthetic accepted commands against pending activity without a second reset", () => {
+    let now = 0.001;
+    const owner = pairingState(() => now);
+    owner.ready();
+    const auth = "Bearer " + owner.redeem(owner.reissue()!)!.bearer;
+    expect(owner.authorizedTiming(auth)?.cooldownRemainingMs).toBe(60_000);
+    now = 61_000;
+    expect(owner.beginActivity(auth).status).toBe(200);
+    expect(owner.recordAcceptedCommand(auth)?.idleGeneration).toBe(2);
+    expect(owner.renew(auth, 1).status).toBe(409);
+    now += 60_000;
+    expect(owner.renew(auth, 2).status).toBe(200);
+    expect(owner.recordAcceptedCommand(auth)?.idleGeneration).toBe(4);
+    owner.revoke();
+    expect(owner.recordAcceptedCommand(auth)).toBeUndefined();
+    expect(owner.renew(auth, 4).status).toBe(401);
+  });
+
+  it("exposes the next warning without moving the sample after renewal", () => {
+    const old = estimate(
+      {
+        ...timing,
+        idleRemainingMs: 40_000,
+        sample: { sessionId: "fixture", remainingMs: 90_000 },
+      },
+      0,
+      40_000,
+    );
+    const spoken = new Map<string, number>();
+    expect(status(old, 0, spoken).announcement).not.toContain("Sample");
+    const next = estimate(
+      {
+        ...timing,
+        idleGeneration: 3,
+        idleRemainingMs: 600_000,
+        sample: { sessionId: "fixture", remainingMs: 90_000 },
+      },
+      1,
+      40_000,
+      old,
+    );
+    expect(next.sample).toEqual(old.sample);
+    expect(status(next, 1, spoken).announcement).toMatch(/^Sample ends/u);
+  });
+
+  it("bounds rolling attempts, clears on reissue and rechecks after body completion", () => {
+    let now = 0;
+    const owner = pairingState(() => now);
+    owner.ready();
+    const pair = () => "Bearer " + owner.redeem(owner.reissue()!)!.bearer;
+    const auth = pair();
+    for (let i = 0; i < 6; i++)
+      expect(owner.beginActivity(auth).status).toBe(200);
+    now = 59999;
+    expect(owner.beginActivity(auth)).toEqual({ status: 429, retryMs: 1 });
+    now++;
+    expect(owner.beginActivity(auth).status).toBe(200);
+    const fresh = pair();
+    expect(owner.renew(auth, 1).status).toBe(401);
+    for (let i = 0; i < 6; i++)
+      expect(owner.beginActivity(fresh).status).toBe(200);
+    now += 600000;
+    expect(owner.renew(fresh, 2).status).toBe(401);
+    owner.revoke();
+    expect(owner.beginActivity(fresh).status).toBe(401);
   });
 });
