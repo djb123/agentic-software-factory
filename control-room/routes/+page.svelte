@@ -1,4 +1,11 @@
 <script lang="ts">
+  import type {
+    CommandReply,
+    Detail,
+  } from "../../src/control-room/protocol.js";
+  import { openEditor, matches, type Editor } from "./editor.js";
+  import DiscoveryWorkspace from "./DiscoveryWorkspace.svelte";
+  import type { Intent, Command } from "../../src/control-room/protocol.js";
   import { SvelteMap } from "svelte/reactivity";
   import { flushSync, onMount, tick } from "svelte";
   import type {
@@ -33,6 +40,7 @@
   let connected = $state(false);
   let projection: ControlRoomState | undefined = $state();
   let message = $state("");
+  let lossNotice = $state("");
   let entryError = $state("");
   let offline = $state(false);
   let checking = $state(false);
@@ -73,7 +81,54 @@
     checking = false;
   }
 
+  let editor = $state<Editor>();
+  let detail = $state<Detail>();
+  let caret:
+    | {
+        id: string;
+        start: number;
+        end: number;
+        direction: "forward" | "backward" | "none";
+      }
+    | undefined;
+
+  function rememberFocus() {
+    if (document.querySelector<HTMLTextAreaElement>("#idea-preview")?.value)
+      lossNotice =
+        "The local idea preview was discarded when you left. Nothing was sent.";
+    if (detail?.kind === "review" && !unsettled)
+      lossNotice =
+        "Review closed for revalidation. Reopen the current draft to inspect it.";
+    const el = document.activeElement;
+    if (!projection || !editor) return;
+    if (el instanceof HTMLTextAreaElement && el.id === "custom-answer")
+      caret = {
+        id: el.id,
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        direction: el.selectionDirection,
+      };
+    else if (el instanceof HTMLInputElement && el.name === "decision")
+      caret = { id: el.id, start: 0, end: 0, direction: "none" };
+    else caret = undefined;
+  }
+  async function restoreEditor(epoch: number) {
+    await tick();
+    if (epoch !== generation || !inForeground() || !projection || !caret)
+      return;
+    const saved = caret;
+    caret = undefined;
+    if (document.activeElement !== document.body) return;
+    const el = document.getElementById(saved.id);
+    el?.focus();
+    if (el instanceof HTMLTextAreaElement)
+      el.setSelectionRange(saved.start, saved.end, saved.direction);
+  }
   function forget() {
+    lossNotice = "";
+    editor = undefined;
+    detail = undefined;
+    caret = undefined;
     cancelRead();
     clearTimeout(expiryTimer);
     expiryTimer = undefined;
@@ -84,6 +139,8 @@
     spoken.clear();
     focusPairing = false;
     firstRead = false;
+    lastVersion = 0;
+    unsettled = undefined;
     bearer = undefined;
     code = "";
     reveal = false;
@@ -97,11 +154,14 @@
 
   function expireIfDue() {
     if (expiresAt === undefined || performance.now() < expiresAt) return false;
+    const loss =
+      editor?.text || editor?.choice ? " Unsent edits were discarded." : "";
     const capped = deadlines && deadlines.cap <= deadlines.idle;
     forget();
     message = capped
-      ? "The 60-minute launch limit has been reached locally. Check the terminal. After shutdown, run factory ui and open the new address."
-      : "This browser’s pairing expired.";
+      ? "The 60-minute launch limit has been reached locally. Check the terminal. After shutdown, run factory ui and open the new address." +
+        loss
+      : "This browser’s pairing expired." + loss;
     focusPairing = true;
     if (inForeground()) void restoreHeading(generation);
     return true;
@@ -113,6 +173,15 @@
     if (expiresAt === undefined || expireIfDue()) return;
     let delay = expiresAt - now;
     if (deadlines && projection && inForeground()) {
+      if (deadlines.sample) {
+        if (now >= deadlines.sample.end) {
+          delete deadlines.sample;
+          expiryTimer = setTimeout(() => scheduleExpiry(), Math.ceil(delay));
+          void readState();
+          return;
+        }
+        delay = Math.min(delay, deadlines.sample.end - now);
+      }
       cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000));
       if (feedback && now >= feedbackUntil) {
         feedback = "";
@@ -161,10 +230,82 @@
     );
   }
 
-  async function readState() {
+  // Always reconcile a command with a protected
+  // read, including after a lost response; never replay an uncertain command.
+  let lastVersion = 0;
+  let unsettled:
+    { id: string; settleBy: number; action: Intent["type"] } | undefined;
+  async function send(action: Intent) {
+    if (!projection || !bearer || !inForeground() || expireIfDue() || unsettled)
+      return;
+    lossNotice = "";
+    const current = projection.current;
+    const command: Command = {
+      requestId: crypto.randomUUID(),
+      expectedVersion: projection.version,
+      sessionId: current?.sessionId ?? null,
+      expectedRevision: current?.revision ?? null,
+      action,
+    };
+    const auth = bearer;
+    unsettled = {
+      action: action.type,
+      id: command.requestId,
+      settleBy: performance.now() + 5500,
+    };
+    conceal();
+    const epoch = generation;
+    checking = true;
+    let reply: CommandReply | undefined;
+    try {
+      const response = await request("/api/v1/commands", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + auth,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(command),
+        signal: AbortSignal.timeout(5500),
+      });
+      if (epoch !== generation || !inForeground() || expireIfDue()) return;
+      if (response.status === 401) {
+        forget();
+        message = "Pairing revoked or expired. Unsent edits were discarded.";
+        focusPairing = true;
+        await restoreHeading(generation);
+        return;
+      }
+      if (response.ok) reply = (await response.json()) as CommandReply;
+      if (
+        !response.ok &&
+        auth === bearer &&
+        unsettled?.id === command.requestId
+      )
+        unsettled.settleBy = 0;
+    } catch {
+      // The receipt, not network success, determines the outcome.
+    }
+    if (epoch !== generation || !inForeground() || expireIfDue()) return;
+    await readState(reply);
+    if (
+      projection &&
+      inForeground() &&
+      document.activeElement === document.body
+    ) {
+      const target =
+        document.getElementById("discussion-heading") ??
+        document.getElementById("work-heading") ??
+        heading;
+      target?.focus();
+    }
+  }
+
+  async function readState(reply?: CommandReply) {
     const activeBearer = bearer;
     if (!activeBearer || expireIfDue() || !inForeground()) return;
     cancelRead();
+    rememberFocus();
+    detail = undefined;
     const receivedFor = generation;
     const abort = new AbortController();
     inFlight = abort;
@@ -182,7 +323,7 @@
       if (response.status === 401) {
         forget();
         message =
-          "The launcher no longer accepts this pairing. Use the latest unused terminal code or request a replacement.";
+          "The launcher no longer accepts this pairing. Unsent edits were discarded. Use the latest unused terminal code or request a replacement.";
         focusPairing = true;
         await restoreHeading(generation);
         return;
@@ -191,16 +332,77 @@
       const result = (await response.json()) as ControlRoomState;
       if (receivedFor !== generation || expireIfDue() || !inForeground())
         return;
-      // This shell has no fixture owner or workflow revisions yet.
       if (
-        result.current !== null ||
         result.schemaVersion !== 1 ||
-        result.version !== 0 ||
+        result.simulation !== true ||
+        !Number.isSafeInteger(result.version) ||
+        result.version < lastVersion ||
         expiresAt === undefined ||
-        result.timing?.sample !== undefined
+        result.timing?.sample?.sessionId !== result.current?.sessionId
       )
         throw new Error("Unexpected shell state");
+      if (deadlines?.sample && deadlines.sample.end <= started)
+        delete deadlines.sample;
       deadlines = estimate(result.timing, started, expiresAt, deadlines);
+      if (deadlines.sample && deadlines.sample.end <= performance.now())
+        throw new Error("Verify sample expiry");
+      lastVersion = result.version;
+      let applied = false;
+      if (unsettled) {
+        const id = unsettled.id;
+        const receipt = result.receipts.find((r) => r.requestId === id);
+        if (!receipt) {
+          const wait = unsettled.settleBy - started;
+          if (wait > 0) {
+            await new Promise((resolve) => setTimeout(resolve, wait));
+            if (receivedFor === generation) await readState();
+            return;
+          }
+          message =
+            result.receipts.length >= 256
+              ? "Command limit reached. Restart the launcher for a new session."
+              : "Sample change not confirmed. State refreshed; check the current revision before continuing.";
+        } else {
+          const fresh = receipt.version === result.version;
+          applied =
+            fresh &&
+            receipt.outcome === "accepted" &&
+            !["discuss", "review"].includes(unsettled.action);
+          if (
+            fresh &&
+            reply?.receipt?.requestId === id &&
+            reply.state.current?.sessionId === result.current?.sessionId &&
+            section === "Discovery"
+          )
+            detail = reply.detail;
+          if (!fresh)
+            message = "The sample changed. Check the refreshed decisions.";
+          else if (detail?.kind === "blocked") message = detail.nextAction;
+          else if (!detail && ["review", "discuss"].includes(unsettled.action))
+            message = "Detail unavailable. Reopen it from the current sample.";
+          else if (applied)
+            message =
+              (
+                {
+                  answer: "Answer recorded.",
+                  defer: "Decision deferred.",
+                  revisit: "Decision reopened.",
+                  refresh: "Question refreshed.",
+                  draft: "Draft prepared. Open review to inspect it.",
+                  cancel: "Sample cancelled. Unsent edits discarded.",
+                  "start-demo": "Sample started.",
+                } as Record<string, string>
+              )[unsettled.action] ?? "";
+        }
+        unsettled = undefined;
+      }
+      if (applied || !editor || !matches(editor, result.current)) {
+        if (!applied && (editor?.choice || editor?.text))
+          lossNotice =
+            "Unsent edits discarded: the sample, step or revision changed or expired.";
+        editor = result.current ? openEditor(result.current) : undefined;
+        caret = undefined;
+      }
       retryAt = Math.max(
         retryAt,
         performance.now() + result.timing.cooldownRemainingMs,
@@ -217,6 +419,7 @@
         message = pairedMessage;
       }
       scheduleExpiry(initial);
+      if (caret) await restoreEditor(receivedFor);
       if (initial || focusWasOnRetry) await restoreHeading(receivedFor);
     } catch {
       if (receivedFor !== generation || expireIfDue() || !inForeground())
@@ -296,7 +499,8 @@
       if (epoch !== generation || expireIfDue() || !inForeground()) return;
       if (response.status === 401) {
         forget();
-        message = "Pairing no longer valid. Check the launcher terminal.";
+        message =
+          "Pairing no longer valid. Unsent edits discarded. Check the launcher terminal.";
         focusPairing = true;
         await restoreHeading(generation);
         return;
@@ -317,7 +521,7 @@
       if (epoch !== generation || expireIfDue() || !inForeground()) return;
       if (
         expiresAt === undefined ||
-        timing.sample !== undefined ||
+        timing.sample?.sessionId !== projection?.current?.sessionId ||
         timing.idleGeneration !== expectedIdleGeneration + 1
       )
         throw new Error();
@@ -394,7 +598,7 @@
       // Opt in only non-command controls; submit, retry and renewal own their gestures.
       if (!(
         event.target instanceof Element &&
-        event.target.closest("nav button, a.skip")
+        event.target.closest("nav button, a.skip, a.draft-link")
       ))
         return;
     } else if (
@@ -490,6 +694,8 @@
 
   function conceal() {
     if (!bearer) return;
+    rememberFocus();
+    detail = undefined;
     cancelRead();
     projection = undefined;
     if (!offline) message = "";
@@ -546,6 +752,11 @@
     // Section names are public. Navigating them cannot reveal a projection
     // or issue a protected request while the pairing is being checked.
     if (!connected || expireIfDue() || next === section) return;
+    detail = undefined;
+    caret = undefined;
+    if (document.querySelector<HTMLTextAreaElement>("#idea-preview")?.value)
+      lossNotice =
+        "The local idea preview was discarded when you left. Nothing was sent.";
     section = next;
     await focusHeading();
   }
@@ -583,7 +794,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead">
   <div class="brand">
-    <span class="stamp" aria-hidden="true">F</span>
+    <span class="stamp" aria-hidden="true"></span>
     <div>
       <div class="wordmark">Factory</div>
       <p>Ideas in. Quality software out.</p>
@@ -594,16 +805,23 @@
   {/if}
 </header>
 
-<div class:paired={connected} class="frame">
+<div
+  class:discovery={connected && section === "Discovery"}
+  class:paired={connected}
+  class="frame"
+>
   {#if connected}
     <nav aria-label="Control Room">
       {#each sections as item (item)}
         <button
           type="button"
+          aria-label={item}
           aria-current={section === item ? "page" : undefined}
           onclick={() => void changeSection(item)}
         >
-          {item}
+          {#if item === "Setup & readiness"}Setup<span class="long-name">
+              &nbsp;&amp; readiness
+            </span>{:else}{item}{/if}
         </button>
       {/each}
     </nav>
@@ -613,6 +831,7 @@
     <p
       class="status"
       class:spoken={!!entryError ||
+        (message === "Sample started." && !lossNotice) ||
         (!!projection &&
           (!!status?.warning || !!feedback || pending) &&
           !!message)}
@@ -621,7 +840,8 @@
       aria-live="polite"
       aria-atomic="true"
     >
-      {entryError || message}
+      {entryError ||
+        (projection && lossNotice ? lossNotice + " " : "") + message}
     </p>
     {#if !connected}
       <section class="panel pairing" aria-labelledby="pair-heading">
@@ -694,7 +914,28 @@
         <noscript><p>Enable JavaScript to pair this browser.</p></noscript>
       </section>
     {:else}
-      <h1 tabindex="-1" bind:this={heading}>{section}</h1>
+      <h1
+        class:spoken={section === "Discovery" && !!projection}
+        tabindex="-1"
+        bind:this={heading}
+      >
+        {section}
+      </h1>
+      {#if projection && lossNotice && (status?.warning || feedback || pending)}<p
+          class="limited"
+        >
+          {lossNotice}
+        </p>{/if}
+      {#if projection && section === "Discovery"}
+        <DiscoveryWorkspace
+          state={projection}
+          warning={status?.warning ?? ""}
+          bind:editor
+          bind:detail
+          announce={(text) => (message = text)}
+          send={(action) => void send(action)}
+        />
+      {/if}
       {#if projection && status}
         <section class="session" aria-label="Session deadlines">
           <h2>{status.lead}</h2>
@@ -702,7 +943,12 @@
           {#if status.warning}
             <p class="limited">{status.warning}</p>
           {/if}
-          <p>{status.recovery}</p>
+          <p>
+            {status.recovery}
+            {projection.current
+              ? "More connection time won’t extend this five-minute sample."
+              : ""}
+          </p>
           <button
             type="button"
             class="stay"
@@ -753,38 +999,41 @@
           {/if}
         </section>
       {:else if section === "Control Room"}
-        <p class="intro">This launch is ready. No work is running.</p>
+        <p class="intro">
+          {projection.current
+            ? "A local sample is open in Discovery."
+            : "This launch is ready. No work is running."}
+        </p>
         <ol class="assembly" aria-label="Work in this launch">
           <li class="panel">
             <h2>Previous</h2>
-            <p>No activity yet.</p>
+            <p>
+              {projection.previous
+                ? "Sample " + projection.previous.outcome + "."
+                : "No activity yet."}
+            </p>
           </li>
           <li class="panel current">
             <h2>Current</h2>
-            <p>No sample running.</p>
+            <p>
+              {projection.current
+                ? "Project export · " + projection.current.fixtureId
+                : "No sample running."}
+            </p>
           </li>
           <li class="panel">
             <h2>Future</h2>
-            <p>
-              Nothing is queued. Browser demos aren’t available in this slice.
-            </p>
+            <p>Nothing is queued.</p>
           </li>
         </ol>
-      {:else if section === "Discovery"}
-        <section class="panel details">
-          <h2>Local examples</h2>
-          <p>
-            Browser discovery isn’t available yet. Run <kbd>factory demo</kbd> in
-            a separate terminal to try a sample.
-          </p>
-          <p>Factory does not analyze real ideas or look up live issues.</p>
-        </section>
       {:else if section === "Activity"}
         <section class="panel details">
           <h2>This launch</h2>
-          <p>No activity yet.</p>
+          {#each projection.activity as item (item.version)}<p>
+              Sample · {item.kind}
+            </p>{:else}<p>No activity yet.</p>{/each}
         </section>
-      {:else}
+      {:else if section === "Setup & readiness"}
         <section class="panel details">
           <h2>Local readiness</h2>
           <dl>
@@ -802,7 +1051,7 @@
             </div>
             <div>
               <dt>Simulation fixtures</dt>
-              <dd>Available in the CLI only</dd>
+              <dd>Local samples · Discovery and CLI</dd>
             </div>
             <div>
               <dt>Live integrations and execution</dt>

@@ -6,7 +6,7 @@ import type { PageHandler } from "./http.js";
 const directory = new URL("./web/", import.meta.url);
 const filePath = /^(?:[a-z0-9_.-]+\/)*[a-z0-9_.-]+$/iu;
 const assetUrl =
-  /^\/_app\/immutable\/(?:chunks\/[A-Za-z0-9_-]{8,}\.js|(?:assets|entry|nodes)\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{8,}\.(?:js|css))$/u;
+  /^\/_app\/immutable\/(?:assets\/(?:manrope|plex-mono)\.[A-Za-z0-9_-]{8,}\.woff2|assets\/(?:factory-at-dusk|factory-mark|owners|members|summary|totals)\.[A-Za-z0-9_-]{8,}\.svg|chunks\/[A-Za-z0-9_-]{8,}\.js|(?:assets|entry|nodes)\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{8,}\.(?:js|css))$/u;
 const hexHash = /^[a-f0-9]{64}$/u;
 
 interface Manifest {

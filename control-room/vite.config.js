@@ -42,5 +42,5 @@ export default defineConfig({
       version: { pollInterval: 0 },
     }),
   ],
-  build: { sourcemap: false },
+  build: { sourcemap: false, assetsInlineLimit: 0 },
 });

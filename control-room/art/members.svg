@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 152">
+<defs>
+<linearGradient id="steel" x2=".3" y2="1"><stop stop-color="#759d9c"/><stop offset=".38" stop-color="#365355"/><stop offset="1" stop-color="#14272c"/></linearGradient>
+<linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#ffe3a7"/><stop offset=".43" stop-color="#fabe76"/><stop offset="1" stop-color="#b55a32"/></linearGradient>
+<linearGradient id="jade" x2=".2" y2="1"><stop stop-color="#b4f9de"/><stop offset=".45" stop-color="#60d4bd"/><stop offset="1" stop-color="#217877"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#7fe6c8" stop-opacity=".18"/><stop offset="1" stop-color="#7fe6c8" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="120" cy="82" rx="118" ry="70" fill="url(#glow)"/>
+<ellipse cx="120" cy="132" rx="73" ry="9" opacity=".23"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(81 77) rotate(-15)">
+<rect x="-44" y="-46" width="88" height="103" rx="12" fill="#0e2326" stroke="#476464" stroke-width="2"/>
+<rect x="-44" y="-51" width="88" height="103" rx="12" fill="url(#steel)" stroke="#98b8ac"/>
+<rect x="-37" y="-44" width="74" height="89" rx="8" fill="#203336" stroke="#79948c"/>
+<path d="M-10-36H10" stroke="#0e1b1e" stroke-width="6"/>
+<path d="M-10-34H10" stroke="#608280" stroke-width="2"/>
+<path d="M-5-37V-54Q-5-60 0-60T5-54V-37Z" fill="url(#gold)" stroke="#ffc38a"/>
+<g fill="url(#gold)"><circle cy="-10" r="14"/><path d="M-25 23Q-24 6 0 6T25 23V27H-25Z"/></g>
+<path d="M-17 35H17" stroke="#69908d" stroke-width="3"/></g><g transform="translate(153 75) rotate(11)">
+<rect x="-44" y="-46" width="88" height="103" rx="12" fill="#0e2326" stroke="#476464" stroke-width="2"/>
+<rect x="-44" y="-51" width="88" height="103" rx="12" fill="url(#steel)" stroke="#98b8ac"/>
+<rect x="-37" y="-44" width="74" height="89" rx="8" fill="#203336" stroke="#79948c"/>
+<path d="M-10-36H10" stroke="#0e1b1e" stroke-width="6"/>
+<path d="M-10-34H10" stroke="#608280" stroke-width="2"/>
+<path d="M-5-37V-54Q-5-60 0-60T5-54V-37Z" fill="url(#gold)" stroke="#ffc38a"/>
+<g fill="url(#jade)"><circle cy="-10" r="14"/><path d="M-25 23Q-24 6 0 6T25 23V27H-25Z"/></g>
+<path d="M-17 35H17" stroke="#69908d" stroke-width="3"/></g>
+</g></svg>

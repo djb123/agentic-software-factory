@@ -84,7 +84,7 @@ commands, live targets or real publication permissions enter this design.
 
 ### Private deadline disclosure (#68)
 
-Only authenticated no-store state or successful activity exposes the [versioned timing block](local-control-room.md#protected-timing-68).
+Only authenticated no-store state (including command projections) or successful activity exposes the [versioned timing block](local-control-room.md#protected-timing-68).
 A bearer can infer approximate launch age and reset count. Never expose these
 in shell data, errors, URLs, storage or logs. No wall timestamps or client
 authority: one server monotonic sample governs admission and all durations.

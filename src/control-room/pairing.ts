@@ -1,3 +1,5 @@
+import { discoveryOwner } from "./discovery.js";
+import type { Command } from "./protocol.js";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { PairReply, SessionTiming } from "./protocol.js";
 
@@ -14,6 +16,17 @@ function digest(value: string) {
 }
 
 export function pairingState(now: () => number) {
+  let workflow = discoveryOwner();
+  let sampleTimer: NodeJS.Timeout | undefined;
+  function scheduleSample(at: number) {
+    clearTimeout(sampleTimer);
+    const sample = workflow.clock(at);
+    if (sample)
+      sampleTimer = setTimeout(
+        () => scheduleSample(now()),
+        Math.ceil(sample.remainingMs),
+      ).unref();
+  }
   let absolute = 0;
   let idle = 0;
   let cooldownEnd = 0;
@@ -34,8 +47,10 @@ export function pairingState(now: () => number) {
   }
 
   function timing(at: number): SessionTiming {
+    const sample = workflow.clock(at);
     return {
       schemaVersion: 2,
+      ...(sample ? { sample } : {}),
       cooldownRemainingMs: Math.max(0, Math.min(minute, cooldownEnd - at)),
       idleGeneration,
       idleRemainingMs: Math.min(idleLifetime, idle - at),
@@ -58,6 +73,7 @@ export function pairingState(now: () => number) {
   }
 
   function revoke() {
+    workflow.clearDisplay();
     attempts = [];
     issued = undefined;
     paired = undefined;
@@ -101,6 +117,16 @@ export function pairingState(now: () => number) {
       resetIdle(at);
       return { bearer, expiresInMs: Math.ceil(Math.min(idle, absolute) - at) };
     },
+    snapshot(auth: string | undefined, command?: Command) {
+      const at = authorizedAt(auth);
+      if (at === undefined) return;
+      const result = command ? workflow.execute(command, at) : undefined;
+      if (result?.accepted) {
+        resetIdle(at);
+        scheduleSample(at);
+      }
+      return { result, state: { ...workflow.state(at), timing: timing(at) } };
+    },
     authorizedTiming(authorization: string | undefined) {
       const at = authorizedAt(authorization);
       return at === undefined ? undefined : timing(at);
@@ -139,6 +165,8 @@ export function pairingState(now: () => number) {
     },
     revoke() {
       revoke();
+      clearTimeout(sampleTimer);
+      workflow = discoveryOwner();
       absolute = idle = 0;
     },
   };

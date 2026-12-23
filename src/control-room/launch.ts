@@ -172,7 +172,7 @@ export async function launchControlRoom() {
       launcher: "ready",
       uiBuild: "matched",
       terminal: "interactive",
-      fixtures: "cli-only",
+      fixtures: "local",
       integrations: "unavailable",
       credentials: "unchecked",
     },

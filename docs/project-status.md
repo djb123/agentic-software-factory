@@ -1,6 +1,6 @@
 # Agentic Software Factory project status
 
-## Working on main
+## Current capabilities
 
 The [CLI](factory-cli.md) runs local simulations with deterministic orchestration,
 the [Discovery core](discovery-core.md) and foundational skills. UI and UX have
@@ -14,14 +14,14 @@ meaningful activity and **Stay connected** can reset ten-minute idle access
 in local simulation. Revocation, the original hour cap and the independent
 five-minute sample limit remain unchanged. Reassess before live integrations.
 
+[Interactive Discovery](control-room-slice-2.md) supports local sample ideas
+and issues through exact review, not approval or publication. The prototype
+is not shipped. Broader session instrumentation is tracked separately in
+[#75](https://github.com/djb123/agentic-software-factory/issues/75).
+
 ## Next priorities
 
-1. [#65 — Interactive visual Discovery](https://github.com/djb123/agentic-software-factory/issues/65).
-   The visual prototype shows responsive illustrated choices, decision navigation and
-   a live specification. The design uses brick, dark steel, amber lighting and
-   turquoise instruments. The maintainer holds `Factory-Discovery-65.zip`
-   locally. These interactions are still planned for the Control Room.
-2. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
+1. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
 
 ## Starting a session
 

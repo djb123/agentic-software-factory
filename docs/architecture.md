@@ -1,6 +1,6 @@
 # Living architecture specification
 
-Status: functional simulation CLI, shared domain and synthetic execution engine with a separate experimental Codex spike and a local Control Room launch shell; product direction
+Status: functional simulation CLI, shared domain and synthetic execution engine with a separate experimental Codex spike and local Control Room Discovery through exact review; product direction
 approved by [Issue #7](https://github.com/djb123/agentic-software-factory/issues/7),
 with Phase 1 interfaces defined by [Issue #9](https://github.com/djb123/agentic-software-factory/issues/9),
 lightweight discovery direction accepted in [ADR 0006](adr/0006-phase-1-lightweight-discovery.md),
@@ -168,9 +168,9 @@ initial orchestration engine while preserving those execution boundaries.
 [ADR 0003](adr/0003-phase-1-local-ui-and-shared-core.md) extends ADR 0002 without
 replacing its CLI-first, local-first, developer-owned authentication or product
 independence principles. After the functional CLI workflow, Phase 1 delivers a
-minimal local SvelteKit application using Svelte 5, launched by the proposed
+minimal local SvelteKit application using Svelte 5, launched by the
 `factory ui` command. The factory must remain fully usable through the CLI alone.
-The simulation CLI and the first safe-launch Control Room shell exist. Under ADR 0005,
+The simulation CLI and interactive Control Room Discovery exist. Under ADR 0005,
 the initial UI can use simulation after the CLI; it need not wait for real provider dispatch.
 
 The minimal UI scope is:
@@ -224,8 +224,11 @@ and [threat model](local-control-room-threat-model.md). The maintainer accepted
 the design after final independent architecture and security review.
 [Issue #56](https://github.com/djb123/agentic-software-factory/issues/56) implements
 only the first slice: foreground launch, terminal pairing, setup/readiness and
-empty states. No browser workflow commands or fixture owner are present. See
-the [Slice 1 implementation and verification notes](control-room-slice-1.md).
+empty states. [Slice 2](control-room-slice-2.md)
+adds one launch-local fixture owner and bounded receipts. The same controller
+as the CLI admits decisions and generates drafts. Only an explicit review
+command returns issue details; no approval or publication handle crosses HTTP.
+For launch verification see the [Slice 1 implementation and verification notes](control-room-slice-1.md).
 The [Issue #58 evaluation](control-room-pairing.md) recommends retaining manual
 pairing and testing expiry warnings; it changes neither policy nor runtime.
 [Issue #67](control-room-session.md#pair-once) implements manual entry and
@@ -445,8 +448,7 @@ alternative for future selective reevaluation under the triggers above.
    tested. The [discovery and publication contracts](discovery-core.md) are fixture-only.
    The local simulation CLI and diagnostics are available. The
    [Control Room boundary](adr/0007-local-control-room-boundary.md) is accepted;
-   the safe-launch and shell slice has been implemented for review. Browser
-   fixture workflows require later slices. Pursue a separately approved
+   the browser supports local samples through review only. Pursue a separately approved
    Codex acceptance milestone before enabling supervised provider execution.
    Demonstrate one approved issue as a
    tested, independently reviewed PR only after execution and trusted GitHub

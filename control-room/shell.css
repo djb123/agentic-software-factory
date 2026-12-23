@@ -47,8 +47,8 @@ h2 {
 }
 
 .skip {
-  position: absolute;
-  z-index: 3;
+  position: fixed;
+  z-index: 5;
   top: 0.5rem;
   left: 0.5rem;
   transform: translateY(-150%);
@@ -348,4 +348,133 @@ dd {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+@font-face {
+  font-family: Manrope;
+  src: url("./vendor/fonts/manrope.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plex Mono";
+  src: url("./vendor/fonts/plex-mono.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+:root[data-theme="dark"] {
+  --floor: #101617;
+  --graphite: #151d1e;
+  --panel: #192123;
+  --paper: #f5f2e9;
+  --teal: #78e4cd;
+  --amber: #f2b978;
+}
+body {
+  font-family: Manrope, system-ui, sans-serif;
+}
+.stamp {
+  background: url("./art/factory-mark.svg") center/contain no-repeat;
+  box-shadow: none;
+  border: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.masthead:has(+ .paired) {
+  padding: 0.85rem 2.25vw;
+  border-bottom: 0;
+  box-shadow: none;
+}
+.masthead:has(+ .paired) .brand p {
+  display: none;
+}
+.frame.paired {
+  display: block;
+  padding: 0;
+  max-width: 110rem;
+}
+.paired > nav {
+  flex-direction: row;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0 2vw 0.6rem;
+  border-bottom: 1px solid #303b3d;
+  background: var(--graphite);
+  font-size: 0.86rem;
+}
+.paired > nav button {
+  padding: 0.5rem 0.8rem;
+}
+html {
+  scrollbar-gutter: stable;
+}
+.paired:not(.discovery) main {
+  padding: clamp(1rem, 4vw, 3rem);
+  max-width: 80rem;
+  margin: auto;
+}
+.paired > nav button {
+  font-weight: 700;
+}
+.masthead:has(+ .paired) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+html {
+  scroll-padding-top: 5rem;
+}
+@media (max-height: 460px) {
+  .masthead:has(+ .paired) {
+    padding-block: 0.25rem;
+  }
+}
+.discovery main {
+  display: flex;
+  flex-direction: column;
+}
+.discovery .session {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  font-size: 0.83rem;
+  margin: 1rem 3vw;
+  padding: 1rem;
+}
+.discovery .session h2 {
+  font-size: 0.9rem;
+}
+.discovery .session p,
+.discovery .stay {
+  margin: 0;
+}
+.discovery .status:not(.spoken):not(:empty) {
+  padding: 1rem 3vw;
+  margin: 0;
+}
+
+@media (max-width: 650px) {
+  .paired > nav {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 0.25rem 0.2rem 0.5rem;
+  }
+  .masthead:has(+ .paired) {
+    padding: 0.7rem 5%;
+  }
+  .paired > nav button {
+    font-size: clamp(0.75rem, 3.5vw, 0.875rem);
+    padding: 0.35rem 0.35rem;
+    flex: auto;
+  }
+  .mode {
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 32rem) {
+  .long-name {
+    display: none;
+  }
 }

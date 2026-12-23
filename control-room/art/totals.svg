@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 152">
+<defs>
+<linearGradient id="steel" x2=".3" y2="1"><stop stop-color="#759d9c"/><stop offset=".38" stop-color="#365355"/><stop offset="1" stop-color="#14272c"/></linearGradient>
+<linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#ffe3a7"/><stop offset=".43" stop-color="#fabe76"/><stop offset="1" stop-color="#b55a32"/></linearGradient>
+<linearGradient id="jade" x2=".2" y2="1"><stop stop-color="#b4f9de"/><stop offset=".45" stop-color="#60d4bd"/><stop offset="1" stop-color="#217877"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#7fe6c8" stop-opacity=".18"/><stop offset="1" stop-color="#7fe6c8" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="120" cy="82" rx="118" ry="70" fill="url(#glow)"/>
+<ellipse cx="120" cy="132" rx="73" ry="9" opacity=".23"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(-8 120 78)"><rect x="61" y="24" width="118" height="109" rx="9" fill="#14272c" stroke="#587976" stroke-width="3"/>
+<rect x="60" y="17" width="118" height="110" rx="9" fill="url(#steel)" stroke="#97b9af" stroke-width="2"/>
+<rect x="68" y="26" width="102" height="92" rx="5" fill="#162829"/>
+<path d="M80 40h46" stroke="#f6c182" stroke-width="6"/><circle cx="156" cy="40" r="4" fill="#9af4d6"/><path d="M88 103V86M118 103V72" stroke="url(#jade)" stroke-width="17"/><path d="M148 103V58" stroke="url(#gold)" stroke-width="17"/></g>
+</g></svg>
