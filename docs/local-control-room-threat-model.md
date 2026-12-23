@@ -73,7 +73,7 @@ commands, live targets or real publication permissions enter this design.
   it expires or is revoked at the server. No cross-tab synchronization or
   storage; a second unpaired tab can read only the shell, never fixture state.
 - The process expires after 10 minutes idle (from readiness, successful pairing,
-  or last newly accepted explicit command under the original policy) or 60 minutes absolute. The paired
+  accepted activity or a newly accepted explicit command) or 60 minutes absolute. The paired
   bearer expires with that deadline; terminal code reissue, reading,
   duplication, polling and failed requests do not extend it. Independently
   apply the current five-minute demo lifetime from fixture start. Use
@@ -84,24 +84,23 @@ commands, live targets or real publication permissions enter this design.
 
 ### Private deadline disclosure (#68)
 
-Only authenticated no-store state exposes the [versioned timing block](local-control-room.md#protected-timing-68).
-A bearer can infer approximate launch age and pairing count. Never expose these
+Only authenticated no-store state or successful activity exposes the [versioned timing block](local-control-room.md#protected-timing-68).
+A bearer can infer approximate launch age and reset count. Never expose these
 in shell data, errors, URLs, storage or logs. No wall timestamps or client
 authority: one server monotonic sample governs admission and all durations.
 Pair retains only its effective bound alongside the bearer. Reads do not renew.
 Hide private timing with the projection on uncertainty, reject stale replies,
 and forget both with access. Local estimates can end early or pause during sleep;
-require a protected read on return. No new endpoint or budget.
+require a protected read on return.
 
 ### Local simulation renewal decision
 
 [ADR 0008](adr/0008-active-use-renewal.md) additionally permits a newly
 admitted [activity signal](control-room-session.md#server-admission-not-a-heartbeat)
 to reset idle only. The linked admission checks, cooldown, replay rules and
-per-bearer budget apply in addition to the gate below. No activity route is
-enabled today. Timing stays private; cadence may reveal approximate activity.
+per-bearer budget apply in addition to the gate below. Timing stays private; cadence may reveal approximate activity.
 A stolen bearer can sustain access until the original hour cap unless revoked.
-The maintainer accepted this risk only for local simulation. Reassess before
+The maintainer accepted this risk only for local simulation. Require a new decision before
 live integrations. Neither reads nor retries renew; sample expiry is unchanged.
 
 ## Request admission
@@ -124,6 +123,7 @@ for this gate.
 | Shell and fixed asset allowlist | GET/HEAD for the unpaired static app shell and known immutable build assets. The shell contains no SSR session or dynamic readiness data and need not authenticate to display pairing UI. All go through the host/peer gate.                 | Origin if present must equal the local origin; top-level navigation without Origin can show only the shell. No directory reads, repository files, private/source map assets, arbitrary SPA fallbacks for data paths or unguarded framework-generated data endpoints. |
 | `POST /api/v1/pair`             | Exact single `Origin` equal to `http://127.0.0.1:<bound-port>`, JSON content type, valid unconsumed terminal code.                                                                                                                           | Missing or `null` Origin, cross-origin requests (even another loopback port), form or plain-text bodies, invalid code; no credentials in query parameters.                                                                                                           |
 | `GET /api/v1/state`             | Valid bearer on every request. Origin may be absent for same-origin GET, but when present it must be a single exact match. A present Fetch Metadata site value must be same-origin on all API requests; absence does not waive other checks. | No credential fallback or state change via GET/HEAD. No public status endpoint with fixture data, private SSR/prefetch, read-side renewal or write side effects.                                                                                                     |
+| `POST /api/v1/activity`         | Exact Origin, current bearer, strict JSON ≤1 KiB, expected idle generation only.                                                                                                                                                             | Reject stale, expired, early or excess signals. No workflow effects.                                                                                                                                                                                                 |
 | `POST /api/v1/commands`         | Exact Origin, valid bearer, JSON content type, strict envelope, under limits, current server ownership and explicit intent.                                                                                                                  | Reject missing/null/malformed/duplicated/mismatched Origin or bearer, stale ownership and extra fields. Reject all preflights and do not emit cross-origin allow headers, including on errors.                                                                       |
 
 Do not serve alternate URLs for development assets or implicit routes. On

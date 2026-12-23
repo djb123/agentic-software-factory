@@ -126,10 +126,10 @@ All five authenticated state reads succeeded and Discovery stayed selected.
 That reproduces the browser event sequence, not the maintainer's exact
 browser or OS workflow; the reported re-pair was not reproduced.
 
-The launch expires ten minutes after readiness or the latest successful
-pairing, whichever is later, and never later than 60 minutes after readiness.
-There are no qualifying browser commands in Slice 1. Reads, app switching,
-navigation and code reissue alone do not renew it. The server still makes all
+The launch expires ten minutes after readiness, successful pairing or accepted
+activity, whichever is latest, and never later than 60 minutes after readiness.
+There are no qualifying browser commands in Slice 1. Reads, app switching
+and code reissue alone do not renew it. The server still makes all
 authorization decisions. The browser now uses the earliest bound from pairing and
 authenticated state timing to clear local state at the known deadline, without saving the bearer or
 adding polling. It distinguishes a rejected bearer (a new terminal code can
@@ -166,9 +166,34 @@ node dist/cli/main.js ui
 Synthetic clock tests cover sample order and ties. #65 still needs real fixture
 start/end, verified terminal outcome, sample action blocking, inline editor
 warnings, draft discard and same-revision text, selection and caret recovery.
-Activity renewal and duration trials are not part of this slice.
+The duration trial remains separate.
 
-### Timeout and session-status proposals
+### Manual accessibility checklist (#69)
+
+Use the foreground launch above. Exercise these checks with keyboard only and
+again with VoiceOver. These are manual checks, not completed acceptance.
+
+- [ ] At narrow width, 200% zoom and increased contrast, locate Stay connected
+      in Session deadlines from every section. Check focus outline and wrapping.
+- [ ] Read silently through the two-minute warning. Expect one polite warning,
+      no ticking speech or focus jump. Tab to Stay connected and press Enter.
+      If Tab already reset idle, confirm “Already extended” without losing focus.
+- [ ] Activate while pending and during cooldown. Check visible feedback and
+      a concise spoken result without duplicate sends. Scroll after a minute:
+      the estimate changes quietly. Switch apps and verify before resuming.
+- [ ] Check a lost response: only a protected read can confirm new timing.
+      Verify retry guidance on outage, focus recovery and no automatic resend.
+- [ ] Near the original hour, confirm the limit takes precedence, cannot be
+      extended and provides restart guidance. Reissue in Terminal on a separate
+      run and verify the old tab cannot renew.
+
+Independent agent reviews (working diff from 85a454d): security verified the
+post-body gate, revocation and bounded timing after correcting fractional
+clock rounding. UI and UX separately rechecked visible, expiring feedback
+beside the button, stable help and preservation of newly exposed warnings.
+These source reviews do not certify assistive technology output.
+
+### Historical timeout and session-status proposals (before ADR 0008)
 
 These are UX proposals, not changes to ADR 0007 or authorization.
 

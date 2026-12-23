@@ -126,7 +126,8 @@ nav {
   gap: 0.45rem;
   align-self: start;
 }
-nav button {
+nav button,
+.stay {
   appearance: none;
   min-block-size: 2.75rem;
   border: 1px solid transparent;
@@ -138,6 +139,13 @@ nav button {
   font: inherit;
   cursor: pointer;
 }
+.stay {
+  margin-top: 0.65rem;
+  color: var(--teal);
+  border-color: currentColor;
+  font-weight: 700;
+}
+.stay:hover,
 nav button:hover {
   color: var(--teal);
   background: var(--graphite);

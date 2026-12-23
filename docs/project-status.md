@@ -2,28 +2,26 @@
 
 ## Working on main
 
-As of [PR #71](https://github.com/djb123/agentic-software-factory/pull/71),
-the [CLI](factory-cli.md) runs local simulations with deterministic orchestration,
+The [CLI](factory-cli.md) runs local simulations with deterministic orchestration,
 the [Discovery core](discovery-core.md) and foundational skills. UI and UX have
 separate review skills. Live provider execution and GitHub delivery remain
 outside the simulation.
 
 The [Control Room](../README.md#local-control-room) uses SvelteKit, Svelte 5
 and Simar UI CSS. It supports terminal pairing, local readiness checks and
-accessible session warnings.
+accessible session warnings. Under [ADR 0008](adr/0008-active-use-renewal.md),
+meaningful activity and **Stay connected** can reset ten-minute idle access
+in local simulation. Revocation, the original hour cap and the independent
+five-minute sample limit remain unchanged. Reassess before live integrations.
 
 ## Next priorities
 
-1. [#69 — Activity-based session renewal](https://github.com/djb123/agentic-software-factory/issues/69).
-   [ADR 0008](adr/0008-active-use-renewal.md) approves meaningful activity and
-   **Stay connected** for local simulation only. Implementation is pending.
-   The one-hour cap and revocation still apply.
-2. [#65 — Interactive visual Discovery](https://github.com/djb123/agentic-software-factory/issues/65).
+1. [#65 — Interactive visual Discovery](https://github.com/djb123/agentic-software-factory/issues/65).
    The visual prototype shows responsive illustrated choices, decision navigation and
    a live specification. The design uses brick, dark steel, amber lighting and
    turquoise instruments. The maintainer holds `Factory-Discovery-65.zip`
    locally. These interactions are still planned for the Control Room.
-3. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
+2. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
 
 ## Starting a session
 

@@ -7,7 +7,7 @@
 [ADR 0008](adr/0008-active-use-renewal.md) adds a local simulation exception
 to command-only idle renewal. The [session design](control-room-session.md)
 specifies timing responses and serialized activity admission outside workflow
-commands. The route is not implemented. Reassess before live integrations.
+commands. Issue #69 implements this route. Reassess before live integrations.
 
 This is the accepted design against the [guided CLI](factory-cli.md) and
 [discovery/publication core](discovery-core.md), not a server or an implementation
@@ -18,14 +18,23 @@ continues to work on its own.
 
 At authenticated state admission the launch owner checks the bearer and both
 deadlines synchronously with one monotonic sample. Return no-store
-`timing: { schemaVersion: 1, idleGeneration, idleRemainingMs, absoluteRemainingMs, sample?: { sessionId, remainingMs } }`
+`timing: { schemaVersion: 2, cooldownRemainingMs, idleGeneration, idleRemainingMs, absoluteRemainingMs, sample?: { sessionId, remainingMs } }`
 inside state. Report raw idle even beyond the cap; include sample only for an
 active fixture, from that same instant (none in the shell). Generation starts
-at zero on readiness and advances on each successful pairing, not code issue
+at zero on readiness and advances on each successful pairing or accepted reset, not code issue
 or reads. The original hour never moves. Pair returns only bearer and effective
 access lifetime. Bound local estimates from request start, never lengthen an
 unchanged deadline, and recheck on return without polling. Follow the
 [warning and recovery rules](control-room-session.md#what-ends-next).
+
+In local simulation, POST /api/v1/activity accepts only
+`{ expectedIdleGeneration }` and returns the timing block alone. Count authenticated
+attempts before reading the body. After framing, synchronously check ownership,
+stop, deadlines, generation and cooldown and commit without yielding, in the
+same event loop as reissue and shutdown. No command endpoint exists yet:
+a future newly accepted command must call the owner’s recordAcceptedCommand in this lane
+(staling earlier signals); activity never invalidates command versions.
+See [admission and recovery](control-room-session.md#server-admission-not-a-heartbeat).
 
 ## Shell and guided flow
 

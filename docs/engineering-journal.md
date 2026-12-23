@@ -1233,3 +1233,12 @@ deduplicated speech. No polling, activity renewal or new workflow. Focused
 clock, launcher and Chromium checks exercised warnings, concealment and stale
 responses. [Human acceptance and deferred editor cases](control-room-slice-1.md#session-and-voiceover-acceptance-68)
 remain separate from automated evidence.
+
+## 2026-12-22 — Local active use ([#69](https://github.com/djb123/agentic-software-factory/issues/69))
+
+Implemented generation-only renewal under ADR 0008. A protected read after
+a lost response establishes current timing, not who reset it. Independent
+review caught a fractional cooldown boundary and competing warning and
+confirmation text. Keep a stable button, brief visible feedback and one
+polite announcement. See the [manual checklist](control-room-slice-1.md#manual-accessibility-checklist-69).
+No duration trial, Discovery workflow or live integration was added.

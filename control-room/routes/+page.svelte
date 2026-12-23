@@ -4,6 +4,7 @@
   import type {
     ControlRoomState,
     PairReply,
+    SessionTiming,
   } from "../../src/control-room/protocol.js";
   import {
     estimate,
@@ -53,7 +54,19 @@
   let blurred = false;
   let firstRead = false;
 
+  let pending = $state(false);
+  let requested = false;
+  let feedback = $state("");
+  let feedbackUntil = 0;
+  let initialGeneration = 0;
+  let retryAt = 0;
+  let cooldown = $state(0);
+  let stayButton: HTMLButtonElement | undefined = $state();
+
   function cancelRead() {
+    feedback = "";
+    pending = false;
+    requested = false;
     generation++;
     inFlight?.abort();
     inFlight = undefined;
@@ -64,6 +77,7 @@
     cancelRead();
     clearTimeout(expiryTimer);
     expiryTimer = undefined;
+    retryAt = cooldown = 0;
     expiresAt = undefined;
     status = undefined;
     deadlines = undefined;
@@ -99,6 +113,11 @@
     if (expiresAt === undefined || expireIfDue()) return;
     let delay = expiresAt - now;
     if (deadlines && projection && inForeground()) {
+      cooldown = Math.max(0, Math.ceil((retryAt - now) / 1000));
+      if (feedback && now >= feedbackUntil) {
+        feedback = "";
+        message = "";
+      }
       status = describe(deadlines, now, spoken);
       if (status.announcement)
         message = (initial ? pairedMessage + " " : "") + status.announcement;
@@ -182,6 +201,10 @@
       )
         throw new Error("Unexpected shell state");
       deadlines = estimate(result.timing, started, expiresAt, deadlines);
+      retryAt = Math.max(
+        retryAt,
+        performance.now() + result.timing.cooldownRemainingMs,
+      );
       expiresAt = Math.min(deadlines.idle, deadlines.cap);
       if (expireIfDue()) return;
       const focusWasOnRetry = document.activeElement === retryButton;
@@ -189,7 +212,10 @@
       projection = result;
       offline = false;
       firstRead = false;
-      if (initial) message = pairedMessage;
+      if (initial) {
+        initialGeneration = deadlines.generation;
+        message = pairedMessage;
+      }
       scheduleExpiry(initial);
       if (initial || focusWasOnRetry) await restoreHeading(receivedFor);
     } catch {
@@ -200,6 +226,184 @@
     } finally {
       if (receivedFor === generation) checking = false;
     }
+  }
+
+  function reportRenewal(label: string, warning = "") {
+    if (!status) return;
+    feedback = label + ".";
+    feedbackUntil = Math.min(
+      performance.now() + 15_000,
+      cooldown ? retryAt : Infinity,
+    );
+    message = [
+      feedback,
+      status.lead + ".",
+      status.times + " (estimated).",
+      warning,
+    ].join(" ");
+  }
+
+  async function activity(explicit = false) {
+    if (
+      !bearer ||
+      !projection ||
+      !deadlines ||
+      !inForeground() ||
+      expireIfDue()
+    )
+      return;
+    if (pending) {
+      if (explicit) {
+        requested = true;
+        message = "Checking connection…";
+      }
+      return;
+    }
+    const started = performance.now();
+    if (deadlines.idle >= deadlines.cap) {
+      if (explicit) reportRenewal("The launch limit cannot be extended");
+      return;
+    }
+    if (started < retryAt || deadlines.idle - started > 540_000) {
+      if (explicit)
+        reportRenewal(
+          deadlines.generation > initialGeneration &&
+            deadlines.idle - started > 540_000
+            ? "Already extended"
+            : "Please wait for the cooldown",
+        );
+      return;
+    }
+
+    const epoch = generation;
+    const expectedIdleGeneration = deadlines.generation;
+    const abort = new AbortController();
+    inFlight = abort;
+    feedback = "";
+    pending = true;
+    requested = explicit;
+    if (explicit) message = "Checking connection…";
+    try {
+      const response = await request("/api/v1/activity", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + bearer,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expectedIdleGeneration }),
+        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(5500)]),
+      });
+      if (epoch !== generation || expireIfDue() || !inForeground()) return;
+      if (response.status === 401) {
+        forget();
+        message = "Pairing no longer valid. Check the launcher terminal.";
+        focusPairing = true;
+        await restoreHeading(generation);
+        return;
+      }
+      if (response.status === 429) {
+        const delay = Number(response.headers.get("Retry-After"));
+        retryAt = Math.max(
+          retryAt,
+          performance.now() + 1000 * (delay > 0 && delay <= 60 ? delay : 60),
+        );
+        scheduleExpiry();
+        if (requested)
+          reportRenewal("Please wait for the cooldown", status?.announcement);
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const timing = (await response.json()) as SessionTiming;
+      if (epoch !== generation || expireIfDue() || !inForeground()) return;
+      if (
+        expiresAt === undefined ||
+        timing.sample !== undefined ||
+        timing.idleGeneration !== expectedIdleGeneration + 1
+      )
+        throw new Error();
+      deadlines = estimate(timing, started, expiresAt, deadlines);
+      expiresAt = Math.min(deadlines.idle, deadlines.cap);
+      retryAt = performance.now() + 60_000;
+      message = "";
+      scheduleExpiry();
+      if (requested) reportRenewal("Idle timer extended", status?.announcement);
+    } catch {
+      if (epoch !== generation || expireIfDue() || !inForeground()) return;
+      const confirm = requested;
+      const restore = document.activeElement === stayButton;
+      const read = readState();
+      const readEpoch = generation;
+      await read;
+      if (
+        generation !== readEpoch ||
+        !projection ||
+        !deadlines ||
+        !inForeground()
+      )
+        return;
+      if (confirm)
+        reportRenewal(
+          deadlines.generation > expectedIdleGeneration
+            ? "Already extended"
+            : "Extension not confirmed",
+          status?.announcement,
+        );
+      await tick();
+      if (
+        restore &&
+        generation === readEpoch &&
+        document.activeElement === document.body
+      )
+        stayButton?.focus();
+    } finally {
+      if (epoch === generation) {
+        pending = false;
+        requested = false;
+      }
+    }
+  }
+
+  function interaction(event: Event) {
+    if (!event.isTrusted || !projection || event.defaultPrevented) return;
+    if (event instanceof KeyboardEvent) {
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        ![
+          "Tab",
+          "ArrowUp",
+          "ArrowDown",
+          "ArrowLeft",
+          "ArrowRight",
+          "Home",
+          "End",
+          "PageUp",
+          "PageDown",
+          " ",
+        ].includes(event.key)
+      )
+        return;
+      if (
+        event.key === " " &&
+        event.target instanceof Element &&
+        event.target.closest("button,input,textarea,select,[contenteditable]")
+      )
+        return;
+    } else if (event.type === "click") {
+      // Opt in only non-command controls; submit, retry and renewal own their gestures.
+      if (!(
+        event.target instanceof Element &&
+        event.target.closest("nav button, a.skip")
+      ))
+        return;
+    } else if (
+      event instanceof WheelEvent &&
+      (event.ctrlKey || (!event.deltaX && !event.deltaY))
+    )
+      return;
+    else if (event.type === "input" && !(event instanceof InputEvent)) return;
+    void activity();
   }
 
   function retryState() {
@@ -256,7 +460,7 @@
       )
         throw new Error();
       bearer = reply.bearer;
-      // This deadline only clears local state. Rechecks never extend it, and
+      // This deadline only clears local state. Only a confirmed new generation can extend idle, and
       // the server still enforces its own monotonic expiry on every request.
       expiresAt = started + reply.expiresInMs;
       firstRead = true;
@@ -326,8 +530,13 @@
 
   onMount(() => {
     mounted = true;
+    const events = ["keydown", "click", "wheel", "touchmove", "input"];
+    for (const name of events)
+      document.addEventListener(name, interaction, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      for (const name of events)
+        document.removeEventListener(name, interaction);
       document.removeEventListener("visibilitychange", onVisibility);
       forget();
     };
@@ -404,7 +613,9 @@
     <p
       class="status"
       class:spoken={!!entryError ||
-        (!!projection && !!status?.warning && !!message)}
+        (!!projection &&
+          (!!status?.warning || !!feedback || pending) &&
+          !!message)}
       class:ok={message === pairedMessage}
       role="status"
       aria-live="polite"
@@ -492,9 +703,30 @@
             <p class="limited">{status.warning}</p>
           {/if}
           <p>{status.recovery}</p>
-          {#if status.canReset}
-            {@render replacementHelp()}
-          {/if}
+          <button
+            type="button"
+            class="stay"
+            bind:this={stayButton}
+            aria-describedby="renewal-help"
+            onclick={(event) => {
+              if (event.isTrusted) void activity(true);
+            }}
+          >
+            Stay connected
+          </button>
+          <p id="renewal-help">
+            {pending
+              ? "Checking connection…"
+              : !status.canReset
+                ? "The launch limit cannot be extended."
+                : cooldown
+                  ? "Idle reset is cooling down."
+                  : "Resets idle only."}
+          </p>
+          {#if cooldown && status.canReset && !pending}<p>
+              Available again in {cooldown} s.
+            </p>{/if}
+          {#if feedback && !pending}<p class="ok">{feedback}</p>{/if}
         </section>
       {/if}
       {#if !projection}
@@ -584,7 +816,7 @@
         </section>
         <section class="panel details">
           <h2>Pair again or stop</h2>
-          {#if !status?.canReset}{@render replacementHelp()}{/if}
+          {@render replacementHelp()}
           <p>Reloading or opening another tab requires a new code.</p>
           <p>
             Press <kbd>Ctrl+C</kbd> in the launcher terminal to stop. Closing the

@@ -10,6 +10,7 @@ import { constants, networkInterfaces } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { controlRoomHttp } from "../src/control-room/http.js";
 import { pairingState } from "../src/control-room/pairing.js";
 
 import { cli, root, running, start } from "./fixtures/control-room-launch.js";
@@ -171,7 +172,8 @@ describe("pairing expiry and renewal", () => {
     expect(last?.expiresInMs).toBe(10_000);
     const authorization = `Bearer ${last?.bearer}`;
     expect(pairing.authorizedTiming(authorization)).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
+      cooldownRemainingMs: 60000,
       idleGeneration: 8,
       idleRemainingMs: 600_000,
       absoluteRemainingMs: 10_000,
@@ -441,7 +443,8 @@ describe.skipIf(process.platform === "win32")(
         "timing",
       );
       expect(JSON.parse(authorized.text).timing).toEqual({
-        schemaVersion: 1,
+        schemaVersion: 2,
+        cooldownRemainingMs: expect.any(Number),
         idleGeneration: 1,
         idleRemainingMs: expect.any(Number),
         absoluteRemainingMs: expect.any(Number),
@@ -683,3 +686,107 @@ describe.skipIf(process.platform === "win32")(
     });
   },
 );
+
+it("gates activity, counts malformed attempts and admits only one concurrent generation", async () => {
+  let now = 0;
+  const owner = pairingState(() => now);
+  owner.ready();
+  const auth = "Bearer " + owner.redeem(owner.reissue()!)!.bearer;
+  const http = controlRoomHttp(
+    { assets: new Set(), policy: "", handle: () => {} },
+    owner,
+    {
+      schemaVersion: 1,
+      simulation: true,
+      version: 0,
+      readiness: {
+        runtime: "test",
+        launcher: "ready",
+        uiBuild: "matched",
+        terminal: "interactive",
+        fixtures: "cli-only",
+        integrations: "unavailable",
+        credentials: "unchecked",
+      },
+      current: null,
+      previous: null,
+      activity: [],
+      receipts: [],
+    },
+    () => {
+      throw new Error("unexpected fatal");
+    },
+    () => {},
+  );
+  http.server.listen(0, "127.0.0.1");
+  await once(http.server, "listening");
+  try {
+    const address = http.server.address();
+    if (!address || typeof address === "string")
+      throw new Error("missing port");
+    const origin = http.bindAuthority(address.port);
+    http.markReady();
+    const send = (
+      body = '{"expectedIdleGeneration":1}',
+      headers: Record<string, string> = {},
+    ) =>
+      call(
+        origin,
+        "/api/v1/activity",
+        {
+          method: "POST",
+          headers: {
+            Origin: origin,
+            Authorization: auth,
+            "Content-Type": "application/json",
+            ...headers,
+          },
+        },
+        body,
+      );
+    expect((await send(undefined, { Origin: "null" })).status).toBe(403);
+    expect(
+      (await send(undefined, { "Sec-Fetch-Site": "cross-site" })).status,
+    ).toBe(403);
+    expect((await send(undefined, { Authorization: "" })).status).toBe(401);
+    expect((await send(" ".repeat(1025))).status).toBe(413);
+    for (const body of [
+      '{"expectedIdleGeneration":1,"text":"draft"}',
+      '{"expectedIdleGeneration":1,"expectedIdleGeneration":1}',
+      '{"expectedIdleGeneration":1.1}',
+      '{"expectedIdleGeneration":-1}',
+      '{"expectedIdleGeneration":9007199254740992}',
+    ]) {
+      const reply = await send(body);
+      expect(reply.status).toBe(400);
+      expect(reply.text).not.toContain("draft");
+    }
+    expect((await send()).headers["retry-after"]).toBe("60");
+    expect((await send()).status).toBe(429);
+    now = 60000;
+    const replies = await Promise.all([send(), send()]);
+    expect(replies.map((r) => r.status).sort()).toEqual([200, 409]);
+    const accepted = replies.find((r) => r.status === 200)!;
+    expect(accepted.headers["cache-control"]).toBe("no-store");
+    expect(JSON.parse(accepted.text)).toEqual(owner.authorizedTiming(auth));
+    expect(
+      JSON.parse(
+        (
+          await call(origin, "/api/v1/state", {
+            headers: { Authorization: auth },
+          })
+        ).text,
+      ),
+    ).toMatchObject({
+      version: 0,
+      current: null,
+      activity: [],
+      receipts: [],
+      timing: { idleGeneration: 2 },
+    });
+    owner.reissue();
+    expect((await send()).status).toBe(401);
+  } finally {
+    await http.stop();
+  }
+});

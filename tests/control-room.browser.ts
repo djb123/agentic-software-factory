@@ -548,3 +548,147 @@ void test(
     }
   },
 );
+
+void test(
+  "active use is gesture-driven, minimal and confirmed by the server",
+  { timeout: 30000 },
+  async () => {
+    const launch = start();
+    const browser = await chromium.launch({
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C" },
+    });
+    try {
+      const origin = await launch.address();
+      const page = await browser.newPage({
+        viewport: { width: 320, height: 720 },
+      });
+      await page.clock.install();
+      let generation = 1;
+      let reads = 0;
+      const signals: string[] = [];
+      const timing = () => ({
+        schemaVersion: 2,
+        idleGeneration: generation,
+        cooldownRemainingMs: 0,
+        idleRemainingMs: 500_000,
+        absoluteRemainingMs: 1_800_000,
+      });
+      await page.route("**/api/v1/state", async (route) => {
+        const response = await route.fetch();
+        reads++;
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), timing: timing() },
+        });
+      });
+      let release!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/v1/activity", async (route) => {
+        signals.push(route.request().postData() ?? "");
+        if (signals.length === 1) await hold;
+        if (signals.length === 3) {
+          await route.fulfill({
+            status: 429,
+            headers: { "Retry-After": "60" },
+          });
+          return;
+        }
+        generation++;
+        if (signals.length === 2) {
+          await route.abort();
+          return;
+        }
+        await route.fulfill({
+          json: {
+            ...timing(),
+            idleRemainingMs: 600_000,
+            cooldownRemainingMs: 60_000,
+          },
+        });
+      });
+      await page.goto(origin);
+      await pair(page, await launch.code(0));
+      const stay = page.getByRole("button", { name: "Stay connected" });
+      const live = page.getByRole("status");
+      await page.clock.fastForward(390_000);
+      await page.mouse.move(50, 50);
+      await stay.focus();
+      await stay.evaluate((el) => {
+        if (el instanceof HTMLElement) el.click();
+        window.scrollTo(0, 200);
+        document.dispatchEvent(new InputEvent("input"));
+      });
+      await page.keyboard.press("a");
+      assert.equal(signals.length, 0);
+      await page.locator("h1").focus();
+      await page.keyboard.press("Tab");
+      await page
+        .getByText("Checking connection…", { exact: true })
+        .first()
+        .waitFor();
+      assert.ok(await stay.evaluate((el) => el === document.activeElement));
+      await page.keyboard.press("Enter");
+      await page.mouse.wheel(0, 100);
+      await live.filter({ hasText: "Checking connection" }).waitFor();
+      release();
+      await live.filter({ hasText: "Idle timer extended" }).waitFor();
+      await page.keyboard.press("Enter");
+      await live.filter({ hasText: "Already extended" }).waitFor();
+      assert.ok(await stay.evaluate((el) => el === document.activeElement));
+      assert.equal(signals.length, 1);
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+      );
+      await page.clock.fastForward(61_000);
+      assert.equal(signals.length, 1);
+      await page.keyboard.press("Enter");
+      await live.filter({ hasText: "Already extended" }).waitFor();
+      assert.equal(reads, 2);
+      assert.equal(signals.length, 2);
+      await page.mouse.wheel(0, 100);
+      await page.getByText(/Available again in/u).waitFor();
+      await setHidden(page, true);
+      await page.keyboard.press("ArrowDown");
+      await setHidden(page, false);
+      await stay.waitFor();
+      await stay.click();
+      assert.equal(signals.length, 3);
+      await page.clock.fastForward(61_000);
+      await page.evaluate(() => {
+        const input = document.createElement("textarea");
+        document.body.append(input);
+        input.focus();
+      });
+      await page.keyboard.insertText("private draft");
+      await page.getByText(/Available again in/u).waitFor();
+      assert.deepEqual(
+        signals,
+        [1, 2, 3, 3].map((expectedIdleGeneration) =>
+          JSON.stringify({ expectedIdleGeneration }),
+        ),
+      );
+      assert.deepEqual(
+        await page.evaluate(() => [
+          localStorage.length,
+          sessionStorage.length,
+          document.cookie,
+        ]),
+        [0, 0, ""],
+      );
+      assert.doesNotMatch(
+        launch.diagnostics(),
+        /private draft|expectedIdleGeneration/u,
+      );
+    } finally {
+      await browser.close();
+      launch.child.stdin.write("\x03");
+      launch.child.stdin.end();
+      await launch.closed;
+    }
+  },
+);
