@@ -692,3 +692,290 @@ void test(
     }
   },
 );
+
+void test(
+  "paired Discovery decisions, exact display, focus recovery and sample lifecycle",
+  { timeout: 40000 },
+  async () => {
+    const browser = await chromium.launch({
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C" },
+    });
+    const launch = start();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 960 },
+      });
+      page.setDefaultTimeout(6000);
+      const origin = await launch.address();
+      const external: string[] = [];
+      page.on("request", (req) => {
+        if (new URL(req.url()).origin !== origin)
+          external.push(req.resourceType());
+      });
+      await page.goto(origin);
+      await pair(page, await launch.code());
+      await page.getByRole("button", { name: "Discovery" }).click();
+      await page.getByText(/New idea ·/u).click();
+      await page.locator("#idea-preview").fill("unsent idea");
+      await setHidden(page, true);
+      await setHidden(page, false);
+      await page.getByText(/local idea preview was discarded/u).waitFor();
+      await page.getByRole("button", { name: /Sample idea/u }).click();
+      const button = (name: RegExp) => page.getByRole("button", { name });
+      const radio = (name: RegExp) => page.getByRole("radio", { name });
+      const question = page.getByRole("heading", {
+        name: "Who may export the project summary?",
+      });
+      await question.waitFor();
+      await page.getByText(/Sample ends first/u).waitFor();
+      assert.equal(await page.locator("input[type=radio]:checked").count(), 0);
+      await radio(/Owners only/u).check();
+      await page.getByText(/Preview ·/u).waitFor();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      const directory = new URL(".cache/control-room-evidence/", root);
+      await mkdir(directory, { recursive: true });
+      for (const [width, height] of [
+        [1440, 960],
+        [980, 1024],
+        [390, 844],
+        [320, 700],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        await page
+          .getByText("Local simulation", { exact: false })
+          .first()
+          .waitFor();
+        const nav = page.getByRole("navigation", { name: "Control Room" });
+        if (width === 1440)
+          assert.ok(
+            await nav.evaluate((el) => el.getBoundingClientRect().top < 30),
+          );
+        assert.ok(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth));
+        await page.screenshot({
+          path: fileURLToPath(
+            new URL("discovery-" + width + ".png", directory),
+          ),
+          fullPage: true,
+        });
+      }
+      await setHidden(page, true);
+      await question.waitFor({ state: "detached" });
+      await setHidden(page, false);
+      await question.waitFor();
+      assert.ok(await radio(/Owners only/u).isChecked());
+      await button(/^Discuss$/u).click();
+      await page.getByText("No answer was recorded.").waitFor();
+      await page.waitForFunction(
+        () => document.activeElement?.id === "discussion-heading",
+      );
+      await button(/Confirm answer/u).click();
+      await radio(/Summary fields/u).check();
+      await button(/Confirm answer/u).click();
+      const answer = page.locator("#custom-answer");
+      await answer.fill("Header only");
+      await answer.evaluate((el: HTMLTextAreaElement) =>
+        el.setSelectionRange(6, 6),
+      );
+      await setHidden(page, true);
+      await answer.waitFor({ state: "detached" });
+      await setHidden(page, false);
+      await page.waitForFunction(
+        () => document.activeElement?.id === "custom-answer",
+      );
+      await page.keyboard.type(" row");
+      assert.equal(await answer.inputValue(), "Header row only");
+      await button(/Confirm answer/u).click();
+      await page.getByText("Keep the existing CSV name?").waitFor();
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await page.locator("#draft .saved").waitFor();
+      assert.equal(await page.locator("#draft li").count(), 3);
+      await page.screenshot({
+        path: fileURLToPath(new URL("draft-progress.png", directory)),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await button(/^Defer$/u).click();
+      await button(/Prepare incomplete draft/u).click();
+      await button(/Inspect incomplete draft/u).click();
+      await page
+        .getByRole("heading", { name: "Incomplete draft", exact: true })
+        .waitFor();
+      await button(/Back to decisions/u).click();
+      await button(/Review File name/u).click();
+      await button(/Revisit decision/u).click();
+      await answer.fill("x\u202e<U+202E>\u001b<U+001B>\\u001b<a href='x'>");
+      const draft = page.locator("#draft");
+      assert.match(await draft.innerText(), /control\s+U\+001B/u);
+      await button(/Confirm answer/u).click();
+      const prepare = button(/Prepare specification/u);
+      await prepare.waitFor();
+      assert.equal(await button(/Review File name/u).innerText(), "Review");
+      assert.match(
+        await page.locator(".decision-row").last().ariaSnapshot(),
+        /control U\+202E/u,
+      );
+      await page.screenshot({
+        path: fileURLToPath(new URL("decision-summary.png", directory)),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await page.screenshot({
+        path: fileURLToPath(new URL("summary-desktop.png", directory)),
+        fullPage: true,
+      });
+      await prepare.click();
+      await button(/Review specification/u).click();
+      const overview = page.getByRole("region", {
+        name: "Specification overview",
+      });
+      await overview.waitFor();
+      for (const name of [
+        "Outcome",
+        "Scope",
+        "Exclusions",
+        "Acceptance criteria",
+      ])
+        await overview.getByRole("heading", { name, exact: true }).waitFor();
+      assert.match(await overview.ariaSnapshot(), /control U\+202E/u);
+      assert.match(await overview.ariaSnapshot(), /literal marker U\+202E/u);
+      const disclosure = page
+        .locator("summary")
+        .filter({ hasText: "View exact specification" });
+      assert.equal(await page.locator("pre").isVisible(), false);
+      await page.screenshot({
+        path: fileURLToPath(new URL("review-desktop.png", directory)),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.screenshot({
+        path: fileURLToPath(new URL("review-mobile.png", directory)),
+        fullPage: true,
+      });
+      await disclosure.press("Enter");
+      const body = page.locator("pre");
+      await body.waitFor();
+      assert.equal(await body.locator("a,button,script").count(), 0);
+      assert.match(await body.ariaSnapshot(), /control U\+202E/u);
+      assert.match(await body.ariaSnapshot(), /literal marker U\+202E/u);
+      assert.doesNotMatch((await body.textContent()) ?? "", /\u202e/u);
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await page.screenshot({
+        path: fileURLToPath(new URL("exact-review.png", directory)),
+        fullPage: true,
+      });
+      await setHidden(page, true);
+      await body.waitFor({ state: "detached" });
+      await setHidden(page, false);
+      await page.getByText(/Review closed while you were away/u).waitFor();
+      await button(/^Export access/u).click();
+      await page.getByText(/Reopening clears/u).waitFor();
+      await button(/Revisit decision/u).click();
+      await radio(/All project members/u).check();
+      await button(/Confirm answer/u).click();
+      await button(/^Included fields.*Refresh question/u).click();
+      await radio(/Totals only/u).waitFor();
+      await page.getByRole("button", { name: "Cancel sample" }).click();
+      await page.getByRole("button", { name: /42@r1/u }).click();
+      await page
+        .getByRole("heading", { name: "No questions needed" })
+        .waitFor();
+      assert.equal(await question.count(), 0);
+      await button(/Review specification/u).click();
+      await page
+        .getByRole("heading", { name: "Review specification", exact: true })
+        .waitFor();
+      assert.deepEqual(external, []);
+    } finally {
+      await browser.close();
+      launch.child.stdin.end();
+      await launch.closed;
+    }
+  },
+);
+
+void test(
+  "Discovery reconciles loss, rejects stale input and keeps access expiry armed offline",
+  { timeout: 35000 },
+  async () => {
+    const browser = await chromium.launch({
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", LANG: "C" },
+    });
+    const launch = start();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 640, height: 360 },
+      });
+      await page.clock.install();
+      page.setDefaultTimeout(6000);
+      const origin = await launch.address();
+      await page.goto(origin);
+      await pair(page, await launch.code());
+      const button = (name: RegExp) => page.getByRole("button", { name });
+      await button(/^Discovery$/u).click();
+      let sends = 0;
+      await page.route("**/api/v1/commands", async (route) => {
+        sends++;
+        if (sends === 1) {
+          await route.fetch();
+          await route.abort();
+          return;
+        }
+        if (sends === 2) {
+          // Another admitted command wins before this stale submission.
+          const request = route.request();
+          const data = JSON.parse(request.postData()!) as Record<
+            string,
+            unknown
+          >;
+          const prior = await route.fetch({
+            postData: JSON.stringify({
+              ...data,
+              requestId: "concurrent",
+              action: { type: "defer", questionId: "a-access" },
+            }),
+          });
+          assert.equal(prior.status(), 200);
+        }
+        await route.continue();
+      });
+      await button(/Sample issue #42(?!@)/u).click();
+      await page.getByRole("radio", { name: /Write your own/u }).check();
+      const answer = page.locator("#custom-answer");
+      await answer.fill("not the winning answer");
+      await button(/Confirm answer/u).click();
+      await page.getByText(/Unsent edits discarded: the sample/u).waitFor();
+      assert.equal(sends, 2);
+      assert.equal(await answer.inputValue(), "");
+      await answer.fill("temporary");
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const badge = page.locator(".mode");
+      assert.ok(
+        await badge.evaluate((el) => el.getBoundingClientRect().top >= 0),
+      );
+      await page.route("**/api/v1/state", (route) => route.abort());
+      await page.clock.fastForward(301000);
+      await button(/Check again/u).waitFor();
+      assert.equal(await answer.count(), 0);
+      await page.clock.fastForward(301000);
+      await page
+        .getByRole("heading", { name: "Pair the Control Room" })
+        .waitFor();
+      assert.equal(sends, 2);
+    } finally {
+      await browser.close();
+      launch.child.stdin.end();
+      await launch.closed;
+    }
+  },
+);

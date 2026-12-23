@@ -47,8 +47,8 @@ h2 {
 }
 
 .skip {
-  position: absolute;
-  z-index: 3;
+  position: fixed;
+  z-index: 5;
   top: 0.5rem;
   left: 0.5rem;
   transform: translateY(-150%);
@@ -348,4 +348,165 @@ dd {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+@font-face {
+  font-family: Manrope;
+  src: url("./vendor/fonts/manrope.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plex Mono";
+  src: url("./vendor/fonts/plex-mono.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+:root[data-theme="dark"] {
+  --floor: #101617;
+  --graphite: #151d1e;
+  --panel: #192123;
+  --paper: #f5f2e9;
+  --teal: #78e4cd;
+  --amber: #f2b978;
+}
+body {
+  font-family: Manrope, system-ui, sans-serif;
+}
+.stamp {
+  background: url("./art/factory-mark.svg") center/contain no-repeat;
+  box-shadow: none;
+  border: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.masthead:has(+ .paired) {
+  padding: 0.65rem 2.25vw;
+  gap: 0.5rem 2vw;
+  border-bottom: 1px solid #303b3d;
+  box-shadow: none;
+}
+.masthead:has(+ .paired) .brand p {
+  display: none;
+}
+.frame.paired {
+  display: block;
+  padding: 0;
+  max-width: 110rem;
+}
+.masthead > nav {
+  flex-direction: row;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  align-self: center;
+  margin-right: auto;
+  background: var(--graphite);
+  font-size: 0.86rem;
+}
+.masthead > nav button {
+  padding: 0.5rem 0.8rem;
+}
+html {
+  scrollbar-gutter: stable;
+}
+.paired:not(.discovery) main {
+  padding: clamp(1rem, 4vw, 3rem);
+  max-width: 80rem;
+  margin: auto;
+}
+.masthead > nav button {
+  font-weight: 700;
+}
+.masthead:has(+ .paired) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+html {
+  scroll-padding-top: 5rem;
+}
+@media (max-height: 460px) {
+  .masthead:has(+ .paired) {
+    padding-block: 0.25rem;
+  }
+}
+.discovery main {
+  display: flex;
+  flex-direction: column;
+}
+.discovery .session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 2rem;
+  font-size: 0.88rem;
+  margin: 1rem 3vw;
+  padding: 1.25rem 1.5rem;
+  background: var(--graphite);
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+}
+.discovery .session-info {
+  max-width: 74ch;
+}
+.discovery .session h2 {
+  font-size: 1rem;
+}
+.discovery .session-action {
+  text-align: center;
+}
+.discovery .session-action p {
+  font-size: 0.82rem;
+}
+.discovery .stay {
+  margin: 0;
+}
+.discovery .status:not(.spoken):not(:empty) {
+  padding: 1rem 3vw;
+  margin: 0;
+}
+
+@media (max-width: 58rem) {
+  .masthead > nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  html {
+    scroll-padding-top: 8.5rem;
+  }
+  .discovery .session {
+    grid-template-columns: 1fr;
+  }
+  .discovery .session-action {
+    text-align: left;
+  }
+}
+@media (max-width: 650px) {
+  .masthead > nav {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 0;
+  }
+  .masthead:has(+ .paired) {
+    padding: 0.5rem 0.2rem;
+  }
+  .masthead .brand {
+    margin-left: 3vw;
+  }
+  .masthead .mode {
+    margin-right: 3vw;
+  }
+  .masthead > nav button {
+    font-size: clamp(0.75rem, 3.5vw, 0.875rem);
+    padding: 0.35rem 0.35rem;
+    flex: auto;
+  }
+  .mode {
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 32rem) {
+  .long-name {
+    display: none;
+  }
 }

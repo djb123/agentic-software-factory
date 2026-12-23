@@ -1,3 +1,5 @@
+import { sessionStatus } from "../discovery/status.js";
+export { sessionStatus };
 import type {
   DiscoveryDecision,
   DiscoveryEvidence,
@@ -84,22 +86,8 @@ export function doctorText(report: ReturnType<typeof doctor>) {
   ].join("\n");
 }
 
-const controls = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
-
-export function safeInline(value: string) {
-  // Reserve a single opening angle bracket for control markers.
-  return value
-    .replaceAll("<", "<<")
-    .replace(
-      controls,
-      (char) =>
-        `<U+${char.codePointAt(0)?.toString(16).toUpperCase().padStart(4, "0")}>`,
-    );
-}
-
-function safeBody(body: string) {
-  return body.split("\n").map(safeInline).join("\n");
-}
+import { controls, safeInline, safeBody } from "../discovery/display.js";
+export { safeInline };
 
 export function machineLine(payload: object) {
   return JSON.stringify({
@@ -112,23 +100,6 @@ export function machineLine(payload: object) {
       .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`)
       .join(""),
   );
-}
-
-export function sessionStatus(view: DiscoveryView) {
-  return {
-    expected: view.expected,
-    nextQuestion: view.nextQuestion,
-    decisions: view.decisions.map(({ question, status }) => ({
-      id: question.id,
-      status: status.kind,
-      prerequisites: question.prerequisites,
-    })),
-    blockers: view.blockers,
-    review: view.review,
-    pending: view.pending,
-    attemptsUsed: view.attemptsUsed,
-    draftRevision: view.draft?.revision ?? null,
-  };
 }
 
 export function machineResult({

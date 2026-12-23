@@ -512,7 +512,6 @@ describe.skipIf(process.platform === "win32")(
         ).toBe(403);
       }
       for (const path of [
-        "/api/v1/commands",
         "/__data.json",
         "/src/index.ts",
         "/server/handler.js",
@@ -704,7 +703,7 @@ it("gates activity, counts malformed attempts and admits only one concurrent gen
         launcher: "ready",
         uiBuild: "matched",
         terminal: "interactive",
-        fixtures: "cli-only",
+        fixtures: "local",
         integrations: "unavailable",
         credentials: "unchecked",
       },
@@ -789,4 +788,56 @@ it("gates activity, counts malformed attempts and admits only one concurrent gen
   } finally {
     await http.stop();
   }
+});
+
+it("admits only paired, same-origin bounded Discovery commands and reconciles retries", async () => {
+  const launch = start();
+  const origin = await launch.address();
+  const { bearer } = JSON.parse(
+    (await pair(origin, await launch.code())).text,
+  ) as { bearer: string };
+  const path = "/api/v1/commands";
+  const body = JSON.stringify({
+    requestId: "first",
+    expectedVersion: 0,
+    sessionId: null,
+    expectedRevision: null,
+    action: { type: "start-demo", fixtureId: "idea" },
+  });
+  const send = (payload = body, token = bearer, site = origin) =>
+    call(
+      origin,
+      path,
+      {
+        method: "POST",
+        headers: {
+          Origin: site,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+      },
+      payload,
+    );
+  expect((await call(origin, path)).status).toBe(405);
+  expect((await send(body, "wrong")).status).toBe(401);
+  expect((await send(body, bearer, "null")).status).toBe(403);
+  expect((await send(" ".repeat(32769))).status).toBe(413);
+  expect((await send("{}")).status).toBe(400);
+  const replies = await Promise.all([
+    send(),
+    send(body.replace("first", "second")),
+  ]);
+  expect(replies.map((r) => r.status).sort()).toEqual([200, 409]);
+  expect(replies.find((r) => r.status === 409)?.text).not.toContain("timing");
+  const replay = await send(
+    replies[0]!.status === 200 ? body : body.replace("first", "second"),
+  );
+  expect(replay.headers["cache-control"]).toBe("no-store");
+  expect(JSON.parse(replay.text)).toMatchObject({
+    state: {
+      version: 1,
+      timing: { idleGeneration: 2 },
+      current: { fixtureId: "idea", revision: 0 },
+    },
+  });
 });

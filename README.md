@@ -98,7 +98,7 @@ assignments with native approvals retained, not a new agent loop or VM platform.
 `factory ui` launches the local shell. The [Control Room boundary](docs/adr/0007-local-control-room-boundary.md)
 defines its lifecycle and authorization. Setup, project configuration, execution
 monitoring, token metrics, quality gates and PR links remain future work.
-The [Phase 1 discovery design](docs/interactive-discovery.md) describes a planned
+The [Phase 1 discovery design](docs/interactive-discovery.md) describes the
 interactive flow for new ideas and unclear issues, with draft review and no
 interview for complete stories. Phase 2 extends monitoring into richer product
 planning and interactive skill workspaces.
@@ -256,8 +256,9 @@ been copied. Verify licensing before any future reuse.
 ## Local Control Room
 
 After `npm ci` and `npm run build`, run `node dist/cli/main.js ui` in a private
-foreground terminal. Pair with the terminal code to see local readiness. This
-first slice does not start demos, connect providers, or write to GitHub. See
+foreground terminal. Pair with the terminal code to see local readiness. In
+[Discovery](docs/control-room-slice-2.md), answer sample questions, explore
+trade-offs and inspect the exact proposed issue without approving it. No providers connect and nothing is written to GitHub. See
 the [CLI launch instructions](docs/factory-cli.md#open-the-local-control-room).
 
 The Control Room uses the compiled Simar UI stylesheet by **Chris Simari**

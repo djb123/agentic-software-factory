@@ -1,3 +1,4 @@
+import { decodeCommand } from "./discovery.js";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Socket } from "node:net";
@@ -6,6 +7,7 @@ import type { ControlRoomState } from "./protocol.js";
 
 const headerLimit = 8 * 1024;
 const headerCount = 32;
+const commandLimit = 32 * 1024;
 const bodyLimit = 1024;
 const replyLimit = 256 * 1024;
 const maxConnections = 16;
@@ -59,7 +61,7 @@ function json(res: ServerResponse, status: number, value: object) {
   res.end(body);
 }
 
-async function readBody(req: IncomingMessage) {
+async function readBody(req: IncomingMessage, limit = bodyLimit) {
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const parts: Buffer[] = [];
   let received = 0;
@@ -69,7 +71,7 @@ async function readBody(req: IncomingMessage) {
     destroyOnReturn: false,
   }) as AsyncIterable<Buffer>) {
     received += part.length;
-    if (received > bodyLimit) throw new Rejection(413, "body-too-large");
+    if (received > limit) throw new Rejection(413, "body-too-large");
     parts.push(part);
   }
   if (req.rawTrailers.length > 0 || !req.complete)
@@ -149,7 +151,8 @@ function route(
   const asset = assets.has(path);
   const pair = path === "/api/v1/pair";
   const activity = path === "/api/v1/activity";
-  const post = pair || activity;
+  const commands = path === "/api/v1/commands";
+  const post = pair || activity || commands;
   const state = path === "/api/v1/state";
   if (!shell && !asset && !post && !state)
     throw new Rejection(404, "route-unavailable");
@@ -187,9 +190,13 @@ function route(
       )
     )
       throw new Rejection(415, "json-required");
-    if (length !== undefined && Number(length) > bodyLimit)
+    if (
+      length !== undefined &&
+      Number(length) > (commands ? commandLimit : bodyLimit)
+    )
       throw new Rejection(413, "body-too-large");
   }
+  if (commands) return "commands";
   return activity
     ? "activity"
     : pair
@@ -295,6 +302,7 @@ export function controlRoomHttp(
         stopping ||
         (ready &&
           target !== "state" &&
+          target !== "commands" &&
           target !== "activity" &&
           !pairing.millisecondsLeft())
       ) {
@@ -346,9 +354,36 @@ export function controlRoomHttp(
         json(res, 200, result);
         return;
       }
-      const timing = pairing.authorizedTiming(header(req, "authorization"));
-      if (!timing) throw new Rejection(401, "pairing-required");
-      json(res, 200, { ...state, timing });
+      const auth = header(req, "authorization");
+      let command;
+      if (target === "commands") {
+        if (!pairing.authorizedTiming(auth))
+          throw new Rejection(401, "pairing-required");
+        command = decodeCommand(await readBody(req, commandLimit));
+        if (res.destroyed || socket.destroyed || overdue(socket)) {
+          socket.destroy();
+          return;
+        }
+        if (stopping) throw new Rejection(503, "launch-stopping");
+        if (!command) throw new Rejection(400, "invalid-command");
+      }
+      const snapshot = pairing.snapshot(auth, command);
+      if (!snapshot) throw new Rejection(401, "pairing-required");
+      const projection = { ...state, ...snapshot.state };
+      const result = snapshot.result;
+      if (!result) json(res, 200, projection);
+      else if (result.status !== 200)
+        json(res, result.status, {
+          code: result.code,
+          nextAction: "Refresh state before continuing.",
+        });
+      else
+        json(res, result.status, {
+          receipt: result.receipt,
+          code: result.code,
+          detail: result.detail,
+          state: projection,
+        });
     } catch (error) {
       if (res.destroyed || socket.destroyed) return;
       if (error instanceof Rejection) {

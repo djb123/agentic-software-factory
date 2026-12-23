@@ -10,8 +10,7 @@ specifies timing responses and serialized activity admission outside workflow
 commands. Issue #69 implements this route. Reassess before live integrations.
 
 This is the accepted design against the [guided CLI](factory-cli.md) and
-[discovery/publication core](discovery-core.md), not a server or an implementation
-approval. The first release is useful without any live integration, and the CLI
+[discovery/publication core](discovery-core.md), not blanket approval to implement later slices. The first release is useful without any live integration, and the CLI
 continues to work on its own.
 
 ## Protected timing (#68)
@@ -20,7 +19,7 @@ At authenticated state admission the launch owner checks the bearer and both
 deadlines synchronously with one monotonic sample. Return no-store
 `timing: { schemaVersion: 2, cooldownRemainingMs, idleGeneration, idleRemainingMs, absoluteRemainingMs, sample?: { sessionId, remainingMs } }`
 inside state. Report raw idle even beyond the cap; include sample only for an
-active fixture, from that same instant (none in the shell). Generation starts
+active fixture, from that same instant. Generation starts
 at zero on readiness and advances on each successful pairing or accepted reset, not code issue
 or reads. The original hour never moves. Pair returns only bearer and effective
 access lifetime. Bound local estimates from request start, never lengthen an
@@ -31,9 +30,11 @@ In local simulation, POST /api/v1/activity accepts only
 `{ expectedIdleGeneration }` and returns the timing block alone. Count authenticated
 attempts before reading the body. After framing, synchronously check ownership,
 stop, deadlines, generation and cooldown and commit without yielding, in the
-same event loop as reissue and shutdown. No command endpoint exists yet:
-a future newly accepted command must call the owner’s recordAcceptedCommand in this lane
-(staling earlier signals); activity never invalidates command versions.
+same event loop as reissue and shutdown. [Slice 2](control-room-slice-2.md) admits
+commands through exact review in this same lane.
+A newly accepted command resets idle, staling earlier signals; activity never
+invalidates command versions. Review is display only.
+Approval, publication and execution remain unavailable.
 See [admission and recovery](control-room-session.md#server-admission-not-a-heartbeat).
 
 ## Shell and guided flow

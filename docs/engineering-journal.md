@@ -1242,3 +1242,26 @@ review caught a fractional cooldown boundary and competing warning and
 confirmation text. Keep a stable button, brief visible feedback and one
 polite announcement. See the [manual checklist](control-room-slice-1.md#manual-accessibility-checklist-69).
 No duration trial, Discovery workflow or live integration was added.
+
+## 2026-12-22 — Discovery visual checkpoint ([#65](https://github.com/djb123/agentic-software-factory/issues/65))
+
+Stages 1–3 reuse the CLI fixtures, controller and safe status projection. The
+paired workspace can start and cancel samples; its decision cards remain
+read-only pending visual review. The five-minute clock is independent of idle
+renewal. The maintainer's prototype supplied the factory scene, mark and two
+OFL fonts, not browser logic. Four new SVGs represent the actual CSV options.
+Answer interactions, exact review and independent acceptance remain pending.
+
+## 2026-12-22 — Interactive Discovery and exact review (#65)
+
+After visual approval, kept the decision rail and live draft, joined the
+factory roof, and made global navigation horizontal across sections. Only
+explicit confirmation records a choice. The shared controller owns revisions,
+invalidation and exact issue content; display does not convey authority.
+
+Independent security review led to metadata-free errors and offline expiry
+coverage. UI review caught narrow navigation clipping and focus order. UX
+review led to explicit loss guidance, local warnings and focus after Discuss
+and Clear. Rechecks found no remaining blockers. See the [acceptance
+walkthrough](control-room-slice-2.md) for browser evidence and remaining
+human checks. Broader session instrumentation stays with #75.

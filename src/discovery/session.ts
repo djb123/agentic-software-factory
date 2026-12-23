@@ -35,7 +35,10 @@ function failure(code: DiscoveryBlockerCode) {
   return { ok: false, blocker: blocker(code) } as const;
 }
 
-function dependentIds(decisions: readonly DiscoveryDecision[], root: string) {
+export function dependentIds(
+  decisions: readonly DiscoveryDecision[],
+  root: string,
+) {
   const affected = new Set([root]);
   for (const prerequisite of affected) {
     for (const { question } of decisions) {
