@@ -827,16 +827,6 @@
     </div>
   </div>
   {#if connected}
-    <span class="mode"><span aria-hidden="true">●</span> Local simulation</span>
-  {/if}
-</header>
-
-<div
-  class:discovery={connected && section === "Discovery"}
-  class:paired={connected}
-  class="frame"
->
-  {#if connected}
     <nav aria-label="Control Room">
       {#each sections as item (item)}
         <button
@@ -851,13 +841,21 @@
         </button>
       {/each}
     </nav>
+    <span class="mode"><span aria-hidden="true">●</span> Local simulation</span>
   {/if}
+</header>
 
+<div
+  class:discovery={connected && section === "Discovery"}
+  class:paired={connected}
+  class="frame"
+>
   <main id="main" tabindex="-1" class:gate={!connected}>
     <p
       class="status"
       class:spoken={!!entryError ||
-        (message === "Sample started." && !lossNotice) ||
+        ((message === "Sample started." || message === "Answer recorded.") &&
+          !lossNotice) ||
         (!!projection &&
           (!!status?.warning || !!feedback || pending) &&
           !!message)}
@@ -956,6 +954,7 @@
         <DiscoveryWorkspace
           state={projection}
           {recordedText}
+          answerRecorded={message === "Answer recorded."}
           warning={status?.warning ?? ""}
           bind:editor
           bind:detail
@@ -965,41 +964,45 @@
       {/if}
       {#if projection && status}
         <section class="session" aria-label="Session deadlines">
-          <h2>{status.lead}</h2>
-          <p>{status.times} (estimated)</p>
-          {#if status.warning}
-            <p class="limited">{status.warning}</p>
-          {/if}
-          <p>
-            {status.recovery}
-            {projection.current
-              ? "More connection time won’t extend this five-minute sample."
-              : ""}
-          </p>
-          <button
-            type="button"
-            class="stay"
-            bind:this={stayButton}
-            aria-describedby="renewal-help"
-            onclick={(event) => {
-              if (event.isTrusted) void activity(true);
-            }}
-          >
-            Stay connected
-          </button>
-          <p id="renewal-help">
-            {pending
-              ? "Checking connection…"
-              : !status.canReset
-                ? "The launch limit cannot be extended."
-                : cooldown
-                  ? "Idle reset is cooling down."
-                  : "Resets idle only."}
-          </p>
-          {#if cooldown && status.canReset && !pending}<p>
-              Available again in {cooldown} s.
-            </p>{/if}
-          {#if feedback && !pending}<p class="ok">{feedback}</p>{/if}
+          <div class="session-info">
+            <h2>{status.lead}</h2>
+            <p>{status.times} (estimated)</p>
+            {#if status.warning}
+              <p class="limited">{status.warning}</p>
+            {/if}
+            <p>
+              {status.recovery}
+              {projection.current
+                ? "More connection time won’t extend this five-minute sample."
+                : ""}
+            </p>
+          </div>
+          <div class="session-action">
+            <button
+              type="button"
+              class="stay"
+              bind:this={stayButton}
+              aria-describedby="renewal-help"
+              onclick={(event) => {
+                if (event.isTrusted) void activity(true);
+              }}
+            >
+              Stay connected
+            </button>
+            <p id="renewal-help">
+              {pending
+                ? "Checking connection…"
+                : !status.canReset
+                  ? "The launch limit cannot be extended."
+                  : cooldown
+                    ? "Idle time recently renewed."
+                    : "Resets idle only."}
+            </p>
+            {#if cooldown && status.canReset && !pending}<p>
+                Available again in {cooldown} s.
+              </p>{/if}
+            {#if feedback && !pending}<p class="ok">{feedback}</p>{/if}
+          </div>
         </section>
       {/if}
       {#if !projection}

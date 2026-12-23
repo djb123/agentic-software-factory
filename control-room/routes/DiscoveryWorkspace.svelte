@@ -12,6 +12,7 @@
   let {
     state: projection,
     recordedText,
+    answerRecorded,
     send,
     editor = $bindable(),
     detail = $bindable(),
@@ -19,6 +20,7 @@
     warning,
   }: {
     warning: string;
+    answerRecorded: boolean;
     state: ControlRoomState;
     recordedText: Record<string, string>;
     editor: Editor | undefined;
@@ -31,6 +33,12 @@
     "b-fields": "Included fields",
     "c-empty": "Empty exports",
     "d-name": "File name",
+  };
+  const draftLabels: Record<string, string> = {
+    "a-access": "Who can download",
+    "b-fields": "What’s included",
+    "c-empty": "When a project is empty",
+    "d-name": "Download name",
   };
   const samples = [
     { id: "idea", name: "Sample idea", detail: "Explore a new CSV export" },
@@ -426,11 +434,17 @@
           {detail.nextAction}
         </p>{/if}
       {#if detail?.kind !== "review"}
-        <div class="actions" class:prepare={!question}>
+        <div
+          class="actions prepare"
+          class:incomplete={sample.blockers.length > 0}
+        >
+          {#if sample.blockers.length}<p>
+              See how the draft looks with questions still open.
+            </p>{/if}
           {#if sample.draftRevision !== null || sample.review === "existing-baseline"}
             <button
               type="button"
-              class="primary"
+              class:primary={!sample.blockers.length}
               disabled={dirty}
               onclick={() => send({ type: "review" })}
             >
@@ -441,13 +455,13 @@
           {:else}
             <button
               type="button"
-              class:primary={!question}
+              class:primary={!sample.blockers.length}
               disabled={dirty}
               onclick={() => send({ type: "draft" })}
             >
               {sample.blockers.length
                 ? "Prepare incomplete draft"
-                : "Prepare specification"}{#if !question}<span
+                : "Prepare specification"}{#if !sample.blockers.length}<span
                   aria-hidden="true"
                 >
                   &nbsp;→
@@ -471,27 +485,35 @@
           <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6" />
         </svg> Live draft
       </h2>
-      <dl>
-        <div>
-          <dt>Outcome</dt>
-          <dd>{sample.request}</dd>
+      <p class="outcome">{sample.request}</p>
+      {#if tentative && question}
+        <div class="preview">
+          <strong>Preview · {draftLabels[question.id]}</strong>
+          <p><SafeText value={tentative} /></p>
         </div>
-        {#each sample.steps as item (item.question.id)}
-          {@const active = item.question.id === question?.id}
-          <div>
-            <dt>{label(item.question.id)}</dt>
-            <dd class:active>
-              {#if active && tentative}<span class="limited">
-                  Preview ·&nbsp;
-                </span><SafeText value={tentative} />
-              {:else if item.recorded}Confirmed · <SafeText
-                  value={recordedText[item.question.id] ?? item.recorded}
-                />
-              {:else}{description(item)}{/if}
-            </dd>
-          </div>
-        {/each}
-      </dl>
+      {/if}
+      {#if confirmed}
+        <h3 class="tag">Confirmed</h3>
+        <ul>
+          {#each sample.steps.filter((item) => item.recorded) as item (item.question.id)}
+            <li>
+              <span>{draftLabels[item.question.id]}:</span>
+              <SafeText
+                value={recordedText[item.question.id] ?? item.recorded ?? ""}
+              />
+            </li>
+          {/each}
+        </ul>
+        {#if answerRecorded}<p class="saved" aria-hidden="true">
+            ✓ Answer recorded
+          </p>{/if}
+      {:else if sample.steps.length}
+        <p class="draft-hint">Confirm an answer to add it to this draft.</p>
+      {:else}
+        <p class="draft-hint">
+          No changes needed. Review the existing specification.
+        </p>
+      {/if}
     </section>
   </div>
 {/if}
@@ -579,8 +601,7 @@
     padding: 2.2rem 1.4rem 0;
   }
   .tag,
-  .progress,
-  dt {
+  .progress {
     font:
       500 0.75rem/1.5 "Plex Mono",
       monospace;
@@ -601,7 +622,7 @@
     gap: 0.3rem;
   }
   .progress span,
-  .active,
+  .saved,
   .draft svg,
   .reason strong {
     color: var(--teal);
@@ -623,12 +644,12 @@
     margin: 0 -0.55rem 1rem;
     padding: 0;
   }
-  li {
+  ol li {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     border-radius: 0.5rem;
-    padding: 0.85rem 0.65rem;
+    padding: 0;
     font-size: 0.95rem;
     font-weight: 650;
   }
@@ -679,17 +700,43 @@
     gap: 0.6rem;
     align-items: center;
   }
-  dl div {
-    display: block;
-    padding: 1.15rem 0;
-    border-color: #324041;
+  .draft .outcome {
+    margin: 1rem 0;
+    color: var(--paper);
   }
-  dt {
-    font-size: 0.71rem;
-    margin-bottom: 0.35rem;
+  .draft .tag {
+    border-top: 1px solid #354344;
+    padding-top: 1rem;
+    color: var(--teal);
   }
-  dd {
-    font-size: 0.94rem;
+  .draft ul {
+    list-style: disc;
+    padding-left: 1.15rem;
+  }
+  .draft li {
+    display: list-item;
+    margin-top: 0.8rem;
+  }
+  .draft li::marker {
+    color: var(--teal);
+  }
+  .draft li span {
+    color: var(--paper);
+    font-weight: 700;
+  }
+  .preview {
+    margin: 1rem 0;
+    padding: 0.75rem;
+    border-left: 2px solid var(--amber);
+    background: #292923;
+  }
+  .preview strong {
+    color: var(--amber);
+  }
+  .saved,
+  .draft-hint {
+    font-size: 0.88rem;
+    margin-top: 1rem;
   }
   @container (max-width:32rem) {
     .choices {
@@ -710,11 +757,6 @@
     }
     .draft {
       margin: 0 0 2rem;
-    }
-    dl {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 1rem;
     }
   }
   @media (max-width: 850px) {
@@ -765,7 +807,6 @@
     }
   }
   @media (max-width: 650px) {
-    dl,
     .choices {
       grid-template-columns: 1fr;
     }
@@ -773,9 +814,6 @@
 
   .narrow {
     display: none;
-  }
-  li {
-    padding: 0;
   }
   li button:disabled {
     border-color: transparent;
@@ -855,6 +893,25 @@
     justify-content: flex-end;
     border-top: 1px solid var(--line);
     padding-top: 2rem;
+  }
+  .prepare.incomplete {
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+  }
+  .prepare.incomplete p {
+    flex: 1 1 13rem;
+    font-size: 0.9rem;
+    margin: 0;
+  }
+  .prepare.incomplete button:enabled {
+    background: transparent;
+    color: var(--teal);
+    border-color: var(--teal);
+  }
+  .prepare.incomplete button:enabled:hover {
+    background: #203c39;
   }
   button.primary {
     background: var(--teal);

@@ -380,8 +380,9 @@ body {
   height: 2.2rem;
 }
 .masthead:has(+ .paired) {
-  padding: 0.85rem 2.25vw;
-  border-bottom: 0;
+  padding: 0.65rem 2.25vw;
+  gap: 0.5rem 2vw;
+  border-bottom: 1px solid #303b3d;
   box-shadow: none;
 }
 .masthead:has(+ .paired) .brand p {
@@ -392,17 +393,17 @@ body {
   padding: 0;
   max-width: 110rem;
 }
-.paired > nav {
+.masthead > nav {
   flex-direction: row;
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem;
-  padding: 0 2vw 0.6rem;
-  border-bottom: 1px solid #303b3d;
+  align-self: center;
+  margin-right: auto;
   background: var(--graphite);
   font-size: 0.86rem;
 }
-.paired > nav button {
+.masthead > nav button {
   padding: 0.5rem 0.8rem;
 }
 html {
@@ -413,7 +414,7 @@ html {
   max-width: 80rem;
   margin: auto;
 }
-.paired > nav button {
+.masthead > nav button {
   font-weight: 700;
 }
 .masthead:has(+ .paired) {
@@ -434,18 +435,28 @@ html {
   flex-direction: column;
 }
 .discovery .session {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.5rem 1rem;
-  flex-wrap: wrap;
-  font-size: 0.83rem;
+  gap: 1rem 2rem;
+  font-size: 0.88rem;
   margin: 1rem 3vw;
-  padding: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--graphite);
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+}
+.discovery .session-info {
+  max-width: 74ch;
 }
 .discovery .session h2 {
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
-.discovery .session p,
+.discovery .session-action {
+  text-align: center;
+}
+.discovery .session-action p {
+  font-size: 0.82rem;
+}
 .discovery .stay {
   margin: 0;
 }
@@ -454,16 +465,37 @@ html {
   margin: 0;
 }
 
+@media (max-width: 58rem) {
+  .masthead > nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  html {
+    scroll-padding-top: 8.5rem;
+  }
+  .discovery .session {
+    grid-template-columns: 1fr;
+  }
+  .discovery .session-action {
+    text-align: left;
+  }
+}
 @media (max-width: 650px) {
-  .paired > nav {
+  .masthead > nav {
     flex-wrap: wrap;
     gap: 0;
-    padding: 0.25rem 0.2rem 0.5rem;
+    padding: 0;
   }
   .masthead:has(+ .paired) {
-    padding: 0.7rem 5%;
+    padding: 0.5rem 0.2rem;
   }
-  .paired > nav button {
+  .masthead .brand {
+    margin-left: 3vw;
+  }
+  .masthead .mode {
+    margin-right: 3vw;
+  }
+  .masthead > nav button {
     font-size: clamp(0.75rem, 3.5vw, 0.875rem);
     padding: 0.35rem 0.35rem;
     flex: auto;

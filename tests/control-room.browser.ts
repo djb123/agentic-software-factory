@@ -752,6 +752,10 @@ void test(
           .first()
           .waitFor();
         const nav = page.getByRole("navigation", { name: "Control Room" });
+        if (width === 1440)
+          assert.ok(
+            await nav.evaluate((el) => el.getBoundingClientRect().top < 30),
+          );
         assert.ok(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth));
         await page.screenshot({
           path: fileURLToPath(
@@ -788,6 +792,14 @@ void test(
       assert.equal(await answer.inputValue(), "Header row only");
       await button(/Confirm answer/u).click();
       await page.getByText("Keep the existing CSV name?").waitFor();
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await page.locator("#draft .saved").waitFor();
+      assert.equal(await page.locator("#draft li").count(), 3);
+      await page.screenshot({
+        path: fileURLToPath(new URL("draft-progress.png", directory)),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 320, height: 700 });
       await button(/^Defer$/u).click();
       await button(/Prepare incomplete draft/u).click();
       await button(/Inspect incomplete draft/u).click();
