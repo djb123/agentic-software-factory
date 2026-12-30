@@ -3,7 +3,7 @@
 - Date: 2026-12-29
 - Status: Proposed
 - Issue: [#77](https://github.com/djb123/agentic-software-factory/issues/77)
-- PR: pending
+- PR: [#78](https://github.com/djb123/agentic-software-factory/pull/78)
 - Would partially supersede [0002](0002-cli-first-local-first-direction.md)
   and [0003](0003-phase-1-local-ui-and-shared-core.md) on interface priority and sequencing.
 
