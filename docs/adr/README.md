@@ -32,6 +32,9 @@ and are recorded in the [living architecture](../architecture.md).
 - [0008 — Active-use renewal](0008-active-use-renewal.md)
   — Accepted on December 19, 2026 under Issue #64; partially supersedes ADR 0007
   for local simulation launcher idle admission only.
+- [0009 — Desktop-first Control Room](0009-desktop-first-control-room.md)
+  — Proposed under Issue #77. Would revise interface priority and sequencing
+  in ADRs 0002 and 0003 while retaining the accepted browser boundary.
 
 ## Conventions
 
