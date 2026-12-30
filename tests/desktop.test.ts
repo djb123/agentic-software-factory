@@ -143,6 +143,19 @@ it("only serves exact verified resources and the hashed bootstrap", async () => 
       ).toBe(403);
     expect(() => resources(root, { "index.html": "wrong" })).toThrow();
     expect(() => resources(root, { "../index.html": "wrong" })).toThrow();
+    for (const invalid of [
+      html + "<SCRIPT>void 0</SCRIPT>",
+      html + '<ScRiPt src="extra.js"></sCrIpT>',
+      html.replace("<script>", "<SCRIPT>"),
+      html.replace("</script>", "</sCrIpT>"),
+      html.replace(script, "void 1"),
+    ]) {
+      // Supply a matching manifest so only bootstrap validation can reject it.
+      writeFileSync(join(root, "index.html"), invalid);
+      expect(() =>
+        resources(root, { "index.html": digest(invalid) }),
+      ).toThrow();
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -33,9 +33,12 @@ export function resources(root: string, manifest: Record<string, string>) {
     assets.set("factory://app/" + path, { bytes: new Uint8Array(bytes), type });
   }
   const html = new TextDecoder().decode(assets.get(entry)!.bytes);
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
-  if (scripts.length !== 1) throw Error();
-  const hash = "'sha256-" + digest(scripts[0]![1]!) + "'";
+  // Recognize script tags regardless of case, but require exactly the
+  // unadorned pair emitted by the pinned compiler. Hash the original text.
+  const parts = html.split(/(<\/?script\b[^>]*>)/gi);
+  if (parts.length !== 5 || parts[1] !== "<script>" || parts[3] !== "</script>")
+    throw Error();
+  const hash = "'sha256-" + digest(parts[2]!) + "'";
   if (!html.includes(hash)) throw Error();
   const csp =
     "default-src 'none'; script-src 'self' " +
