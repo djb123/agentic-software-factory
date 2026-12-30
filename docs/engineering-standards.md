@@ -21,9 +21,9 @@ approved decisions change.
 ### Shared core and interfaces
 
 Follow [ADR 0002](adr/0002-cli-first-local-first-direction.md) and its
-[Issue #9 extension](adr/0003-phase-1-local-ui-and-shared-core.md). Deliver the
-functional CLI workflow first, then the minimal local SvelteKit / Svelte 5 UI in
-Phase 1. The factory must remain fully usable without the UI. Keep engineering
+[Issue #9 extension](adr/0003-phase-1-local-ui-and-shared-core.md). For interface priority and sequencing, follow
+[ADR 0009](adr/0009-desktop-first-control-room.md). Desktop is the primary
+local simulation experience. The factory must remain fully usable without the UI. Keep engineering
 policy, configuration, validation and orchestration in one shared TypeScript core;
 interfaces and service adapters must not duplicate them.
 

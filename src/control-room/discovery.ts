@@ -1,3 +1,4 @@
+import { untimed, type SimulationPolicy } from "../discovery/policy.js";
 import { dependentIds } from "../discovery/session.js";
 import { issueContent } from "../discovery/synthetic-issue.js";
 import type { InteractionResult } from "../cli/controller.js";
@@ -127,7 +128,15 @@ function steps({ decisions }: InteractionResult["view"]): Step[] {
   });
 }
 
-export function discoveryOwner() {
+export function discoveryOwner(policy?: SimulationPolicy) {
+  const desktop = untimed(policy);
+  let highWater = 0;
+  let stopped = false;
+  function nextNumber() {
+    return stopped || highWater === Number.MAX_SAFE_INTEGER
+      ? null
+      : String(highWater + 1);
+  }
   let sequence = 0;
   let displayed:
     { sessionId: string; revision: number; sequence: number } | undefined;
@@ -184,7 +193,7 @@ export function discoveryOwner() {
     if (activity.length > 32) activity.shift();
   }
   function clock(at: number) {
-    if (!active) return;
+    if (!active || desktop) return;
     const remainingMs = sessionLimits.maxDurationMs - (at - active.start);
     if (remainingMs > 0) return { sessionId: active.id, remainingMs };
     previous = { sessionId: active.id, outcome: "expired" };
@@ -213,10 +222,18 @@ export function discoveryOwner() {
       receipts: Array.from(history.values(), (item) => item.receipt),
     };
   }
-  function execute(command: Command, at: number) {
-    clock(at);
-    const { requestId, expectedVersion, sessionId, expectedRevision, action } =
-      command;
+  function execute(
+    command: Command,
+    at: number,
+  ): {
+    status: number;
+    code?: string;
+    receipt?: Receipt;
+    accepted?: boolean;
+    detail?: Detail | undefined;
+  } {
+    if (!desktop) clock(at);
+    const { requestId } = command;
     // Fixed schema: sort the union of keys at all levels for a stable digest.
     const fingerprint = createHash("sha256")
       .update(
@@ -242,7 +259,47 @@ export function discoveryOwner() {
       return prior.fingerprint === fingerprint
         ? { status: 200, receipt: prior.receipt, accepted: false }
         : { status: 409, code: "request-conflict" };
-    if (history.size >= 256) return { status: 429, code: "receipt-limit" };
+    if (desktop) {
+      if (
+        !/^[1-9][0-9]{0,15}$/u.test(requestId) ||
+        !Number.isSafeInteger(Number(requestId))
+      )
+        return { status: 400, code: "invalid-number" };
+      if (Number(requestId) <= highWater)
+        return { status: 410, code: "too-old" };
+      if (stopped || requestId !== nextNumber())
+        return { status: 409, code: stopped ? "stopped" : "gap" };
+      // Keep admission closed if execution throws after a partial mutation.
+      stopped = true;
+    }
+    const result = dispatch(command, at);
+    if (!desktop && !result.receipt) return result;
+    const receipt: Receipt = result.receipt ?? {
+      requestId,
+      version,
+      outcome: "blocked",
+      code: result.code!,
+    };
+    history.set(requestId, { fingerprint, receipt });
+    if (desktop) {
+      highWater++;
+      if (history.size > 256) history.delete(history.keys().next().value!);
+      stopped = false;
+    }
+    return { ...result, receipt };
+  }
+  function dispatch(
+    {
+      requestId,
+      expectedVersion,
+      sessionId,
+      expectedRevision,
+      action,
+    }: Command,
+    at: number,
+  ) {
+    if (!desktop && history.size >= 256)
+      return { status: 429, code: "receipt-limit" };
     if (sessionId !== null && sessionId !== active?.id)
       return { status: 410, code: "obsolete-session" };
     if (expectedVersion !== version)
@@ -256,7 +313,11 @@ export function discoveryOwner() {
         id,
         start: at,
         fixtureId: action.fixtureId,
-        controller: openInteraction(scenario(action.fixtureId, id)),
+        controller: openInteraction(
+          scenario(action.fixtureId, id),
+          sessionLimits,
+          policy,
+        ),
       };
       record(id, action.type);
     } else {
@@ -303,7 +364,7 @@ export function discoveryOwner() {
       outcome: blocker ? "blocked" : "accepted",
       ...(blocker ? { code: blocker.code } : {}),
     };
-    history.set(requestId, { fingerprint, receipt });
+
     return {
       status: 200,
       receipt,
@@ -311,5 +372,5 @@ export function discoveryOwner() {
       detail,
     };
   }
-  return { clock, state, execute, clearDisplay };
+  return { clock, state, execute, clearDisplay, nextNumber };
 }

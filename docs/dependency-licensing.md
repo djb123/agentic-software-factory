@@ -1,5 +1,17 @@
 # Dependency licensing review
 
+## December 29, 2026 local desktop build
+
+Issue #79 pins Electron 45.8.3 (MIT), @electron/packager 20.3.1
+(BSD-2-Clause), @sveltejs/adapter-static 4.0.2 (MIT) and esbuild 0.28.2
+(MIT) as development dependencies. Only Electron is needed at runtime.
+The [packaging script](../scripts/package-desktop.mjs) bundles the application
+and preserves project, framework, renderer dependency, Simar UI, font and
+Electron notices. Chromium's license inventory accompanies the runtime
+and is copied inside the macOS bundle. Review the complete native and
+transitive inventory before any distribution. Local validation grants no
+distribution approval.
+
 ## December 6, 2026 experimental addition
 
 Issue #11's common foundation adds exact `effect@4.2.1` as a development dependency

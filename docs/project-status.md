@@ -7,7 +7,12 @@ the [Discovery core](discovery-core.md) and foundational skills. UI and UX have
 separate review skills. Live provider execution and GitHub delivery remain
 outside the simulation.
 
-The [Control Room](../README.md#local-control-room) uses SvelteKit, Svelte 5
+[ADR 0009](adr/0009-desktop-first-control-room.md) makes desktop the primary
+local experience. The [packaged app](desktop-validation.md) supports offline
+sample Discovery through exact review. Desktop samples survive idle time
+in memory and use bounded replay protection across cancellation.
+
+The paired browser [Control Room](../README.md#local-control-room) uses SvelteKit, Svelte 5
 and Simar UI CSS. It supports terminal pairing, local readiness checks and
 accessible session warnings. Under [ADR 0008](adr/0008-active-use-renewal.md),
 meaningful activity and **Stay connected** can reset ten-minute idle access
@@ -21,12 +26,9 @@ is not shipped. Broader session instrumentation is tracked separately in
 
 ## Next priorities
 
-1. Review the [proposed Electron architecture](adr/0009-desktop-first-control-room.md)
-   and [migration plan](desktop-control-room.md) for daily local use. Desktop
-   simulation would retain work through idle time and sleep and allow new
-   samples beyond 256 commands with bounded replay protection. Desktop
-   implementation requires a separate issue. Keep the CLI and paired browser
-   available and defer #75 during planning.
+1. Finish [desktop validation](desktop-validation.md) on the remaining
+   platforms and verify physical sleep, activation and accessibility before
+   claiming broader support. Keep browser research #75 deferred.
 2. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
 
 ## Starting a session

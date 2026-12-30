@@ -1,6 +1,6 @@
 # Desktop Control Room migration plan
 
-[Proposed ADR 0009](adr/0009-desktop-first-control-room.md) covers personal,
+[Accepted ADR 0009](adr/0009-desktop-first-control-room.md) covers personal,
 local simulation only. The first milestone should answer one question. Can an
 operator open the packaged app offline, complete the existing Discovery sample
 and inspect the exact result safely, without a terminal, browser or pairing code?
@@ -94,7 +94,7 @@ A compromised authorized document could still read displayed data or issue
 valid sample actions. Window ownership cannot identify a human or protect
 against a hostile OS account. Reassess before introducing real authority.
 
-## Desktop simulation policy proposed for review
+## Desktop simulation policy
 
 Only the trusted desktop main entry selects a fixed desktop simulation policy
 when constructing the owner. Pass it internally through `openInteraction` and
@@ -186,7 +186,9 @@ teardown with pending commands and suppress late results.
 Forced termination may prevent warnings. No persistence, background service
 or guarantee of memory erasure.
 
-## First separately approvable issue
+## First milestone approved in [#79](https://github.com/djb123/agentic-software-factory/issues/79)
+
+See [local build and validation evidence](desktop-validation.md).
 
 **Package one simulation window through exact review.** Scope the issue to the
 static target, minimal shell, preload, main adapter, local packaging and tests

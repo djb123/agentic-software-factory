@@ -18,10 +18,14 @@
     detail = $bindable(),
     announce,
     warning,
+    desktop = false,
+    stopped = false,
   }: {
+    stopped?: boolean;
+    desktop?: boolean;
     warning: string;
     answerRecorded: boolean;
-    state: ControlRoomState;
+    state: Pick<ControlRoomState, "current" | "previous">;
     recordedText: Record<string, string>;
     editor: Editor | undefined;
     detail: Detail | undefined;
@@ -123,40 +127,41 @@
         Choose a sample to explore a CSV export. Factory does not analyze real
         ideas or look up live issues.
       </p>
-      <details>
-        <summary>New idea · local preview only</summary>
-        <label>
-          Your idea (discarded when you leave this view)<textarea
-            id="idea-preview"
-            bind:value={idea}
-            maxlength="1024"
-            autocomplete="off"
-            spellcheck="false"></textarea>
-        </label>
-        <button
-          type="button"
-          disabled={!idea.trim()}
-          onclick={() => {
-            idea = "";
-            intake =
-              "Idea discarded locally. No analysis or upload took place.";
-          }}
-        >
-          Finish local preview
-        </button>
-        <p role="status">{intake}</p>
-      </details>
-      <details>
-        <summary>Refine a real issue</summary>
-        <p>You can only work with sample issues here.</p>
-      </details>
-      {#if projection.previous}<p role="status">
+      {#if !desktop}<details>
+          <summary>New idea · local preview only</summary>
+          <label>
+            Your idea (discarded when you leave this view)<textarea
+              id="idea-preview"
+              bind:value={idea}
+              maxlength="1024"
+              autocomplete="off"
+              spellcheck="false"></textarea>
+          </label>
+          <button
+            type="button"
+            disabled={!idea.trim()}
+            onclick={() => {
+              idea = "";
+              intake =
+                "Idea discarded locally. No analysis or upload took place.";
+            }}
+          >
+            Finish local preview
+          </button>
+          <p role="status">{intake}</p>
+        </details>
+        <details>
+          <summary>Refine a real issue</summary>
+          <p>You can only work with sample issues here.</p>
+        </details>
+      {/if}{#if projection.previous}<p role="status">
           Previous sample {projection.previous.outcome}. Start a new sample
           below.
         </p>{/if}
       {#each samples as item (item.id)}
         <button
           type="button"
+          disabled={stopped}
           onclick={() => send({ type: "start-demo", fixtureId: item.id })}
         >
           <strong>{item.name}</strong><span>{item.detail}</span><b
@@ -170,7 +175,18 @@
   </section>
 {:else if editor}
   <div class="workspace">
-    <a class="draft-link" href="#draft">Live draft ↓</a>
+    <a
+      class="draft-link"
+      href="#draft"
+      onclick={(event) => {
+        if (desktop) {
+          event.preventDefault();
+          document.getElementById("draft")?.focus();
+        }
+      }}
+    >
+      Live draft ↓
+    </a>
     <aside aria-label="Decision progress">
       <p class="tag">{samples.find((s) => s.id === sample?.fixtureId)?.name}</p>
       <h2>Project export</h2>
@@ -194,7 +210,8 @@
               >
                 <button
                   type="button"
-                  disabled={!!d.waiting.length ||
+                  disabled={(stopped && d.status === "reconsider") ||
+                    !!d.waiting.length ||
                     (dirty && d.status === "reconsider")}
                   onclick={() =>
                     d.status === "reconsider"
@@ -218,6 +235,7 @@
       {:else}<p>All decisions made</p>{/if}
       <button
         class="cancel"
+        disabled={stopped}
         type="button"
         onclick={() => send({ type: "cancel" })}
       >
@@ -261,6 +279,7 @@
           <div class="actions">
             <button
               type="button"
+              disabled={stopped}
               onclick={() =>
                 send({ type: "revisit", questionId: step!.question.id })}
             >
@@ -329,7 +348,9 @@
             <button
               type="button"
               class="primary"
-              disabled={!tentative?.trim() || (custom && bytes > 1024)}
+              disabled={stopped ||
+                !tentative?.trim() ||
+                (custom && bytes > 1024)}
               onclick={confirmAnswer}
             >
               Confirm answer →
@@ -356,6 +377,7 @@
               </button>{/if}
             <button
               type="button"
+              disabled={stopped}
               onclick={() =>
                 send({ type: "discuss", questionId: step!.question.id })}
             >
@@ -363,7 +385,7 @@
             </button>
             <button
               type="button"
-              disabled={dirty}
+              disabled={stopped || dirty}
               onclick={() =>
                 send({ type: "defer", questionId: step!.question.id })}
             >
@@ -415,6 +437,7 @@
                 item.status === "reconsider" ? "Refresh" : "Review"}
               <button
                 type="button"
+                disabled={stopped && item.status === "reconsider"}
                 aria-label={action + " " + label(item.question.id)}
                 onclick={() =>
                   item.status === "reconsider"
@@ -445,7 +468,7 @@
             <button
               type="button"
               class:primary={!sample.blockers.length}
-              disabled={dirty}
+              disabled={stopped || dirty}
               onclick={() => send({ type: "review" })}
             >
               {sample.blockers.length
@@ -456,7 +479,7 @@
             <button
               type="button"
               class:primary={!sample.blockers.length}
-              disabled={dirty}
+              disabled={stopped || dirty}
               onclick={() => send({ type: "draft" })}
             >
               {sample.blockers.length

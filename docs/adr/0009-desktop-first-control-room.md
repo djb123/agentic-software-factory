@@ -1,10 +1,10 @@
 # 0009 — Desktop-first Control Room
 
 - Date: 2026-12-29
-- Status: Proposed
+- Status: Accepted by the maintainer in [#79](https://github.com/djb123/agentic-software-factory/issues/79)
 - Issue: [#77](https://github.com/djb123/agentic-software-factory/issues/77)
 - PR: [#78](https://github.com/djb123/agentic-software-factory/pull/78)
-- Would partially supersede [0002](0002-cli-first-local-first-direction.md)
+- Partially supersedes [0002](0002-cli-first-local-first-direction.md)
   and [0003](0003-phase-1-local-ui-and-shared-core.md) on interface priority and sequencing.
 
 ## Context and options
@@ -21,8 +21,8 @@ passing a pairing secret would change the accepted browser trust model.
 
 ## Decision and rationale
 
-Propose a packaged local renderer and a main-process owner connected by narrow
-IPC. Reuse Svelte views and the existing controller. If accepted, replace
+Use a packaged local renderer and a main-process owner connected by narrow
+IPC. Reuse Svelte views and the existing controller. Replace
 ADR 0002's CLI-first experience and ADR 0003's requirement to deliver a CLI
 workflow first and follow with a minimal CLI-launched UI. Plan daily workflows
 around desktop Discovery from the outset. Keep the CLI independently usable
@@ -36,7 +36,7 @@ orchestration and typed results. Existing execution gates, independent review
 and human merge authority stand. Browser ADRs [0007](0007-local-control-room-boundary.md)
 and [0008](0008-active-use-renewal.md) remain in force.
 
-For desktop simulation only, main would select untimed samples in both the
+For desktop simulation only, main selects untimed samples in both the
 owner and shared controller. Keep work in memory across idle time and sleep.
 Replace the desktop receipt quota with bounded history and a per-document
 command sequence so eviction cannot enable duplicate execution. This allows
@@ -56,7 +56,7 @@ regression work even while they share views.
 
 ## Validation and follow-up
 
-The [migration plan](../desktop-control-room.md) defines the proposed trust
-boundary, work-loss policy, fallback and first acceptance tests. No desktop
-build or security result exists. Require independent architecture and security
-review before human acceptance. Implementation needs a separate approved issue.
+The [migration plan](../desktop-control-room.md) defines the accepted trust
+boundary, work-loss policy, fallback and first acceptance tests. Issue #79 authorizes only the local foundation.
+Track [packaged validation](../desktop-validation.md) separately from design
+acceptance. Require independent review and human merge approval.

@@ -33,7 +33,7 @@ and are recorded in the [living architecture](../architecture.md).
   — Accepted on December 19, 2026 under Issue #64; partially supersedes ADR 0007
   for local simulation launcher idle admission only.
 - [0009 — Desktop-first Control Room](0009-desktop-first-control-room.md)
-  — Proposed under Issue #77. Would revise interface priority and sequencing
+  — Accepted in [#79](https://github.com/djb123/agentic-software-factory/issues/79). Revises interface priority and sequencing
   in ADRs 0002 and 0003 while retaining the accepted browser boundary.
 
 ## Conventions

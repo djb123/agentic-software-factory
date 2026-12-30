@@ -242,18 +242,19 @@ The [Issue #64 design](control-room-session.md) separates warnings from
 meaningful interaction or **Stay connected** may reset idle under server
 control. Reassess before live integrations. Issue #69 implements renewal; the duration trial remains separate.
 
-### Proposed desktop direction — Issue #77
+### Desktop-first Control Room — Issue #79
 
-The maintainer selected Electron for daily local use. [Proposed ADR 0009](adr/0009-desktop-first-control-room.md)
-would change the CLI-first sequencing above. The [migration plan](desktop-control-room.md)
-places the existing Discovery owner in the desktop main process. A packaged
-Svelte renderer would request synthetic actions through a restricted preload
-bridge. The CLI remains independent and the browser retains its paired launcher.
-The proposed desktop host would select untimed in-memory samples at both
-owner and controller layers. A document-wide command sequence would reject
-replays after receipt eviction while allowing repeated samples.
-No desktop runtime ships today. Design acceptance and implementation approval
-are separate decisions.
+[Accepted ADR 0009](adr/0009-desktop-first-control-room.md) supersedes the
+interface priority and sequencing in #7 and #9 above. The daily local
+simulation uses one sandboxed Electron window. The CLI remains independently
+usable, and ADRs 0007 and 0008 continue to govern the paired browser.
+
+The [desktop build](desktop-validation.md) shares Svelte components and
+the Discovery owner, controller and fixtures. Main binds one in-memory owner
+to the committed document, authenticates named preload requests and gates
+replies on focus, power and document generation. A per-document sequence
+prevents re-execution after receipt eviction. Only desktop selects untimed
+samples. This grants no real execution, approval or publication authority.
 
 ## Phase 1 lightweight issue refinement and discovery
 
@@ -484,7 +485,7 @@ alternative for future selective reevaluation under the triggers above.
 The [architecture synthesis](architecture-synthesis.md) captures proposed provider
 boundaries, product and engineering management, responsibility-based agents,
 context assembly, recovery, observability and the Control Room vision. It preserves
-accepted ADRs and the CLI-first delivery sequence. Detailed designs remain proposals;
+accepted ADRs and the desktop-first interface decision. Detailed designs remain proposals;
 separate approved implementation issues must define contracts, security enforcement
 and acceptance criteria. No runtime capabilities are introduced by Issue #17.
 

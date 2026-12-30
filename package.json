@@ -22,15 +22,21 @@
     "build": "tsc --project tsconfig.build.json && vite build --config control-room/vite.config.js && node scripts/seal-control-room.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "spike:codex": "node src/codex/demo.ts",
-    "test:control-room:browser": "node --test tests/control-room.browser.ts"
+    "test:control-room:browser": "node --test tests/control-room.browser.ts",
+    "package:desktop": "vite build --mode desktop --config control-room/vite.config.js && node scripts/package-desktop.mjs",
+    "test:desktop": "node tests/desktop.packaged.mjs"
   },
   "devDependencies": {
+    "@electron/packager": "20.3.1",
     "@eslint/js": "^10.0.1",
     "@sveltejs/adapter-node": "6.0.7",
+    "@sveltejs/adapter-static": "4.0.2",
     "@sveltejs/kit": "3.5.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "^24.19.4",
     "effect": "4.2.1",
+    "electron": "45.8.3",
+    "esbuild": "0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-svelte": "3.24.1",
     "playwright-core": "1.66.0",

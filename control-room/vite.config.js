@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from "node:url";
+import staticAdapter from "@sveltejs/adapter-static";
 import adapter from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
@@ -22,25 +23,42 @@ const externalAnnouncerStyle = {
   },
 };
 
-export default defineConfig({
-  root: fileURLToPath(new URL(".", import.meta.url)),
-  plugins: [
-    externalAnnouncerStyle,
-    sveltekit({
-      adapter: adapter({
-        out: fileURLToPath(
-          new URL("../dist/control-room/web/", import.meta.url),
-        ),
-        envPrefix: "FACTORY_CONTROL_ROOM_",
-        precompress: false,
+export default defineConfig(({ mode }) => {
+  const desktop = mode === "desktop";
+  return {
+    root: fileURLToPath(new URL(".", import.meta.url)),
+    plugins: [
+      externalAnnouncerStyle,
+      sveltekit({
+        adapter: desktop
+          ? staticAdapter({
+              pages: fileURLToPath(
+                new URL("../dist/desktop/renderer", import.meta.url),
+              ),
+            })
+          : adapter({
+              out: fileURLToPath(
+                new URL("../dist/control-room/web/", import.meta.url),
+              ),
+              envPrefix: "FACTORY_CONTROL_ROOM_",
+              precompress: false,
+            }),
+        outDir: desktop
+          ? "../.cache/desktop-kit"
+          : "../.cache/control-room-kit",
+        files: {
+          src: ".",
+          assets: "static",
+          ...(desktop
+            ? { routes: "desktop", hooks: { server: "desktop/hooks.server" } }
+            : {}),
+        },
+        env: { dir: "../.cache/control-room-kit" },
+        csp: { mode: "hash", directives: { "script-src": ["self"] } },
+        serviceWorker: { register: false },
+        version: { pollInterval: 0 },
       }),
-      outDir: "../.cache/control-room-kit",
-      files: { src: ".", assets: "static" },
-      env: { dir: "../.cache/control-room-kit" },
-      csp: { mode: "hash", directives: { "script-src": ["self"] } },
-      serviceWorker: { register: false },
-      version: { pollInterval: 0 },
-    }),
-  ],
-  build: { sourcemap: false, assetsInlineLimit: 0 },
+    ],
+    build: { sourcemap: false, assetsInlineLimit: 0 },
+  };
 });

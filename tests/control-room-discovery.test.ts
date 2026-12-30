@@ -7,6 +7,7 @@ import {
 import { pairingState } from "../src/control-room/pairing.js";
 import { openInteraction } from "../src/cli/controller.js";
 import { scenario } from "../src/cli/fixtures.js";
+import { desktopSimulation } from "../src/discovery/policy.js";
 import { sessionStatus } from "../src/discovery/status.js";
 import type { Command, Intent } from "../src/control-room/protocol.js";
 
@@ -18,11 +19,25 @@ const start: Command = {
   action: { type: "start-demo", fixtureId: "idea" },
 };
 describe("local Discovery transport", () => {
-  it.each(["idea", "42", "42@r1"] as const)(
-    "matches core and headless %s through exact review",
-    (fixtureId) => {
-      const owner = discoveryOwner();
-      owner.execute({ ...start, action: { type: "start-demo", fixtureId } }, 0);
+  const cases = (["idea", "42", "42@r1"] as const).flatMap(
+    (fixtureId) =>
+      [
+        { fixtureId, host: "browser", policy: undefined },
+        { fixtureId, host: "desktop", policy: desktopSimulation },
+      ] as const,
+  );
+  it.each(cases)(
+    "$host matches core and headless $fixtureId through exact review",
+    ({ fixtureId, policy }) => {
+      const owner = discoveryOwner(policy);
+      owner.execute(
+        {
+          ...start,
+          requestId: "1",
+          action: { type: "start-demo", fixtureId },
+        },
+        0,
+      );
       const core = openInteraction(scenario(fixtureId));
       const actions: Intent[] =
         fixtureId === "42@r1"
@@ -96,7 +111,7 @@ describe("local Discovery transport", () => {
         const { current, version } = owner.state(0);
         const wire = decodeCommand(
           JSON.stringify({
-            requestId: "test" + i,
+            requestId: String(i + 2),
             expectedVersion: version,
             sessionId: current!.sessionId,
             expectedRevision: current!.revision,

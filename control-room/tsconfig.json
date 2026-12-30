@@ -1,6 +1,6 @@
 {
   "extends": "$app/tsconfig",
-  "include": ["routes", "hooks.server.ts"],
+  "include": ["routes", "desktop", "hooks.server.ts"],
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
