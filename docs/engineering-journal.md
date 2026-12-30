@@ -1279,3 +1279,21 @@ separates duplicate prevention from receipt retention so a long-running
 window can still cancel and restart samples after 256 commands.
 No desktop build was attempted. Browser policy stands and #75 is deferred
 during planning.
+
+## 2026-12-29 — Electron desktop foundation (#79)
+
+The maintainer accepted [ADR 0009](adr/0009-desktop-first-control-room.md).
+Built a static SvelteKit entry sharing the paired browser's navigation and
+Discovery workspace. A nonpersistent Electron session serves verified assets.
+The shared owner uses a desktop-only clock policy and numbered rolling
+receipts. Browser and CLI timing remain independent.
+
+The first packaged run exposed a hydration failure. SvelteKit updates history
+without replacing its document. Binding authority to the committed frame and
+checking its exact URL lets the shell hydrate without treating that update
+as a new document. Independent architecture, security, UI and UX reviews
+prompted fixes to retained-command verification, input validation, read
+concurrency, navigation, reload races, keyboard focus and recovery guidance.
+See [validation evidence](desktop-validation.md) for the Intel Mac results
+and remaining physical and cross-platform checks. No distribution or new
+execution authority was introduced.

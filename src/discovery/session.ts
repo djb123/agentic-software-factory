@@ -1,3 +1,4 @@
+import { untimed, type SimulationPolicy } from "../discovery/policy.js";
 import { isDeepStrictEqual } from "node:util";
 import { isNonnegativeInteger } from "../domain/boundary.js";
 import {
@@ -54,9 +55,11 @@ export function openDiscoverySession(
   rawIntake: unknown,
   rawLimits: unknown,
   trustedBaseline: unknown = null,
+  policy?: SimulationPolicy,
 ):
   | { readonly ok: true; readonly session: DiscoverySession }
   | ReturnType<typeof failure> {
+  const desktop = untimed(policy);
   if (!isDiscoveryLimits(rawLimits)) return failure("invalid-limits");
   const limits = structuredClone(rawLimits);
   const intakeBudget = checkBudget(rawIntake, limits);
@@ -140,7 +143,7 @@ export function openDiscoverySession(
   function advanceTime(value: number): DiscoveryBlockerCode | null {
     if (!isNonnegativeInteger(value) || value < elapsed) return "invalid-time";
     elapsed = value;
-    return elapsed > limits.maxDurationMs ? "time-limit" : null;
+    return !desktop && elapsed > limits.maxDurationMs ? "time-limit" : null;
   }
 
   function prerequisitesMet(question: DiscoveryQuestion) {

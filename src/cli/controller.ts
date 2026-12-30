@@ -1,3 +1,4 @@
+import { type SimulationPolicy } from "../discovery/policy.js";
 import { hasFields } from "../domain/boundary.js";
 import type { WorkItemSnapshot } from "../domain/contracts.js";
 import { discoveryActions } from "../discovery/contracts.js";
@@ -58,12 +59,14 @@ export function openInteraction(
     propose(view: DiscoveryView): unknown;
   },
   limits = sessionLimits,
+  policy?: SimulationPolicy,
 ) {
   const opened = openSyntheticPublication(
     fixture.intake,
     limits,
     fixture.adapter,
     fixture.baseline,
+    policy,
   );
   if (!opened.ok) throw new Error(opened.blocker.code);
 

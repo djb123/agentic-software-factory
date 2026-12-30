@@ -3,7 +3,7 @@
 [![Quality checks](https://github.com/djb123/agentic-software-factory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/djb123/agentic-software-factory/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-A CLI-first, local-first engineering platform in development: turn approved GitHub
+A local-first engineering platform in development: turn approved GitHub
 Issues into tested, independently reviewed pull requests using OpenAI Codex and
 deterministic TypeScript orchestration. Humans retain merge authority.
 
@@ -254,6 +254,10 @@ Implementation is independent; no reference implementation code or skills have
 been copied. Verify licensing before any future reuse.
 
 ## Local Control Room
+
+For daily offline simulation, [build and launch the desktop app](docs/desktop-validation.md).
+It uses the same Discovery fixtures through exact review. The following
+instructions apply to the paired browser.
 
 After `npm ci` and `npm run build`, run `node dist/cli/main.js ui` in a private
 foreground terminal. Pair with the terminal code to see local readiness. In

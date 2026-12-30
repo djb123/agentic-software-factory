@@ -1,3 +1,4 @@
+import { type SimulationPolicy } from "../discovery/policy.js";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { hasFields, isId } from "../domain/boundary.js";
@@ -116,8 +117,14 @@ export function openSyntheticPublication(
   rawLimits: unknown,
   adapter: SyntheticIssueAdapter,
   trustedBaseline: unknown = null,
+  policy?: SimulationPolicy,
 ) {
-  const opened = openDiscoverySession(rawIntake, rawLimits, trustedBaseline);
+  const opened = openDiscoverySession(
+    rawIntake,
+    rawLimits,
+    trustedBaseline,
+    policy,
+  );
   if (!opened.ok) return opened;
   const { session } = opened;
 

@@ -21,13 +21,7 @@
   import "simar-ui/css/min";
   import "../shell.css";
 
-  const sections = [
-    "Control Room",
-    "Discovery",
-    "Activity",
-    "Setup & readiness",
-  ] as const;
-  type Section = (typeof sections)[number];
+  import Header, { type Section } from "./Header.svelte";
   const pairedMessage = "Browser paired.";
   const offlineMessage =
     "The local launcher could not be reached. Private details are hidden. Check the launcher terminal, then try again.";
@@ -818,32 +812,7 @@
 />
 
 <a class="skip" href="#main">Skip to content</a>
-<header class="masthead">
-  <div class="brand">
-    <span class="stamp" aria-hidden="true"></span>
-    <div>
-      <div class="wordmark">Factory</div>
-      <p>Ideas in. Quality software out.</p>
-    </div>
-  </div>
-  {#if connected}
-    <nav aria-label="Control Room">
-      {#each sections as item (item)}
-        <button
-          type="button"
-          aria-label={item}
-          aria-current={section === item ? "page" : undefined}
-          onclick={() => void changeSection(item)}
-        >
-          {#if item === "Setup & readiness"}Setup<span class="long-name">
-              &nbsp;&amp; readiness
-            </span>{:else}{item}{/if}
-        </button>
-      {/each}
-    </nav>
-    <span class="mode"><span aria-hidden="true">●</span> Local simulation</span>
-  {/if}
-</header>
+<Header {section} {connected} {changeSection} />
 
 <div
   class:discovery={connected && section === "Discovery"}
