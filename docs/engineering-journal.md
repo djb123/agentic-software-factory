@@ -1273,5 +1273,9 @@ from daily use. Tracing #76 showed that the Discovery owner already separates
 fixture commands from HTTP. [Proposed ADR 0009](adr/0009-desktop-first-control-room.md)
 keeps that owner behind a narrow bridge. The [plan](desktop-control-room.md)
 calls out the unlocked-window risk and loss of work on reload for review.
+Architecture review revised the desktop proposal. Both the owner and shared
+session enforce duration today. The plan removes both desktop cutoffs and
+separates duplicate prevention from receipt retention so a long-running
+window can still cancel and restart samples after 256 commands.
 No desktop build was attempted. Browser policy stands and #75 is deferred
 during planning.

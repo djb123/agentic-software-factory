@@ -249,6 +249,9 @@ would change the CLI-first sequencing above. The [migration plan](desktop-contro
 places the existing Discovery owner in the desktop main process. A packaged
 Svelte renderer would request synthetic actions through a restricted preload
 bridge. The CLI remains independent and the browser retains its paired launcher.
+The proposed desktop host would select untimed in-memory samples at both
+owner and controller layers. A document-wide command sequence would reject
+replays after receipt eviction while allowing repeated samples.
 No desktop runtime ships today. Design acceptance and implementation approval
 are separate decisions.
 

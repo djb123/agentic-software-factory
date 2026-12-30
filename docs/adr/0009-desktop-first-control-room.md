@@ -36,6 +36,14 @@ orchestration and typed results. Existing execution gates, independent review
 and human merge authority stand. Browser ADRs [0007](0007-local-control-room-boundary.md)
 and [0008](0008-active-use-renewal.md) remain in force.
 
+For desktop simulation only, main would select untimed samples in both the
+owner and shared controller. Keep work in memory across idle time and sleep.
+Replace the desktop receipt quota with bounded history and a per-document
+command sequence so eviction cannot enable duplicate execution. This allows
+long reviews and repeated samples, but leaves work accessible indefinitely
+in an unlocked window. Warn before voluntary loss. Browser and CLI defaults,
+rate limits, validation and proposal budgets remain unchanged.
+
 ## Consequences
 
 Bundling Chromium and Node provides a consistent rendering target and removes
