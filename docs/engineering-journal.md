@@ -1265,3 +1265,17 @@ review led to explicit loss guidance, local warnings and focus after Discuss
 and Clear. Rechecks found no remaining blockers. See the [acceptance
 walkthrough](control-room-slice-2.md) for browser evidence and remaining
 human checks. Broader session instrumentation stays with #75.
+
+## 2026-12-29 — Desktop-first planning ([#77](https://github.com/djb123/agentic-software-factory/issues/77))
+
+The maintainer selected Electron to remove the terminal and pairing handoff
+from daily use. Tracing #76 showed that the Discovery owner already separates
+fixture commands from HTTP. [Proposed ADR 0009](adr/0009-desktop-first-control-room.md)
+keeps that owner behind a narrow bridge. The [plan](desktop-control-room.md)
+calls out the unlocked-window risk and loss of work on reload for review.
+Architecture review revised the desktop proposal. Both the owner and shared
+session enforce duration today. The plan removes both desktop cutoffs and
+separates duplicate prevention from receipt retention so a long-running
+window can still cancel and restart samples after 256 commands.
+No desktop build was attempted. Browser policy stands and #75 is deferred
+during planning.

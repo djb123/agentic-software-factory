@@ -242,6 +242,19 @@ The [Issue #64 design](control-room-session.md) separates warnings from
 meaningful interaction or **Stay connected** may reset idle under server
 control. Reassess before live integrations. Issue #69 implements renewal; the duration trial remains separate.
 
+### Proposed desktop direction — Issue #77
+
+The maintainer selected Electron for daily local use. [Proposed ADR 0009](adr/0009-desktop-first-control-room.md)
+would change the CLI-first sequencing above. The [migration plan](desktop-control-room.md)
+places the existing Discovery owner in the desktop main process. A packaged
+Svelte renderer would request synthetic actions through a restricted preload
+bridge. The CLI remains independent and the browser retains its paired launcher.
+The proposed desktop host would select untimed in-memory samples at both
+owner and controller layers. A document-wide command sequence would reject
+replays after receipt eviction while allowing repeated samples.
+No desktop runtime ships today. Design acceptance and implementation approval
+are separate decisions.
+
 ## Phase 1 lightweight issue refinement and discovery
 
 The [Issue #41 design](interactive-discovery.md) brings a short intake, decision

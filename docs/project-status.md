@@ -21,7 +21,13 @@ is not shipped. Broader session instrumentation is tracked separately in
 
 ## Next priorities
 
-1. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
+1. Review the [proposed Electron architecture](adr/0009-desktop-first-control-room.md)
+   and [migration plan](desktop-control-room.md) for daily local use. Desktop
+   simulation would retain work through idle time and sleep and allow new
+   samples beyond 256 commands with bounded replay protection. Desktop
+   implementation requires a separate issue. Keep the CLI and paired browser
+   available and defer #75 during planning.
+2. [#21 — Proportional execution profiles and agent effectiveness](https://github.com/djb123/agentic-software-factory/issues/21).
 
 ## Starting a session
 
